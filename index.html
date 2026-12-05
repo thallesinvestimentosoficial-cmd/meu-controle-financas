@@ -266,6 +266,17 @@ body{background:#070d19;color:#f4f8ff}
 .home-shortcut-label{display:block!important;color:#4b4f54!important;font-size:10px!important;line-height:1.2!important;text-align:center!important;max-width:68px!important;white-space:normal!important}
 .home-drag-handle{display:none!important}
 
+
+/* Navegação sem gaveta lateral e botão de inclusão em destaque */
+.sidebar{display:none!important}
+.workspace{margin-left:0!important;width:100%!important}
+.top .menu{display:none!important}
+.home-shortcuts{display:flex!important;visibility:visible!important;opacity:1!important;min-height:112px!important;overflow-x:auto!important;overflow-y:hidden!important}
+.home-shortcut#home-pay{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 68px!important;width:68px!important;min-width:68px!important;min-height:100px!important;align-items:center!important;justify-content:flex-start!important;flex-direction:column!important;gap:7px!important;position:relative!important;z-index:5!important;cursor:pointer!important}
+.home-shortcut#home-pay .home-shortcut-icon{display:flex!important;visibility:visible!important;opacity:1!important;width:64px!important;height:64px!important;min-height:64px!important;border-radius:18px!important;background:#fff!important;color:#252a31!important;align-items:center!important;justify-content:center!important;font-size:28px!important}
+.home-shortcut#home-pay .home-shortcut-label{display:block!important;visibility:visible!important;opacity:1!important;color:#444!important;font-size:10px!important;line-height:1.2!important;text-align:center!important;width:68px!important}
+.home-shortcut#home-pay .home-drag-handle{display:none!important}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -328,7 +339,8 @@ function renderHomeDashboard(){
  const toggleValues=()=>{hidden=!hidden;const v=hidden?"••••••":moneyBRL(window.__mcfPendingTotal||0);if($("home-pending-total"))$("home-pending-total").textContent=v;if($("home-eye"))$("home-eye").textContent=hidden?"◎":"◉";};
  $("home-eye").onclick=toggleValues;
 
- const shortcuts=$(".home-shortcuts");
+ const shortcuts=document.querySelector(".home-shortcuts");
+ if(!shortcuts){console.error("Área de atalhos não encontrada");return;}
  const orderKey="mcf-home-shortcut-order-v1";
  try{
   const saved=JSON.parse(localStorage.getItem(orderKey)||"[]");
@@ -364,7 +376,7 @@ function renderHomeDashboard(){
  });
 
  const goBills=()=>setPage("bills");
- $("home-pay").onclick=()=>{setPage("bills");setTimeout(openBillForm,180);};
+ $("home-pay").onclick=()=>{setPage("bills");setTimeout(()=>openBillForm(),250);};
  $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
  $("home-calendar").onclick=()=>setPage("month");
  $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Consulte os vencimentos em Contas a pagar.");};
@@ -534,7 +546,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.6.2";
+const APP_VERSION="0.6.3";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
