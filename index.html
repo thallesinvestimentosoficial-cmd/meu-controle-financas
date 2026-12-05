@@ -195,56 +195,46 @@ body{background:#070d19;color:#f4f8ff}
 .bill-inline{display:flex;gap:8px;align-items:center}.bill-inline input{flex:1}
 @media(max-width:600px){.bill-form{grid-template-columns:1fr}.bill-form .full{grid-column:auto}.bill-card{align-items:flex-start}.bill-value{font-size:14px}}
 
-/* HOME 2.0 — painel mobile inspirado na referência */
-.home-v2{min-height:calc(100svh - 68px);margin:-36px -40px -36px;background:#f1f2f4;color:#45484d;padding-bottom:94px}
-.home-orange{background:linear-gradient(145deg,#ff6500,#ff790e);color:#fff;padding:28px 34px 66px;position:relative;border-radius:0 0 30px 30px}
-.home-head{display:flex;align-items:center;gap:12px;margin-bottom:34px}
-.home-user{width:48px;height:48px;border-radius:50%;background:#fff;color:#30343a;display:grid;place-items:center;font-weight:800;font-size:16px}
-.home-level{border:0;border-radius:30px;padding:12px 16px;background:#ffffff20;color:#fff;font-weight:700}
-.home-head-actions{margin-left:auto;display:flex;gap:18px}
-.home-head-actions button{border:0;background:transparent;color:#fff;font-size:23px;padding:5px}
-.home-alert{background:#fff;color:#4b4d50;border-radius:25px;padding:25px 28px;margin:0 auto;max-width:900px;box-shadow:0 12px 30px #7c310d18}
-.home-alert-top{display:flex;align-items:center;gap:17px}
-.home-alert-icon{width:54px;height:54px;border-radius:15px;background:#fff0e5;color:#f36b19;display:grid;place-items:center;font-size:25px}
-.home-alert strong{font:700 16px Manrope}.home-alert small{display:block;color:#85878b;margin-top:7px}
-.home-alert p{font-size:14px;line-height:1.5;margin:20px 0 0;color:#62656a}
-.home-lower{max-width:1000px;margin:-20px auto 0;padding:48px 34px 20px}
-.home-section-title{font:800 18px Manrope;color:#30343a;margin:0 0 18px}
-.home-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:34px}
-.home-shortcut{border:0;background:transparent;color:#55595e;text-align:center;display:flex;flex-direction:column;align-items:center;gap:11px;min-width:0;padding:0;font-size:12px;line-height:1.35}
-.home-shortcut-icon{width:70px;height:70px;border-radius:22px;background:#fff;display:grid;place-items:center;color:#42464b;font-size:26px;box-shadow:0 5px 18px #202b3810}
-.home-account{background:#fff;border-radius:24px;padding:24px;margin:0 0 18px;box-shadow:0 5px 18px #202b3808}
-.home-account-head{display:flex;align-items:center;gap:12px;font-weight:700;color:#4b4e53}
-.home-bank-mark{width:34px;height:34px;border-radius:10px;background:#fff0e5;color:#ed681c;display:grid;place-items:center;font-weight:900}
-.home-chevron{margin-left:auto;font-size:24px;color:#777}
-.home-account-balance{margin:28px 0 24px;color:#777;font-size:13px}
-.home-account-balance strong{display:block;font:800 25px Manrope;color:#45484d;margin-top:4px}
-.home-account-foot{border-top:1px solid #e2e3e5;padding-top:17px;display:flex;justify-content:space-between;gap:10px;color:#65696e;font-size:13px}
-.home-account-foot strong{color:#42464b}
-.home-bottom-nav{position:fixed;z-index:8;bottom:0;left:245px;right:0;min-height:82px;padding:9px 14px max(9px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e1e2e4;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -5px 18px #1018280a}
-.home-tab{border:0;background:transparent;color:#55595e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px}
-.home-tab .tab-icon{width:48px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px}
+
+/* Ajuste fiel à referência enviada */
+.home-v2{background:#f0f1f3;color:#4a4d51}
+.home-orange{padding:30px 34px 66px;background:#ff6500;border-radius:0 0 0 0}
+.home-head{margin-bottom:34px}
+.home-head-actions button{width:34px;height:38px;position:relative;font-size:26px}
+.home-head-actions button#home-notifications:after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#ff2438;border:2px solid #ff6500;top:3px;right:2px}
+.home-alert{border-radius:26px;padding:26px 28px;min-height:180px}
+.home-alert-icon{border-radius:0;background:#e4e7eb;color:#ff6500;font-size:26px}
+.home-alert strong{font-size:16px}
+.home-alert p{font-size:15px;color:#5c6065}
+.home-lower{background:#f0f1f3;border-radius:26px 26px 0 0;margin:-20px auto 0;position:relative;padding:40px 34px 24px}
+.home-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.home-panel-head h2{font:800 18px Manrope;color:#17191c;margin:0}
+.home-eye{border:0;background:transparent;color:#45494e;font-size:21px;padding:8px}
+.home-shortcuts{display:flex;overflow-x:auto;gap:18px;margin:0 -34px 34px;padding:0 34px 8px;scrollbar-width:none}
+.home-shortcuts::-webkit-scrollbar{display:none}
+.home-shortcut{flex:0 0 88px;width:88px;font-size:13px;gap:10px}
+.home-shortcut-icon{width:88px;height:88px;border-radius:25px;font-size:28px;background:#fff;box-shadow:none}
+.home-account{border-radius:26px;padding:25px 24px;margin-bottom:22px}
+.home-account-balance{margin:32px 0 28px}
+.home-account-foot{padding-top:20px;font-size:14px}
+.home-bottom-nav{background:#fff;min-height:88px}
+.home-tab .tab-icon{width:54px;height:52px;border-radius:15px}
 .home-tab.active .tab-icon{background:#08066c;color:#fff}
-.home-tab.active{color:#292c31;font-weight:700}
 @media(max-width:760px){
- .home-v2{min-height:100svh;margin:-0px -16px -26px;padding-bottom:100px}
- .home-orange{padding:max(20px,env(safe-area-inset-top)) 20px 58px;border-radius:0 0 28px 28px}
- .home-head{margin-bottom:27px}.home-user{width:44px;height:44px}
- .home-head-actions{gap:10px}.home-head-actions button{font-size:21px}
- .home-alert{border-radius:22px;padding:22px 20px}
- .home-alert p{font-size:13px;margin-top:17px}
- .home-lower{padding:43px 18px 20px}
- .home-shortcuts{grid-template-columns:repeat(6,minmax(66px,1fr));gap:8px;overflow-x:auto;margin:0 -18px 28px;padding:0 18px 7px;scrollbar-width:none}
- .home-shortcuts::-webkit-scrollbar{display:none}
- .home-shortcut{font-size:11px}.home-shortcut-icon{width:62px;height:62px;border-radius:20px;font-size:23px}
- .home-account{padding:20px;border-radius:22px}
- .home-account-balance{margin:25px 0 21px}
- .home-bottom-nav{left:0;right:0;min-height:78px}
- .home-tab{font-size:10px}.home-tab .tab-icon{width:44px;height:40px;font-size:21px}
- .workspace .top,.sidebar{display:none!important}
- .content{padding:0 16px 26px}
+ .home-v2{margin:0 -16px -26px}
+ .home-orange{padding:30px 20px 66px}
+ .home-head{margin-bottom:34px}
+ .home-alert{padding:24px 22px;min-height:180px}
+ .home-lower{padding:40px 20px 24px;margin-top:-20px;border-radius:25px 25px 0 0}
+ .home-panel-head{margin-bottom:30px}
+ .home-shortcuts{margin:0 -20px 34px;padding:0 20px 8px;gap:18px}
+ .home-shortcut{flex-basis:88px;width:88px;font-size:13px}
+ .home-shortcut-icon{width:88px;height:88px;border-radius:25px}
+ .home-account{padding:25px 22px;margin-bottom:22px}
+ .home-bottom-nav{min-height:88px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+ .home-tab{font-size:12px}
+ .home-tab .tab-icon{width:54px;height:52px}
 }
-@media(min-width:761px){.home-v2{border-radius:0 0 24px 24px}.home-orange{padding-top:30px}.home-bottom-nav{left:245px}}
 
 </style>
 <script>
@@ -265,23 +255,36 @@ function renderHomeDashboard(){
  const initials=(userEmail.split("@")[0]||"U").slice(0,2).toUpperCase();
  mainContent.innerHTML=\`
  <section class="home-v2">
-  <div class="home-orange"><div class="home-head">
-   <div class="home-user">\${initials}</div><div class="home-level">✦ Nível 1</div>
-   <div class="home-head-actions"><button id="home-search" type="button" aria-label="Pesquisar">⌕</button><button id="home-notifications" type="button" aria-label="Notificações">♧</button><button id="home-menu" type="button" aria-label="Menu">▢</button></div>
+  <div class="home-orange">
+   <div class="home-head">
+    <div class="home-user">\${initials}</div><div class="home-level">⬟ Nível 3</div>
+    <div class="home-head-actions"><button id="home-search" type="button" aria-label="Pesquisar">⌕</button><button id="home-notifications" type="button" aria-label="Notificações">♧</button><button id="home-menu" type="button" aria-label="Mensagens">▢</button></div>
+   </div>
+   <article class="home-alert">
+    <div class="home-alert-top"><div class="home-alert-icon">▤</div><div><strong id="home-alert-title">Tudo organizado</strong><small id="home-alert-subtitle">Meu Controle & Finanças</small></div></div>
+    <p id="home-alert-message">Suas contas e vencimentos aparecerão aqui para facilitar sua organização.</p>
+   </article>
   </div>
-  <article class="home-alert"><div class="home-alert-top"><div class="home-alert-icon">▤</div><div><strong>Seu dinheiro em dia</strong><small>Meu Controle & Finanças</small></div></div><p id="home-alert-message">Organize suas contas e acompanhe seus vencimentos.</p></article></div>
-  <div class="home-lower"><h2 class="home-section-title">Acesso rápido</h2>
+  <div class="home-lower">
+   <div class="home-panel-head"><h2>Meu Controle</h2><button class="home-eye" id="home-eye" aria-label="Ocultar valores">◉</button></div>
    <div class="home-shortcuts">
     <button class="home-shortcut" id="home-pay"><span class="home-shortcut-icon">▤</span><span>Contas a pagar</span></button>
-    <button class="home-shortcut" id="home-add"><span class="home-shortcut-icon">＋</span><span>Nova conta</span></button>
+    <button class="home-shortcut" id="home-add"><span class="home-shortcut-icon">＋</span><span>Adicionar</span></button>
     <button class="home-shortcut" id="home-calendar"><span class="home-shortcut-icon">▦</span><span>Contas do mês</span></button>
     <button class="home-shortcut" id="home-reminders"><span class="home-shortcut-icon">♧</span><span>Lembretes</span></button>
     <button class="home-shortcut" id="home-goals"><span class="home-shortcut-icon">◎</span><span>Configurações</span></button>
     <button class="home-shortcut" id="home-about"><span class="home-shortcut-icon">ⓘ</span><span>Sobre o app</span></button>
    </div>
-   <h2 class="home-section-title">Minhas contas</h2>
-   <article class="home-account" id="home-account-card"><div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div><div class="home-account-balance">Contas em aberto<strong id="home-pending-total">R$ 0,00</strong></div><div class="home-account-foot"><span id="home-pending-count">0 contas pendentes</span><strong id="home-next-due">Sem vencimentos</strong></div></article>
-   <article class="home-account" id="home-month-card"><div class="home-account-head"><span class="home-bank-mark">▣</span><span>Contas do mês</span><span class="home-chevron">›</span></div><div class="home-account-balance">Acompanhe seus compromissos<strong id="home-month-count">0 lançamentos</strong></div><div class="home-account-foot"><span>Organização mensal</span><strong>Ver detalhes ›</strong></div></article>
+   <article class="home-account" id="home-account-card">
+    <div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div>
+    <div class="home-account-balance">Total de contas em aberto<strong id="home-pending-total">R$ 0,00</strong></div>
+    <div class="home-account-foot"><span id="home-pending-count">0 contas pendentes</span><strong id="home-next-due">Tudo em dia</strong></div>
+   </article>
+   <article class="home-account" id="home-month-card">
+    <div class="home-account-head"><span class="home-bank-mark">▣</span><span>Pagamentos do mês</span><span class="home-chevron">›</span></div>
+    <div class="home-account-balance">Contas cadastradas<strong id="home-month-count">0 lançamentos</strong></div>
+    <div class="home-account-foot"><span>Consulte seus compromissos</span><strong>Ver detalhes ›</strong></div>
+   </article>
   </div>
   <nav class="home-bottom-nav" aria-label="Navegação principal">
    <button class="home-tab active" data-home-tab="home"><span class="tab-icon">⌂</span><span>Início</span></button>
@@ -291,43 +294,34 @@ function renderHomeDashboard(){
    <button class="home-tab" data-home-tab="menu"><span class="tab-icon">▦</span><span>Menu</span></button>
   </nav>
  </section>\`;
+ let hidden=false;
+ const toggleValues=()=>{hidden=!hidden;const v=hidden?"••••••":moneyBRL(window.__mcfPendingTotal||0);if($("home-pending-total"))$("home-pending-total").textContent=v;if($("home-eye"))$("home-eye").textContent=hidden?"◎":"◉";};
+ $("home-eye").onclick=toggleValues;
  const goBills=()=>setPage("bills");
  $("home-pay").onclick=goBills;
  $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
  $("home-calendar").onclick=()=>setPage("month");
- $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Ative as notificações na tela Contas a pagar.");};
+ $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Consulte os vencimentos em Contas a pagar.");};
  $("home-goals").onclick=()=>setPage("settings");
  $("home-about").onclick=()=>setPage("about");
  $("home-account-card").onclick=goBills;
  $("home-month-card").onclick=()=>setPage("month");
  $("home-menu").onclick=()=>setPage("settings");
- $("home-search").onclick=()=>{
-  const q=prompt("O que deseja localizar nas suas contas?");
-  if(!q)return;
-  const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));
-  alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada com esse nome.");
- };
- $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Confira os vencimentos na área de lembretes.");};
- document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));
-  const tab=b.dataset.homeTab;
-  if(tab==="payments")setPage("bills");
-  else if(tab==="statement")setPage("month");
-  else if(tab==="menu")setPage("settings");
-  else if(tab==="benefits")setPage("about");
-  else renderHomeDashboard();
- });
+ $("home-search").onclick=()=>{const q=prompt("Digite o nome da conta que deseja localizar:");if(!q)return;const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada.");};
+ $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Consulte seus avisos e vencimentos em Contas a pagar.");};
+ document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.homeTab;if(tab==="payments")setPage("bills");else if(tab==="statement")setPage("month");else if(tab==="menu")setPage("settings");else if(tab==="benefits")setPage("about");else renderHomeDashboard();});
  loadBills().then(rows=>{
   window.__mcfBills=rows;
   const pending=rows.filter(x=>x.occurrence?.status!=="paid");
   const total=pending.reduce((n,x)=>n+Number(x.occurrence?.amount??x.amount??0),0);
-  const now=new Date();
-  const monthly=rows.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
-  if($("home-pending-total"))$("home-pending-total").textContent=moneyBRL(total);
-  if($("home-pending-count"))$("home-pending-count").textContent=pending.length+" conta(s) em aberto";
-  if($("home-next-due"))$("home-next-due").textContent=pending.length?"Próximo: "+dateBR(pending[0].due_date):"Tudo em dia";
+  window.__mcfPendingTotal=total;
+  const now=new Date(),monthly=rows.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  if($("home-pending-total"))$("home-pending-total").textContent=hidden?"••••••":moneyBRL(total);
+  if($("home-pending-count"))$("home-pending-count").textContent=pending.length+" conta(s) pendente(s)";
+  if($("home-next-due"))$("home-next-due").textContent=pending.length?"Próximo vencimento: "+dateBR(pending[0].due_date):"Tudo em dia";
   if($("home-month-count"))$("home-month-count").textContent=monthly.length+" lançamento(s)";
-  if($("home-alert-message"))$("home-alert-message").textContent=pending.length?"Você tem "+pending.length+" conta(s) em aberto. Confira os vencimentos e organize seus pagamentos.":"Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
+  if(pending.length){if($("home-alert-title"))$("home-alert-title").textContent="Contas aguardando pagamento";if($("home-alert-subtitle"))$("home-alert-subtitle").textContent=pending.length+" conta(s) em aberto";if($("home-alert-message"))$("home-alert-message").textContent="Você tem "+pending.length+" conta(s) aguardando pagamento. Consulte os valores e vencimentos para se organizar.";}
+  else if($("home-alert-message"))$("home-alert-message").textContent="Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
   checkBillReminders(rows);
  }).catch(()=>{});
 }
@@ -453,7 +447,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.5.0";
+const APP_VERSION="0.5.2";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
