@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Meu Controle & Finanças",
+  "short_name": "Meu Controle",
+  "description": "Organize suas contas e acompanhe sua vida financeira.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#71300f",
+  "theme_color": "#ef6b24",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
