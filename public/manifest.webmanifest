@@ -16,13 +16,13 @@
   ],
   "icons": [
     {
-      "src": "/icons/icon.svg?v=0.2.0",
+      "src": "/icons/icon.svg?v=0.2.1",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/apple-touch-icon.png?v=0.2.0",
+      "src": "/apple-touch-icon.png?v=0.2.1",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
