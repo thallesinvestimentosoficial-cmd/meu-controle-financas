@@ -247,3 +247,19 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 
 .field-hint{display:block;margin-top:6px;color:#85858b;font-size:11px;line-height:1.4;font-weight:400}
 .menu-modal .menu-option{margin-top:12px}
+
+
+/* Contas pendentes e relatório de atrasos */
+.bills-page{max-height:88vh!important;overflow-y:auto!important;width:min(94vw,620px)!important;padding:26px 20px!important}
+.bills-page .bill-section{margin-top:22px;padding-top:18px;border-top:1px solid #eceef2}
+.bills-page .bill-section h3{font-size:17px;margin:0 0 7px;color:#30333a}
+.bills-page .bill-total{display:block;font-size:22px;color:#f05a1a;margin-bottom:12px}
+.bill-installment{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;padding:13px;border:1px solid #eceef2;border-radius:16px;background:#fff}
+.bill-installment .account-info{flex:1;min-width:145px}
+.bill-installment .account-info small{display:block;margin-top:4px}
+.bill-actions{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+.bill-actions button{border:0;border-radius:11px;padding:10px 12px;font-weight:700;font-size:12px}
+.bill-pay{background:#e8f7ed;color:#188344}
+.bill-partial{background:#fff0e7;color:#e85a1b}
+.empty-bills{color:#8b909a;padding:12px 0}
+.overdue-section .bill-total{color:#d94343}
