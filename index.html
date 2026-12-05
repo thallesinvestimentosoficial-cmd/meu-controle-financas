@@ -501,8 +501,10 @@ function renderBillList(){
  if(currentBillFilter==="pending")rows=rows.filter(b=>b.occurrence?.status!=="paid");
  if(currentBillFilter==="paid")rows=rows.filter(b=>b.occurrence?.status==="paid");
  if(!rows.length){host.innerHTML='<div class="bill-empty">Nenhuma conta encontrada. Toque em “Nova conta” para começar.</div>';return;}
- host.innerHTML=rows.map(b=>{const paid=b.occurrence?.status==="paid";return `<article class="bill-card"><div><h3>${escapeBillText(b.title)}</h3><div class="bill-meta">Vencimento: ${dateBR(b.due_date)} • ${escapeBillText(b.category||"Sem categoria")}</div><span class="bill-status ${paid?"paid":""}">${paid?"Paga":"Em aberto"}</span>${b.barcode?'<div class="bill-meta">Código cadastrado ••••'+escapeBillText(b.barcode.slice(-4))+'</div>':""}</div><div><div class="bill-value">${moneyBRL(b.amount)}</div><div class="bill-form-actions" style="justify-content:flex-end"><button class="bill-btn" data-pay="${b.id}">${paid?"Reabrir":"Marcar paga"}</button>${b.barcode?'<button class="bill-btn" data-copy="${b.id}">Copiar código</button>':""}</div></div></article>`}).join("");
+ host.innerHTML=rows.map(b=>{const paid=b.occurrence?.status==="paid";return `<article class="bill-card"><div><h3>${escapeBillText(b.title)}</h3><div class="bill-meta">Vencimento: ${dateBR(b.due_date)} • ${escapeBillText(b.category||"Sem categoria")}</div><span class="bill-status ${paid?"paid":""}">${paid?"Paga":"Em aberto"}</span>${b.barcode?'<div class="bill-meta">Código cadastrado ••••'+escapeBillText(b.barcode.slice(-4))+'</div>':""}</div><div><div class="bill-value">${moneyBRL(b.amount)}</div><div class="bill-form-actions" style="justify-content:flex-end;flex-wrap:wrap"><button class="bill-btn" data-pay="${b.id}">${paid?"Reabrir":"Marcar paga"}</button><button class="bill-btn" data-edit="${b.id}">Editar</button><button class="bill-btn" data-delete="${b.id}">Excluir</button>${b.barcode?'<button class="bill-btn" data-copy="${b.id}">Copiar código</button>':""}</div></div></article>`}).join("");
  host.querySelectorAll("[data-pay]").forEach(btn=>btn.onclick=()=>toggleBillPaid(btn.dataset.pay));
+ host.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=()=>openBillForm(btn.dataset.edit));
+ host.querySelectorAll("[data-delete]").forEach(btn=>btn.onclick=()=>deleteBill(btn.dataset.delete));
  host.querySelectorAll("[data-copy]").forEach(btn=>btn.onclick=()=>{const b=rows.find(x=>x.id===btn.dataset.copy);navigator.clipboard?.writeText(b?.barcode||"").then(()=>alert("Código copiado."));});
 }
 function openBillForm(){
@@ -553,6 +555,13 @@ async function saveBill(e){
   $("bill-form-host").innerHTML="";window.__mcfBills=await loadBills();renderBillList();
   alert(installments===1?"Conta incluída com sucesso.":installments+" parcelas incluídas com sucesso.");
  }catch(err){alert("Não foi possível salvar: "+err.message);save.disabled=false;save.textContent="Salvar conta";}
+}
+async function deleteBill(id){
+ const bill=(window.__mcfBills||[]).find(x=>x.id===id);if(!bill)return;
+ if(!confirm('Excluir "'+bill.title+'"? Essa ação também excluirá as parcelas vinculadas.'))return;
+ const {error}=await sb.from("bills").delete().eq("id",id);
+ if(error){alert("Não foi possível excluir: "+error.message);return;}
+ window.__mcfBills=await loadBills();renderBillList();alert("Conta excluída.");
 }
 async function toggleBillPaid(id){
  const bill=(window.__mcfBills||[]).find(x=>x.id===id);if(!bill)return;
