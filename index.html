@@ -275,11 +275,11 @@ const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"
 function renderHomeDashboard(){
  const userEmail=localStorage.getItem(SAVED_EMAIL_KEY)||"";
  const initials=(userEmail.split("@")[0]||"U").slice(0,2).toUpperCase();
- mainContent.innerHTML=\`
+ mainContent.innerHTML=`
  <section class="home-v2">
   <div class="home-orange">
    <div class="home-head">
-    <div class="home-user">\${initials}</div><div class="home-level">⬟ Nível 3</div>
+    <div class="home-user">${initials}</div><div class="home-level">⬟ Nível 3</div>
     <div class="home-head-actions"><button id="home-search" type="button" aria-label="Pesquisar">⌕</button><button id="home-notifications" type="button" aria-label="Notificações">♧</button><button id="home-menu" type="button" aria-label="Mensagens">▢</button></div>
    </div>
    <article class="home-alert">
@@ -315,7 +315,7 @@ function renderHomeDashboard(){
    <button class="home-tab" data-home-tab="benefits"><span class="tab-icon">♔</span><span>Pra você</span></button>
    <button class="home-tab" data-home-tab="menu"><span class="tab-icon">▦</span><span>Menu</span></button>
   </nav>
- </section>\`;
+ </section>`;
  let hidden=false;
  const toggleValues=()=>{hidden=!hidden;const v=hidden?"••••••":moneyBRL(window.__mcfPendingTotal||0);if($("home-pending-total"))$("home-pending-total").textContent=v;if($("home-eye"))$("home-eye").textContent=hidden?"◎":"◉";};
  $("home-eye").onclick=toggleValues;
