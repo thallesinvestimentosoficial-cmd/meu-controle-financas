@@ -31,12 +31,37 @@ body{background:#6b2b0d;color:#fff7f0}
 @media(min-width:761px){.authside{align-items:center;padding:40px}.card{max-width:490px}}
 @media(max-width:760px){.authside{padding: max(22px,env(safe-area-inset-top)) 18px max(30px,env(safe-area-inset-bottom));align-items:flex-end}.card{padding:29px 24px;border-radius:28px}.mobilebrand{margin-bottom:38px}.card h2{font-size:31px}.card>.muted{font-size:13px}.field{height:58px}.primary{height:60px}}
 
+
+#update-banner{position:fixed;z-index:20;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,480px);display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(255,236,220,.24);border-radius:16px;background:rgba(52,26,13,.94);color:#fff7f0;box-shadow:0 12px 40px #0005;backdrop-filter:blur(16px);font-size:12px}
+#update-banner.show{display:flex}
+#update-banner .update-copy{flex:1;line-height:1.45}
+#update-banner button{border:0;border-radius:10px;background:#ffd0a8;color:#55230b;font-weight:800;padding:10px 13px;font-size:11px;white-space:nowrap}
 </style></head><body>
+<div id="update-banner" role="status" aria-live="polite"><span>↻</span><div class="update-copy"><b>Atualização disponível</b><br><span>Uma nova versão do aplicativo está pronta.</span></div><button id="update-now">Atualizar agora</button></div>
 <section id="auth" class="auth"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Acesse sua conta</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div><div id="message" class="message"></div><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
 <section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><div class="mark">◈</div><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active">▦ &nbsp; Visão geral</button><button class="nav">▣ &nbsp; Contas</button><button class="nav">▤ &nbsp; Contas do mês</button><button class="nav">⚙ &nbsp; Configurações</button><button class="nav">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b>Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1>Olá, seja bem-vindo!</h1><p>Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main></div></section>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const APP_VERSION="0.1.1";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
+let updateAvailable=false;
+async function checkForUpdates(){
+  if(!navigator.onLine)return;
+  try{
+    const response=await fetch("/version.json?check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+    if(!response.ok)return;
+    const remote=await response.json();
+    if(remote.version && remote.version!==APP_VERSION){
+      updateAvailable=true;
+      $("update-banner").classList.add("show");
+    }
+  }catch(_error){/* Sem conexão ou verificação indisponível: o app continua funcionando. */}
+}
+$("update-now").onclick=()=>{if(updateAvailable){const url=new URL(location.href);url.searchParams.set("refresh",Date.now().toString());location.replace(url.toString());}};
+checkForUpdates();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdates();});
+window.addEventListener("online",checkForUpdates);
+
 const $=id=>document.getElementById(id);let mode="login";
 function showSession(session){if(session?.user){$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("useremail").textContent=session.user.email;$("avatar").textContent=(session.user.email||"U")[0].toUpperCase();$("date").textContent=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});}else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");}}
 sb.auth.getSession().then(({data})=>showSession(data.session));sb.auth.onAuthStateChange((_e,s)=>showSession(s));
