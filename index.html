@@ -290,7 +290,7 @@ function renderHomeDashboard(){
   <div class="home-lower">
    <div class="home-panel-head"><h2>Meu Controle</h2><button class="home-eye" id="home-eye" aria-label="Ocultar valores">◉</button></div>
    <div class="home-shortcuts">
-    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▤</span><span class="home-shortcut-label">Contas a pagar</span></button>
+    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▤</span><span class="home-shortcut-label">Incluir novas contas</span></button>
     <button class="home-shortcut" id="home-add"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Adicionar</span></button>
     <button class="home-shortcut" id="home-calendar"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▦</span><span class="home-shortcut-label">Contas do mês</span></button>
     <button class="home-shortcut" id="home-reminders"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">♧</span><span class="home-shortcut-label">Lembretes</span></button>
@@ -406,7 +406,7 @@ async function loadBills(){
 function renderBillsPage(){
  mainContent.innerHTML=`
  <div class="welcome"><div><div class="eyebrow">ORGANIZAÇÃO FINANCEIRA</div><h1>Contas a pagar</h1><p>Cadastre vencimentos, acompanhe pagamentos e guarde seus códigos de barras.</p></div><span class="date">${new Date().toLocaleDateString("pt-BR")}</span></div>
- <div class="bill-toolbar"><button class="bill-btn primary" id="add-bill">＋ Nova conta</button><button class="bill-btn" id="enable-reminders">♧ Ativar lembretes</button></div>
+ <div class="bill-toolbar"><button class="bill-btn primary" id="add-bill">＋ Incluir conta</button><button class="bill-btn" id="enable-reminders">♧ Ativar lembretes</button></div>
  <div class="panel"><h3>Lembretes de vencimento</h3><p>Veja contas próximas do vencimento sempre que abrir o aplicativo. Notificações do navegador dependem da permissão e de abrir o app.</p><div id="bill-reminder-summary" class="bill-meta">Verificando vencimentos…</div></div>
  <div class="bill-toolbar"><button class="bill-btn" data-filter="all">Todas</button><button class="bill-btn" data-filter="pending">Em aberto</button><button class="bill-btn" data-filter="paid">Pagas</button></div>
  <div id="bill-form-host"></div><div id="bill-list" class="bill-list"><div class="bill-empty">Carregando suas contas…</div></div>`;
@@ -429,30 +429,51 @@ function renderBillList(){
 }
 function openBillForm(){
  const host=$("bill-form-host");if(!host)return;
- host.innerHTML=`
- <div class="panel"><h3>Registrar nova conta</h3><p>Os dados ficam vinculados à sua conta e protegidos pelas permissões do banco de dados.</p>
+ host.innerHTML=\`
+ <div class="panel"><h3>Incluir nova conta</h3><p>Informe os dados da conta e configure as parcelas. Cada parcela terá seu próprio vencimento.</p>
  <form id="bill-form" class="bill-form">
- <label>Nome da conta<input name="title" required maxlength="100" placeholder="Ex.: Conta de luz"></label>
- <label>Valor (R$)<input name="amount" required type="number" min="0.01" step="0.01" placeholder="0,00"></label>
- <label>Data de vencimento<input name="due_date" required type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+ <label class="full">Nome da conta<input name="title" required maxlength="100" placeholder="Ex.: Conta de luz, cartão, aluguel"></label>
+ <label>Valor de cada parcela (R$)<input name="amount" required type="number" min="0.01" step="0.01" placeholder="0,00"></label>
+ <label>Data do primeiro vencimento<input name="due_date" required type="date" value="\${new Date().toISOString().slice(0,10)}"></label>
+ <label>Quantidade de parcelas<input name="installments_count" required type="number" min="1" max="120" step="1" value="1"></label>
  <label>Categoria<select name="category"><option>Moradia</option><option>Água</option><option>Energia</option><option>Internet</option><option>Cartão</option><option>Saúde</option><option>Educação</option><option>Outros</option></select></label>
+ <label class="full">Chave Pix<input name="pix_key" maxlength="200" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
  <label class="full">Código de barras / linha digitável<div class="bill-inline"><input id="bill-barcode" name="barcode" inputmode="numeric" placeholder="Digite ou escaneie o código"><button type="button" class="bill-btn" id="scan-bill">Ler câmera</button></div></label>
  <div class="full" id="bill-scan-host"></div>
  <label class="full">Observações<textarea name="notes" rows="2" placeholder="Opcional"></textarea></label>
  <div class="full bill-form-actions"><button class="bill-btn primary" type="submit">Salvar conta</button><button class="bill-btn" type="button" id="cancel-bill">Cancelar</button></div>
- </form></div>`;
+ </form></div>\`;
  $("cancel-bill").onclick=()=>{stopBillScanner();host.innerHTML="";};
  $("scan-bill").onclick=startBillScanner;
  $("bill-form").onsubmit=saveBill;
 }
 async function saveBill(e){
- e.preventDefault();const form=e.currentTarget,fd=new FormData(form),user=(await sb.auth.getUser()).data.user;if(!user){alert("Sua sessão expirou. Entre novamente.");return;}
- const payload={user_id:user.id,title:String(fd.get("title")).trim(),amount:Number(fd.get("amount")),due_date:fd.get("due_date"),recurrence:"once",category:fd.get("category"),notes:fd.get("notes")||null,barcode:String(fd.get("barcode")||"").replace(/\s/g,"")||null};
+ e.preventDefault();
+ const form=e.currentTarget,fd=new FormData(form),user=(await sb.auth.getUser()).data.user;
+ if(!user){alert("Sua sessão expirou. Entre novamente.");return;}
+ const title=String(fd.get("title")||"").trim();
+ const amount=Number(fd.get("amount"));
+ const dueDate=String(fd.get("due_date")||"");
+ const installments=Math.max(1,Math.min(120,Number(fd.get("installments_count")||1)));
+ if(!title||!dueDate||!Number.isFinite(amount)||amount<=0||!Number.isInteger(installments)){alert("Confira nome, valor, vencimento e quantidade de parcelas.");return;}
+ const barcode=String(fd.get("barcode")||"").replace(/\s/g,"")||null;
+ const pixKey=String(fd.get("pix_key")||"").trim()||null;
+ const payload={user_id:user.id,title,amount,due_date:dueDate,recurrence:installments>1?"monthly":"once",category:fd.get("category"),notes:fd.get("notes")||null,barcode,pix_key:pixKey,installments_count:installments};
  const save=form.querySelector('[type="submit"]');save.disabled=true;save.textContent="Salvando…";
  try{
   const {data,error}=await sb.from("bills").insert(payload).select("id").single();if(error)throw error;
-  const {error:occError}=await sb.from("bill_occurrences").insert({bill_id:data.id,user_id:user.id,due_date:payload.due_date,amount:payload.amount,status:"pending",notes:payload.notes});if(occError)throw occError;
+  const [year,month,day]=dueDate.split("-").map(Number);
+  const base=new Date(year,month-1,day,12);
+  const occurrences=Array.from({length:installments},(_,i)=>{
+   const target=new Date(year,month-1+i,1,12);
+   const lastDay=new Date(target.getFullYear(),target.getMonth()+1,0,12).getDate();
+   target.setDate(Math.min(day,lastDay));
+   const iso=[target.getFullYear(),String(target.getMonth()+1).padStart(2,"0"),String(target.getDate()).padStart(2,"0")].join("-");
+   return {bill_id:data.id,user_id:user.id,due_date:iso,amount,status:"pending",notes:fd.get("notes")||null};
+  });
+  const {error:occError}=await sb.from("bill_occurrences").insert(occurrences);if(occError)throw occError;
   $("bill-form-host").innerHTML="";window.__mcfBills=await loadBills();renderBillList();
+  alert(installments===1?"Conta incluída com sucesso.":installments+" parcelas incluídas com sucesso.");
  }catch(err){alert("Não foi possível salvar: "+err.message);save.disabled=false;save.textContent="Salvar conta";}
 }
 async function toggleBillPaid(id){
@@ -505,7 +526,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.5.4";
+const APP_VERSION="0.6.0";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
