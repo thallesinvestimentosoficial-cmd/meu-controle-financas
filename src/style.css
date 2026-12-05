@@ -109,3 +109,48 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .account-modal input,.account-modal select{border-radius:13px;background:#f8f9fa;border-color:#e8e9ec}
 .account-modal .submit-button{border-radius:15px;background:linear-gradient(135deg,#ff873e,#e95b19);box-shadow:0 10px 22px #e965252c}
 @media(max-width:380px){.quick-icon{border-radius:23px}.header-actions{gap:8px}.icon-action{width:34px}}
+
+
+/* Layout compacto: reduzir escala visual dos elementos */
+.dash-hero{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:68px}
+.small-avatar{width:42px;height:42px;font-size:14px}
+.level-pill{padding:9px 13px;font-size:12px}
+.header-actions{gap:12px}
+.icon-action{width:32px;height:34px}
+.alert-card{margin-top:48px;padding:20px 19px 19px;border-radius:22px}
+.boleto-icon{width:46px;height:48px;border-radius:13px}
+.alert-heading{gap:13px}
+.alert-heading strong{font-size:14px}
+.alert-heading div span{font-size:12px}
+.alert-card p{font-size:13px;margin-top:15px}
+.dash-sheet{padding:12px 20px 24px}
+.sheet-handle{margin-bottom:24px}
+.sheet-title-row{margin-bottom:20px}
+.sheet-title-row h2{font-size:18px}
+.eye-button{width:34px;height:34px;padding:8px}
+.quick-actions{gap:10px;margin-bottom:25px}
+.quick-action{font-size:12px;gap:9px}
+.quick-icon{width:min(100%,72px);border-radius:21px}
+.quick-icon svg{width:26px;height:26px}
+.quick-action small{font-size:9px}
+.accounts-summary{padding:20px 18px;border-radius:22px;min-height:190px}
+.summary-top{padding-bottom:17px}
+.muted-label{font-size:11px}
+.total-balance{font-size:24px}
+.account-count{font-size:10px;padding:6px 9px}
+.empty-accounts{padding:17px 8px 6px}
+.empty-icon{width:42px;height:42px;border-radius:14px}
+.empty-accounts strong{font-size:13px}
+.empty-accounts p{font-size:11px}
+.bottom-nav{min-height:70px;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+.nav-item{font-size:9px;min-width:58px;gap:4px}
+.nav-item svg{width:20px;height:20px}
+.nav-item.active svg{width:42px;height:35px;padding:8px}
+@media(max-width:380px){
+ .dash-hero{padding-left:16px;padding-right:16px}
+ .dash-sheet{padding-left:16px;padding-right:16px}
+ .quick-icon{width:64px;border-radius:19px}
+ .header-actions{gap:7px}
+ .icon-action{width:30px}
+ .alert-card{margin-top:40px}
+}
