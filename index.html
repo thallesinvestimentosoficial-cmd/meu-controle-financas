@@ -327,14 +327,25 @@ let currentBillFilter="all",billCameraStream=null,billScanFrame=0;
 const moneyBRL=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"):"—";
 
+function closeSideMenu(){
+ const sidebar=$("sidebar");
+ if(sidebar)sidebar.classList.remove("open");
+ document.getElementById("sidebar-scrim")?.remove();
+}
 function openHomeMenu(){
- const existing=document.getElementById("home-menu-overlay");if(existing){existing.remove();return;}
- const overlay=document.createElement("div");overlay.id="home-menu-overlay";overlay.className="home-menu-overlay";
- overlay.innerHTML='<section class="home-menu-sheet" role="dialog" aria-modal="true" aria-label="Menu principal"><div class="home-menu-head"><h2>Menu principal</h2><button type="button" class="home-menu-close" id="close-home-menu" aria-label="Fechar">×</button></div><div class="home-menu-items"><button class="home-menu-item" data-open-page="dashboard"><span>⌂</span>Capa</button><button class="home-menu-item" data-open-page="bills"><span>▣</span>Contas</button><button class="home-menu-item" data-open-page="month"><span>▤</span>Contas do mês</button><button class="home-menu-item" data-open-page="settings"><span>⚙</span>Configuração</button><button class="home-menu-item" data-open-page="about"><span>ⓘ</span>Sobre o app</button></div></section>';
- document.body.appendChild(overlay);
- overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
- document.getElementById("close-home-menu").onclick=()=>overlay.remove();
- overlay.querySelectorAll("[data-open-page]").forEach(btn=>btn.onclick=()=>{const page=btn.dataset.openPage;overlay.remove();setPage(page);});
+ const sidebar=$("sidebar");
+ if(!sidebar)return;
+ sidebar.classList.add("open");
+ if(window.matchMedia("(max-width: 760px)").matches){
+  let scrim=document.getElementById("sidebar-scrim");
+  if(!scrim){
+   scrim=document.createElement("div");
+   scrim.id="sidebar-scrim";
+   scrim.className="scrim";
+   document.body.appendChild(scrim);
+   scrim.addEventListener("click",closeSideMenu);
+  }
+ }
 }
 \nfunction renderHomeDashboard(){
  const userEmail=localStorage.getItem(SAVED_EMAIL_KEY)||"";
@@ -487,7 +498,7 @@ function setPage(page){
  const names={dashboard:"Visão geral",bills:"Contas a pagar",month:"Contas do mês",settings:"Configurações",about:"Sobre o aplicativo"};
  document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  $("top-title").textContent=names[page]||"Meu espaço";
- $("sidebar").classList.remove("open");
+ closeSideMenu();
  if(page==="dashboard"){renderHomeDashboard();return;}
  if(page==="bills"||page==="month"){currentBillFilter=page==="month"?"month":"all";renderBillsPage();return;}
  if(page==="settings"){renderSettingsPage();return;}
@@ -724,5 +735,5 @@ $("launch-access").onclick=()=>{const sessionEmail=localStorage.getItem(SAVED_EM
 $("change-account").onclick=()=>{localStorage.removeItem(SAVED_EMAIL_KEY);$("email").value="";openLogin();};
 $("shortcut-payables").onclick=()=>{pendingShortcut="payables";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);}else openLogin("payables");});};
 $("shortcut-new").onclick=()=>{pendingShortcut="new";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);}else openLogin("new");});};
-$("logout").onclick=async()=>{enteringApp=false;await sb.auth.signOut();showLaunch(null);};$("menubtn").onclick=()=>{if($("sidebar").classList.contains("open")){$("sidebar").classList.remove("open");document.getElementById("sidebar-scrim")?.remove();}else openHomeMenu();};
+$("logout").onclick=async()=>{enteringApp=false;await sb.auth.signOut();showLaunch(null);};$("menubtn").onclick=()=>{if($("sidebar").classList.contains("open"))closeSideMenu();else openHomeMenu();};
 </script></body></html>
