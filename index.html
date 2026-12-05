@@ -36,6 +36,28 @@ body{background:#6b2b0d;color:#fff7f0}
 #update-banner.show{display:flex}
 #update-banner .update-copy{flex:1;line-height:1.45}
 #update-banner button{border:0;border-radius:10px;background:#ffd0a8;color:#55230b;font-weight:800;padding:10px 13px;font-size:11px;white-space:nowrap}
+
+/* Identidade laranja e branca no estilo da referência */
+@media(max-width:760px){
+.auth{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:100px;background:radial-gradient(ellipse at 50% 24%,rgba(255,202,153,.25),transparent 40%),linear-gradient(180deg,#71300f 0%,#a94818 28%,#ed6b24 70%,#f4772b 100%)}
+.auth:before{background:linear-gradient(180deg,rgba(255,210,170,.04),transparent 45%,rgba(42,15,4,.7));}
+.authside{min-height:0;width:100%;padding:0 0 max(22px,env(safe-area-inset-bottom));align-items:flex-end;background:transparent}
+.card{width:100%;max-width:none;padding:28px 25px 30px;border-radius:30px 30px 0 0;background:linear-gradient(180deg,rgba(104,48,16,.82),rgba(54,24,8,.96));border:1px solid rgba(255,239,224,.2);box-shadow:0 -18px 55px rgba(64,22,3,.2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.mobilebrand{display:flex;align-items:center;gap:12px;margin-bottom:28px;color:#fff;font:800 17px Manrope}
+.mobilebrand .mark{width:49px;height:49px;border-radius:50%;background:#fff2e7;color:#984116;box-shadow:none}
+.card .eyebrow{color:#ffd2b0;font-size:9px;letter-spacing:2px}
+.card h2{color:#fff;font:800 30px/1.12 Manrope;letter-spacing:-.8px;margin:13px 0 8px}
+.card>.muted{color:rgba(255,242,230,.78);font-size:13px;margin-bottom:21px}
+.label{color:#fff0e4;font-size:12px;margin:17px 0 8px}
+.field{height:57px;border-radius:14px;padding:0 15px;background:rgba(42,19,7,.4);border:1px solid rgba(255,240,226,.24)}
+.field:focus-within{border-color:#fff0e4;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.field input{font-size:14px;color:#fff}.field input::placeholder{color:rgba(255,240,226,.55)}
+.primary{height:59px;border-radius:15px;margin-top:24px;background:linear-gradient(100deg,#fff5eb,#ffd8bd);color:#81340e;font-size:15px;box-shadow:0 10px 26px rgba(35,12,2,.2)}
+.switch{color:rgba(255,241,229,.78);font-size:12px;margin-top:20px}.switch button{color:#fff;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.card>.muted:last-child{color:rgba(255,232,213,.72)}
+}
+@media(min-width:761px){.auth{background:radial-gradient(ellipse at 50% 18%,rgba(255,190,126,.2),transparent 38%),linear-gradient(135deg,#71300f,#e9651d 65%,#ff7628)}.authside{background:transparent}.card{background:rgba(75,32,10,.68);border-color:rgba(255,239,224,.2)}.card h2,.label{color:#fff}.card>.muted,.switch{color:rgba(255,242,230,.78)}.field{background:rgba(42,19,7,.4);border-color:rgba(255,240,226,.24)}.field input{color:#fff}.primary{background:linear-gradient(100deg,#fff5eb,#ffd8bd);color:#81340e}.switch button{color:#fff}}
+#update-banner{top:max(14px,env(safe-area-inset-top));background:rgba(67,29,10,.96);border-color:rgba(255,236,220,.3)}
 </style></head><body>
 <div id="update-banner" role="status" aria-live="polite"><span>↻</span><div class="update-copy"><b>Atualização disponível</b><br><span>Uma nova versão do aplicativo está pronta.</span></div><button id="update-now">Atualizar agora</button></div>
 <section id="auth" class="auth"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Acesse sua conta</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div><div id="message" class="message"></div><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
@@ -43,22 +65,45 @@ body{background:#6b2b0d;color:#fff7f0}
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.1.1";
+const APP_VERSION="0.1.2";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
 let updateAvailable=false;
 async function checkForUpdates(){
-  if(!navigator.onLine)return;
+  const banner=$("update-banner");
+  const copy=banner.querySelector(".update-copy");
+  const button=$("update-now");
+  banner.classList.add("show");
+  copy.innerHTML="<b>Verificando atualizações...</b><br><span>Conferindo se existe uma nova versão.</span>";
+  button.textContent="Aguarde";
+  button.disabled=true;
+  if(!navigator.onLine){
+    copy.innerHTML="<b>Sem conexão no momento</b><br><span>Não foi possível verificar atualizações.</span>";
+    button.textContent="Fechar";button.disabled=false;
+    button.onclick=()=>banner.classList.remove("show");
+    return;
+  }
   try{
     const response=await fetch("/version.json?check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
-    if(!response.ok)return;
+    if(!response.ok)throw new Error("Não foi possível consultar a versão");
     const remote=await response.json();
     if(remote.version && remote.version!==APP_VERSION){
       updateAvailable=true;
-      $("update-banner").classList.add("show");
+      copy.innerHTML="<b>Atualização disponível</b><br><span>Nova versão "+remote.version+" pronta para instalar.</span>";
+      button.textContent="Atualizar agora";button.disabled=false;
+    }else{
+      copy.innerHTML="<b>Aplicativo atualizado</b><br><span>Você está usando a versão mais recente · "+APP_VERSION+"</span>";
+      button.textContent="OK";button.disabled=false;
+      button.onclick=()=>banner.classList.remove("show");
+      setTimeout(()=>banner.classList.remove("show"),3500);
     }
-  }catch(_error){/* Sem conexão ou verificação indisponível: o app continua funcionando. */}
+  }catch(_error){
+    copy.innerHTML="<b>Não foi possível verificar</b><br><span>O aplicativo continuará funcionando normalmente.</span>";
+    button.textContent="Fechar";button.disabled=false;
+    button.onclick=()=>banner.classList.remove("show");
+  }
 }
-$("update-now").onclick=()=>{if(updateAvailable){const url=new URL(location.href);url.searchParams.set("refresh",Date.now().toString());location.replace(url.toString());}};
+
+$("update-now").onclick=()=>{if(updateAvailable){const url=new URL(location.href);url.searchParams.set("refresh",Date.now().toString());location.replace(url.toString());}else $("update-banner").classList.remove("show");};
 checkForUpdates();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdates();});
 window.addEventListener("online",checkForUpdates);
