@@ -299,6 +299,18 @@ body{background:#070d19;color:#f4f8ff}
 .transaction-actions{display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:760px){.home-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin-bottom:24px!important}.home-action-card{min-height:106px!important;padding:13px 12px!important}.home-lower{overflow:visible!important}.home-action-card strong{font-size:13px!important}}
 
+
+/* Menu principal funcional */
+.home-menu-overlay{position:fixed;inset:0;z-index:9999;background:rgba(5,12,22,.62);display:flex;align-items:flex-end;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+.home-menu-sheet{width:min(100%,560px);max-height:82svh;overflow:auto;background:#fff;color:#17191c;border-radius:24px 24px 18px 18px;padding:22px;box-shadow:0 18px 60px #0005}
+.home-menu-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.home-menu-head h2{font:800 19px Manrope;margin:0}
+.home-menu-close{border:0;background:#f0f2f5;border-radius:50%;width:36px;height:36px;font-size:20px;color:#252a31}
+.home-menu-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-menu-item{display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #e6e8ec;border-radius:15px;background:#fff;padding:15px 12px;color:#20242a;font-weight:700;font-size:13px;min-height:66px}
+.home-menu-item span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#fff0e6;color:#d95b18;font-size:19px;flex:none}
+.home-menu-item:active{transform:scale(.98);background:#fff8f3}
+@media(max-width:420px){.home-menu-overlay{padding:0}.home-menu-sheet{border-radius:24px 24px 0 0;padding:22px 18px max(24px,env(safe-area-inset-bottom))}.home-menu-items{grid-template-columns:1fr}}
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -313,7 +325,16 @@ let currentBillFilter="all",billCameraStream=null,billScanFrame=0;
 const moneyBRL=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"):"—";
 
-function renderHomeDashboard(){
+function openHomeMenu(){
+ const existing=document.getElementById("home-menu-overlay");if(existing){existing.remove();return;}
+ const overlay=document.createElement("div");overlay.id="home-menu-overlay";overlay.className="home-menu-overlay";
+ overlay.innerHTML='<section class="home-menu-sheet" role="dialog" aria-modal="true" aria-label="Menu principal"><div class="home-menu-head"><h2>Menu principal</h2><button type="button" class="home-menu-close" id="close-home-menu" aria-label="Fechar">×</button></div><div class="home-menu-items"><button class="home-menu-item" data-open-page="dashboard"><span>⌂</span>Capa</button><button class="home-menu-item" data-open-page="bills"><span>▣</span>Contas</button><button class="home-menu-item" data-open-page="month"><span>▤</span>Contas do mês</button><button class="home-menu-item" data-open-page="settings"><span>⚙</span>Configuração</button><button class="home-menu-item" data-open-page="about"><span>ⓘ</span>Sobre o app</button></div></section>';
+ document.body.appendChild(overlay);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+ document.getElementById("close-home-menu").onclick=()=>overlay.remove();
+ overlay.querySelectorAll("[data-open-page]").forEach(btn=>btn.onclick=()=>{const page=btn.dataset.openPage;overlay.remove();setPage(page);});
+}
+\nfunction renderHomeDashboard(){
  const userEmail=localStorage.getItem(SAVED_EMAIL_KEY)||"";
  const initials=(userEmail.split("@")[0]||"U").slice(0,2).toUpperCase();
  mainContent.innerHTML=`
@@ -370,10 +391,10 @@ function renderHomeDashboard(){
  $("home-goals").onclick=()=>{setPage("settings");setTimeout(()=>$("goal-form")?.scrollIntoView({behavior:"smooth",block:"center"}),250);};
  $("home-account-card").onclick=()=>setPage("settings");
  $("home-month-card").onclick=()=>setPage("month");
- $("home-menu").onclick=()=>document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});
+ $("home-menu").onclick=openHomeMenu;
  $("home-search").onclick=()=>{const q=prompt("Digite o nome da conta que deseja localizar:");if(!q)return;const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada.");};
  $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Consulte seus avisos e vencimentos em Contas a pagar.");};
- document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.homeTab;if(tab==="payments")setPage("bills");else if(tab==="statement")setPage("month");else if(tab==="menu")document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});else if(tab==="benefits")setPage("about");else renderHomeDashboard();});
+ document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.homeTab;if(tab==="payments")setPage("bills");else if(tab==="statement")setPage("month");else if(tab==="menu")openHomeMenu();else if(tab==="benefits")setPage("about");else renderHomeDashboard();});
  loadBills().then(rows=>{
   window.__mcfBills=rows;
   const pending=rows.filter(x=>x.occurrence?.status!=="paid");
