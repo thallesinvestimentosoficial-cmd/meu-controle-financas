@@ -194,6 +194,58 @@ body{background:#070d19;color:#f4f8ff}
 .scan-box video{width:100%;max-height:260px;object-fit:cover;border-radius:9px;background:#000}
 .bill-inline{display:flex;gap:8px;align-items:center}.bill-inline input{flex:1}
 @media(max-width:600px){.bill-form{grid-template-columns:1fr}.bill-form .full{grid-column:auto}.bill-card{align-items:flex-start}.bill-value{font-size:14px}}
+
+/* HOME 2.0 — painel mobile inspirado na referência */
+.home-v2{min-height:calc(100svh - 68px);margin:-36px -40px -36px;background:#f1f2f4;color:#45484d;padding-bottom:94px}
+.home-orange{background:linear-gradient(145deg,#ff6500,#ff790e);color:#fff;padding:28px 34px 66px;position:relative;border-radius:0 0 30px 30px}
+.home-head{display:flex;align-items:center;gap:12px;margin-bottom:34px}
+.home-user{width:48px;height:48px;border-radius:50%;background:#fff;color:#30343a;display:grid;place-items:center;font-weight:800;font-size:16px}
+.home-level{border:0;border-radius:30px;padding:12px 16px;background:#ffffff20;color:#fff;font-weight:700}
+.home-head-actions{margin-left:auto;display:flex;gap:18px}
+.home-head-actions button{border:0;background:transparent;color:#fff;font-size:23px;padding:5px}
+.home-alert{background:#fff;color:#4b4d50;border-radius:25px;padding:25px 28px;margin:0 auto;max-width:900px;box-shadow:0 12px 30px #7c310d18}
+.home-alert-top{display:flex;align-items:center;gap:17px}
+.home-alert-icon{width:54px;height:54px;border-radius:15px;background:#fff0e5;color:#f36b19;display:grid;place-items:center;font-size:25px}
+.home-alert strong{font:700 16px Manrope}.home-alert small{display:block;color:#85878b;margin-top:7px}
+.home-alert p{font-size:14px;line-height:1.5;margin:20px 0 0;color:#62656a}
+.home-lower{max-width:1000px;margin:-20px auto 0;padding:48px 34px 20px}
+.home-section-title{font:800 18px Manrope;color:#30343a;margin:0 0 18px}
+.home-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:34px}
+.home-shortcut{border:0;background:transparent;color:#55595e;text-align:center;display:flex;flex-direction:column;align-items:center;gap:11px;min-width:0;padding:0;font-size:12px;line-height:1.35}
+.home-shortcut-icon{width:70px;height:70px;border-radius:22px;background:#fff;display:grid;place-items:center;color:#42464b;font-size:26px;box-shadow:0 5px 18px #202b3810}
+.home-account{background:#fff;border-radius:24px;padding:24px;margin:0 0 18px;box-shadow:0 5px 18px #202b3808}
+.home-account-head{display:flex;align-items:center;gap:12px;font-weight:700;color:#4b4e53}
+.home-bank-mark{width:34px;height:34px;border-radius:10px;background:#fff0e5;color:#ed681c;display:grid;place-items:center;font-weight:900}
+.home-chevron{margin-left:auto;font-size:24px;color:#777}
+.home-account-balance{margin:28px 0 24px;color:#777;font-size:13px}
+.home-account-balance strong{display:block;font:800 25px Manrope;color:#45484d;margin-top:4px}
+.home-account-foot{border-top:1px solid #e2e3e5;padding-top:17px;display:flex;justify-content:space-between;gap:10px;color:#65696e;font-size:13px}
+.home-account-foot strong{color:#42464b}
+.home-bottom-nav{position:fixed;z-index:8;bottom:0;left:245px;right:0;min-height:82px;padding:9px 14px max(9px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e1e2e4;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -5px 18px #1018280a}
+.home-tab{border:0;background:transparent;color:#55595e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px}
+.home-tab .tab-icon{width:48px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px}
+.home-tab.active .tab-icon{background:#08066c;color:#fff}
+.home-tab.active{color:#292c31;font-weight:700}
+@media(max-width:760px){
+ .home-v2{min-height:100svh;margin:-0px -16px -26px;padding-bottom:100px}
+ .home-orange{padding:max(20px,env(safe-area-inset-top)) 20px 58px;border-radius:0 0 28px 28px}
+ .home-head{margin-bottom:27px}.home-user{width:44px;height:44px}
+ .home-head-actions{gap:10px}.home-head-actions button{font-size:21px}
+ .home-alert{border-radius:22px;padding:22px 20px}
+ .home-alert p{font-size:13px;margin-top:17px}
+ .home-lower{padding:43px 18px 20px}
+ .home-shortcuts{grid-template-columns:repeat(5,minmax(66px,1fr));gap:8px;overflow-x:auto;margin:0 -18px 28px;padding:0 18px 7px;scrollbar-width:none}
+ .home-shortcuts::-webkit-scrollbar{display:none}
+ .home-shortcut{font-size:11px}.home-shortcut-icon{width:62px;height:62px;border-radius:20px;font-size:23px}
+ .home-account{padding:20px;border-radius:22px}
+ .home-account-balance{margin:25px 0 21px}
+ .home-bottom-nav{left:0;right:0;min-height:78px}
+ .home-tab{font-size:10px}.home-tab .tab-icon{width:44px;height:40px;font-size:21px}
+ .workspace .top,.sidebar{display:none!important}
+ .content{padding:0 16px 26px}
+}
+@media(min-width:761px){.home-v2{border-radius:0 0 24px 24px}.home-orange{padding-top:30px}.home-bottom-nav{left:245px}}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -207,12 +259,87 @@ const dashboardMarkup=mainContent.innerHTML;
 let currentBillFilter="all",billCameraStream=null,billScanFrame=0;
 const moneyBRL=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"):"—";
+
+function renderHomeDashboard(){
+ const userEmail=localStorage.getItem(SAVED_EMAIL_KEY)||"";
+ const initials=(userEmail.split("@")[0]||"U").slice(0,2).toUpperCase();
+ mainContent.innerHTML=`
+ <section class="home-v2">
+  <div class="home-orange">
+   <div class="home-head">
+    <div class="home-user">${initials}</div>
+    <div class="home-level">✦ Nível 1</div>
+    <div class="home-head-actions"><button type="button" aria-label="Pesquisar">⌕</button><button type="button" aria-label="Notificações" id="home-notifications">♧</button><button type="button" aria-label="Mensagens">▢</button></div>
+   </div>
+   <article class="home-alert" id="home-alert-card">
+    <div class="home-alert-top"><div class="home-alert-icon">▤</div><div><strong>Seu dinheiro em dia</strong><small>Meu Controle & Finanças</small></div></div>
+    <p id="home-alert-message">Organize suas contas, acompanhe vencimentos e mantenha tudo sob controle.</p>
+   </article>
+  </div>
+  <div class="home-lower">
+   <h2 class="home-section-title">Acesso rápido</h2>
+   <div class="home-shortcuts">
+    <button class="home-shortcut" id="home-pix"><span class="home-shortcut-icon">⇄</span><span>Transferências</span></button>
+    <button class="home-shortcut" id="home-pay"><span class="home-shortcut-icon">▤</span><span>Pagar contas</span></button>
+    <button class="home-shortcut" id="home-add"><span class="home-shortcut-icon">＋</span><span>Nova conta</span></button>
+    <button class="home-shortcut" id="home-calendar"><span class="home-shortcut-icon">▦</span><span>Calendário</span></button>
+    <button class="home-shortcut" id="home-goals"><span class="home-shortcut-icon">◎</span><span>Objetivos</span></button>
+   </div>
+   <h2 class="home-section-title">Minhas contas</h2>
+   <article class="home-account">
+    <div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div>
+    <div class="home-account-balance">Contas em aberto<strong id="home-pending-total">R$ 0,00</strong></div>
+    <div class="home-account-foot"><span id="home-pending-count">0 contas pendentes</span><strong id="home-next-due">Sem vencimentos</strong></div>
+   </article>
+   <article class="home-account">
+    <div class="home-account-head"><span class="home-bank-mark">▣</span><span>Contas do mês</span><span class="home-chevron">›</span></div>
+    <div class="home-account-balance">Acompanhe seus compromissos<strong id="home-month-count">0 lançamentos</strong></div>
+    <div class="home-account-foot"><span>Organização mensal</span><strong>Ver detalhes ›</strong></div>
+   </article>
+  </div>
+  <nav class="home-bottom-nav" aria-label="Navegação principal">
+   <button class="home-tab active" data-home-tab="home"><span class="tab-icon">⌂</span><span>Início</span></button>
+   <button class="home-tab" data-home-tab="statement"><span class="tab-icon">☷</span><span>Extrato</span></button>
+   <button class="home-tab" data-home-tab="payments"><span class="tab-icon">⇄</span><span>Pagamentos</span></button>
+   <button class="home-tab" data-home-tab="benefits"><span class="tab-icon">♔</span><span>Pra você</span></button>
+   <button class="home-tab" data-home-tab="menu"><span class="tab-icon">▦</span><span>Menu</span></button>
+  </nav>
+ </section>`;
+ const goBills=()=>setPage("bills");
+ $("home-pay").onclick=goBills;$("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
+ $("home-calendar").onclick=()=>setPage("month");
+ $("home-pix").onclick=()=>setPage("month");$("home-goals").onclick=()=>setPage("settings");
+ $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo.");};
+ document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));
+  const tab=b.dataset.homeTab;
+  if(tab==="payments")setPage("bills");
+  else if(tab==="statement")setPage("month");
+  else if(tab==="menu"){$("sidebar").classList.add("open");}
+  else if(tab==="benefits")setPage("about");
+  else renderHomeDashboard();
+ });
+ loadBills().then(rows=>{
+  window.__mcfBills=rows;
+  const pending=rows.filter(x=>x.occurrence?.status!=="paid");
+  const total=pending.reduce((n,x)=>n+Number(x.occurrence?.amount??x.amount??0),0);
+  const month=new Date();
+  const monthly=rows.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
+  const amount=$("home-pending-total"),count=$("home-pending-count"),due=$("home-next-due"),mc=$("home-month-count"),msg=$("home-alert-message");
+  if(amount)amount.textContent=moneyBRL(total);
+  if(count)count.textContent=pending.length+" conta(s) em aberto";
+  if(due)due.textContent=pending.length?"Próximo: "+dateBR(pending[0].due_date):"Tudo em dia";
+  if(mc)mc.textContent=monthly.length+" lançamento(s)";
+  if(msg)msg.textContent=pending.length? "Você tem "+pending.length+" conta(s) em aberto. Confira os vencimentos e organize seus pagamentos.":"Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
+  checkBillReminders(rows);
+ }).catch(()=>{});
+}
 function setPage(page){
  const names={dashboard:"Visão geral",bills:"Contas a pagar",month:"Contas do mês",settings:"Configurações",about:"Sobre o aplicativo"};
  document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  $("top-title").textContent=names[page]||"Meu espaço";
  $("sidebar").classList.remove("open");
- if(page==="dashboard"){mainContent.innerHTML=dashboardMarkup;return;}
+ if(page==="dashboard"){renderHomeDashboard();return;}
  if(page==="bills"||page==="month"){currentBillFilter=page==="month"?"month":"all";renderBillsPage();return;}
  mainContent.innerHTML='<div class="welcome"><div><div class="eyebrow">MEU ESPAÇO</div><h1>'+names[page]+'</h1><p>'+ (page==="settings"?"Preferências e lembretes do aplicativo.":"Informações do Meu Controle & Finanças.")+'</p></div></div><div class="panel"><h3>'+names[page]+'</h3><p>Esta área será desenvolvida nas próximas etapas.</p></div>';
 }
@@ -329,7 +456,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.4.0";
+const APP_VERSION="0.5.0";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
@@ -355,7 +482,7 @@ if("serviceWorker" in navigator){
 }
 let mode="login";let recoveryMode=false;let enteringApp=false;let pendingShortcut="";const SAVED_EMAIL_KEY="mcf_saved_email";
 function showLaunch(session){$("app").classList.add("hidden");$("auth").classList.add("hidden");$("launch").classList.remove("hidden");const saved=session?.user?.email||localStorage.getItem(SAVED_EMAIL_KEY)||"";if(saved){localStorage.setItem(SAVED_EMAIL_KEY,saved);$("launch-account").classList.remove("hidden");$("launch-name").textContent=saved.split("@")[0].replace(/[._-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());$("launch-email").textContent=saved;$("launch-avatar").textContent=saved.slice(0,2).toUpperCase();$("launch-greeting").textContent="Olá, "+saved.split("@")[0].split(/[._-]/)[0]+"!";}else{$("launch-account").classList.add("hidden");$("launch-greeting").textContent="Organize sua vida financeira";}}
-function showSession(session){if(session?.user&&enteringApp){$("launch").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");localStorage.setItem(SAVED_EMAIL_KEY,session.user.email||"");$("useremail").textContent=session.user.email;$("avatar").textContent=(session.user.email||"U")[0].toUpperCase();$("date").textContent=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});if(pendingShortcut){const shortcut=pendingShortcut;const title=shortcut==="payables"?"Contas a pagar":"Registrar nova conta";$("top-title").textContent=title;$("welcome-title").textContent=title;$("welcome-description").textContent=shortcut==="payables"?"Acesse suas contas vencendo e próximas do vencimento.":"Continue para cadastrar uma nova despesa.";pendingShortcut="";setTimeout(()=>{setPage("bills");if(shortcut==="new")openBillForm();},0);}}else if(session?.user){showLaunch(session);}else{showLaunch(null);}}
+function showSession(session){if(session?.user&&enteringApp){$("launch").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");localStorage.setItem(SAVED_EMAIL_KEY,session.user.email||"");$("useremail").textContent=session.user.email;$("avatar").textContent=(session.user.email||"U")[0].toUpperCase();$("date").textContent=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});renderHomeDashboard();if(pendingShortcut){const shortcut=pendingShortcut;const title=shortcut==="payables"?"Contas a pagar":"Registrar nova conta";$("top-title").textContent=title;$("welcome-title").textContent=title;$("welcome-description").textContent=shortcut==="payables"?"Acesse suas contas vencendo e próximas do vencimento.":"Continue para cadastrar uma nova despesa.";pendingShortcut="";setTimeout(()=>{setPage("bills");if(shortcut==="new")openBillForm();},0);}}else if(session?.user){showLaunch(session);}else{showLaunch(null);}}
 function openLogin(shortcut=""){pendingShortcut=shortcut;const saved=localStorage.getItem(SAVED_EMAIL_KEY)||"";$("email").value=saved;$("launch").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("message").textContent=shortcut?(shortcut==="payables"?"Entre para acessar suas contas a pagar.":"Entre para registrar uma nova conta."):"";$("authtitle").textContent="Acesse sua conta";$("submit").textContent="Entrar na minha conta";mode="login";}
 sb.auth.getSession().then(({data})=>showSession(recoveryMode?null:data.session));sb.auth.onAuthStateChange((event,s)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;mode="reset";$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authtitle").textContent="Crie uma nova senha";$("password-area").style.display="block";$("password").required=true;$("password").value="";$("password").autocomplete="new-password";$("submit").textContent="Salvar nova senha";$("switch").style.display="none";$("switchtext").style.display="none";$("forgot-password").style.display="none";$("resend-confirmation").style.display="none";$("message").textContent="Digite sua nova senha para concluir a recuperação.";}else if(!recoveryMode)showSession(s);});
 $("switch").onclick=()=>{mode=mode==="login"?"register":"login";$("authtitle").textContent=mode==="login"?"Acesse sua conta":"Crie sua conta";$("submit").textContent=mode==="login"?"Entrar na minha conta":"Criar minha conta";$("switchtext").textContent=mode==="login"?"Ainda não tem uma conta?":"Já possui uma conta?";$("switch").textContent=mode==="login"?"Criar conta":"Entrar";$("message").textContent="";$("resend-confirmation").style.display="none";$("forgot-password").style.display=mode==="login"?"block":"none";$("password-area").style.display="block";$("password").required=true;};
