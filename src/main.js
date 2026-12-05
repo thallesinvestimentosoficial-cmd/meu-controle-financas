@@ -119,9 +119,9 @@ async function render() {
 }
 function authenticatedView(session) {
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
-  const accounts=JSON.parse(localStorage.getItem('mcf-accounts')||'[]');
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
-  const balance=accounts.reduce((sum,a)=>sum+Number(a.balance||0),0);
+  const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
   app.innerHTML=`
     <main class="dashboard">
       <header class="dash-hero">
@@ -140,16 +140,15 @@ function authenticatedView(session) {
       </header>
       <section class="dash-sheet">
         <div class="sheet-handle"></div>
-        <div class="sheet-title-row"><h2>Minhas contas</h2><button class="eye-button" id="toggleBalance" aria-label="Mostrar ou ocultar saldo"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="sheet-title-row"><h2>Contas a pagar</h2><button class="eye-button" id="toggleBalance" aria-label="Mostrar ou ocultar saldo"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <div class="quick-actions">
-          <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar<br>nova conta</span></button>
+          <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar<br>débito</span></button>
           <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Opção 2<br><small>Em breve</small></span></button>
           <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>Opção 3<br><small>Em breve</small></span></button>
         </div>
         <div class="accounts-summary">
-          <div class="summary-top"><div><span class="muted-label">Saldo total cadastrado</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${accounts.length} ${accounts.length===1?'conta':'contas'}</span></div>
-          ${accounts.length?accounts.map((a,i)=>`<div class="account-row"><span class="bank-symbol">${escapeHtml((a.bank||a.name||'C').slice(0,1).toUpperCase())}</span><span class="account-info"><strong>${escapeHtml(a.name)}</strong><small>${escapeHtml(a.bank||'Conta')}</small></span><strong class="account-value">${moneyVisible?formatMoney(Number(a.balance||0)):'••••'}</strong></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta cadastrada</strong><p>Comece registrando sua primeira conta para visualizar seu resumo financeiro.</p><button id="emptyAddBtn">Registrar primeira conta</button></div>'}
-        </div>
+          <div class="summary-top"><div><span class="muted-label">Total de contas a pagar</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${bills.length} ${bills.length===1?'débito':'débitos'}</span></div>
+          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${Number(b.installments)||1} parcela(s)</small></span><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
         <div class="bottom-space"></div>
       </section>
       <nav class="bottom-nav">
@@ -161,8 +160,8 @@ function authenticatedView(session) {
       <div id="modalRoot"></div>
     </main>`;
   document.querySelector('#toggleBalance').addEventListener('click',()=>{localStorage.setItem('mcf-show-balance',String(!moneyVisible));authenticatedView(session);});
-  document.querySelector('#addAccountBtn').addEventListener('click',showAccountModal);
-  document.querySelector('#emptyAddBtn')?.addEventListener('click',showAccountModal);
+  document.querySelector('#addAccountBtn').addEventListener('click',showNewBillModal);
+  document.querySelector('#emptyAddBtn')?.addEventListener('click',showNewBillModal);
   document.querySelector('#profileBtn').addEventListener('click',()=>alert('Perfil: '+name));
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
   document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
