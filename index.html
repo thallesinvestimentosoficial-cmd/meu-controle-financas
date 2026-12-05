@@ -58,6 +58,47 @@ body{background:#6b2b0d;color:#fff7f0}
 }
 @media(min-width:761px){.auth{background:radial-gradient(ellipse at 50% 18%,rgba(255,190,126,.2),transparent 38%),linear-gradient(135deg,#71300f,#e9651d 65%,#ff7628)}.authside{background:transparent}.card{background:rgba(75,32,10,.68);border-color:rgba(255,239,224,.2)}.card h2,.label{color:#fff}.card>.muted,.switch{color:rgba(255,242,230,.78)}.field{background:rgba(42,19,7,.4);border-color:rgba(255,240,226,.24)}.field input{color:#fff}.primary{background:linear-gradient(100deg,#fff5eb,#ffd8bd);color:#81340e}.switch button{color:#fff}}
 #update-banner{top:max(14px,env(safe-area-inset-top));background:rgba(67,29,10,.96);border-color:rgba(255,236,220,.3)}
+/* FUTURISTIC LOGIN THEME */
+:root{--bg:#070d19;--panel:#101a2b;--line:rgba(154,190,226,.18);--muted:#9aaac0;--text:#f4f8ff;--accent:#ff9a43}
+body{background:#070d19;color:#f4f8ff}
+.auth{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(420px,.92fr);position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 18% 18%,rgba(0,156,255,.18),transparent 38%),radial-gradient(ellipse at 85% 82%,rgba(255,112,30,.17),transparent 38%),linear-gradient(135deg,#070d19 0%,#0a1424 52%,#101525 100%)}
+.auth:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(115,163,205,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(115,163,205,.045) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,#000,transparent 90%)}
+.auth:after{content:"";position:absolute;z-index:-1;width:520px;height:520px;left:12%;top:14%;border:1px solid rgba(38,166,255,.12);border-radius:50%;box-shadow:0 0 0 45px rgba(38,166,255,.025),0 0 0 90px rgba(38,166,255,.018),inset 0 0 90px rgba(38,166,255,.05);pointer-events:none}
+.brand{display:flex;position:relative;z-index:1;padding:8vh 7vw;justify-content:center}
+.mark{width:54px;height:54px;border-radius:17px;background:linear-gradient(145deg,#172e49,#0c1729 58%,#f0782a);border:1px solid rgba(255,255,255,.24);color:#fff;box-shadow:0 0 26px rgba(23,153,255,.25),inset 0 0 18px rgba(255,255,255,.08);font-size:26px}
+.wordmark{color:#f3f7ff;font-size:13px;letter-spacing:1.8px}.wordmark b{color:#ff9a43}
+.eyebrow{color:#65c5ff;letter-spacing:2px}
+.brand h1{font-size:clamp(42px,5.2vw,68px);color:#f4f8ff;text-shadow:0 0 34px rgba(61,161,255,.14)}
+.brand h1 em{background:linear-gradient(90deg,#54c5ff,#ff9a43);background-clip:text;-webkit-background-clip:text;color:transparent}
+.brand p{color:#a5b6ca;font-size:14px;max-width:430px}
+.feature{gap:13px;margin-top:34px}.feature>div{padding:14px 16px;border:1px solid rgba(139,183,226,.14);border-radius:13px;background:rgba(14,29,48,.55);box-shadow:inset 0 1px rgba(255,255,255,.04);color:#7bcfff}
+.feature b{color:#e9f3ff;font-size:12px}.feature small{color:#91a7bf}
+.authside{position:relative;z-index:2;display:grid;place-items:center;padding:34px}
+.card{width:min(100%,450px);padding:42px 38px;background:linear-gradient(145deg,rgba(18,33,54,.91),rgba(10,20,36,.94));border:1px solid rgba(141,190,234,.23);border-radius:24px;box-shadow:0 28px 90px rgba(0,0,0,.42),0 0 48px rgba(24,145,255,.09),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.card:before{content:"";display:block;height:3px;width:74px;border-radius:8px;margin-bottom:27px;background:linear-gradient(90deg,#37baff,#ff963e);box-shadow:0 0 16px rgba(55,186,255,.45)}
+.card .eyebrow{color:#6dcaff;font-size:9px}.card h2{font:800 29px Manrope;color:#f7faff;letter-spacing:-.8px}
+.card>.muted{color:#9aadc3;font-size:12px}.label{color:#d6e3f2;font-size:11px}
+.field{height:54px;border:1px solid rgba(137,180,222,.2);background:rgba(4,12,24,.55);border-radius:12px;transition:border-color .2s,box-shadow .2s}
+.field:focus-within{border-color:#48baff;box-shadow:0 0 0 3px rgba(42,169,255,.12),0 0 20px rgba(42,169,255,.08)}
+.field input{color:#f6f9ff;font-size:13px}.field input::placeholder{color:#637a95}
+.primary{height:55px;border-radius:12px;margin-top:24px;background:linear-gradient(100deg,#38baff,#ff9a43);color:#071321;font-size:13px;font-weight:800;box-shadow:0 10px 28px rgba(31,151,255,.18);transition:transform .2s,filter .2s}
+.primary:active{transform:translateY(1px);filter:brightness(1.08)}
+.switch{color:#8fa4bd;font-size:11px}.switch button{color:#ffad67}#forgot-password{color:#9dcfff!important}
+.mobilebrand{display:flex;align-items:center;gap:12px;margin-bottom:31px;color:#f4f8ff;font:800 15px Manrope}
+.mobilebrand .mark{width:48px;height:48px;border-radius:15px;font-size:23px}
+.secure{color:#7f96b1}.message{color:#ffb2a5}
+@media(max-width:760px){
+ .auth{display:flex;flex-direction:column;justify-content:flex-end;min-height:100svh;padding:0;background:radial-gradient(ellipse at 50% 10%,rgba(24,145,255,.22),transparent 43%),radial-gradient(ellipse at 90% 55%,rgba(255,126,43,.14),transparent 38%),linear-gradient(160deg,#081323,#070d19 75%)}
+ .auth:before{background-size:32px 32px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
+ .auth:after{width:300px;height:300px;left:50%;top:6%;transform:translateX(-50%);box-shadow:0 0 0 28px rgba(38,166,255,.025),0 0 0 56px rgba(38,166,255,.018),inset 0 0 65px rgba(38,166,255,.06)}
+ .brand{display:none}.authside{width:100%;min-height:0;padding:0 14px max(16px,env(safe-area-inset-bottom));align-items:end}
+ .card{width:100%;max-width:520px;padding:27px 23px 25px;border-radius:24px;background:linear-gradient(145deg,rgba(18,34,56,.96),rgba(8,17,31,.97));border:1px solid rgba(145,194,238,.24);box-shadow:0 18px 65px rgba(0,0,0,.45),0 0 32px rgba(29,150,255,.1)}
+ .card:before{margin-bottom:22px}.mobilebrand{margin-bottom:25px;font-size:15px}.mobilebrand .mark{width:46px;height:46px}
+ .card h2{font-size:27px}.card>.muted{font-size:12px;margin-bottom:19px}.label{font-size:11px;margin:16px 0 8px}
+ .field{height:53px}.primary{height:55px;margin-top:22px}.switch{font-size:11px}
+}
+@media(min-width:761px) and (max-width:1000px){.brand{padding:7vh 5vw}.authside{padding:22px}.card{padding:34px 28px}}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
