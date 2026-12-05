@@ -210,7 +210,7 @@ body{background:#070d19;color:#f4f8ff}
 .home-alert p{font-size:14px;line-height:1.5;margin:20px 0 0;color:#62656a}
 .home-lower{max-width:1000px;margin:-20px auto 0;padding:48px 34px 20px}
 .home-section-title{font:800 18px Manrope;color:#30343a;margin:0 0 18px}
-.home-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:34px}
+.home-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:34px}
 .home-shortcut{border:0;background:transparent;color:#55595e;text-align:center;display:flex;flex-direction:column;align-items:center;gap:11px;min-width:0;padding:0;font-size:12px;line-height:1.35}
 .home-shortcut-icon{width:70px;height:70px;border-radius:22px;background:#fff;display:grid;place-items:center;color:#42464b;font-size:26px;box-shadow:0 5px 18px #202b3810}
 .home-account{background:#fff;border-radius:24px;padding:24px;margin:0 0 18px;box-shadow:0 5px 18px #202b3808}
@@ -234,7 +234,7 @@ body{background:#070d19;color:#f4f8ff}
  .home-alert{border-radius:22px;padding:22px 20px}
  .home-alert p{font-size:13px;margin-top:17px}
  .home-lower{padding:43px 18px 20px}
- .home-shortcuts{grid-template-columns:repeat(5,minmax(66px,1fr));gap:8px;overflow-x:auto;margin:0 -18px 28px;padding:0 18px 7px;scrollbar-width:none}
+ .home-shortcuts{grid-template-columns:repeat(6,minmax(66px,1fr));gap:8px;overflow-x:auto;margin:0 -18px 28px;padding:0 18px 7px;scrollbar-width:none}
  .home-shortcuts::-webkit-scrollbar{display:none}
  .home-shortcut{font-size:11px}.home-shortcut-icon{width:62px;height:62px;border-radius:20px;font-size:23px}
  .home-account{padding:20px;border-radius:22px}
@@ -263,39 +263,25 @@ const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"
 function renderHomeDashboard(){
  const userEmail=localStorage.getItem(SAVED_EMAIL_KEY)||"";
  const initials=(userEmail.split("@")[0]||"U").slice(0,2).toUpperCase();
- mainContent.innerHTML=`
+ mainContent.innerHTML=\`
  <section class="home-v2">
-  <div class="home-orange">
-   <div class="home-head">
-    <div class="home-user">${initials}</div>
-    <div class="home-level">✦ Nível 1</div>
-    <div class="home-head-actions"><button type="button" aria-label="Pesquisar">⌕</button><button type="button" aria-label="Notificações" id="home-notifications">♧</button><button type="button" aria-label="Mensagens">▢</button></div>
-   </div>
-   <article class="home-alert" id="home-alert-card">
-    <div class="home-alert-top"><div class="home-alert-icon">▤</div><div><strong>Seu dinheiro em dia</strong><small>Meu Controle & Finanças</small></div></div>
-    <p id="home-alert-message">Organize suas contas, acompanhe vencimentos e mantenha tudo sob controle.</p>
-   </article>
+  <div class="home-orange"><div class="home-head">
+   <div class="home-user">\${initials}</div><div class="home-level">✦ Nível 1</div>
+   <div class="home-head-actions"><button id="home-search" type="button" aria-label="Pesquisar">⌕</button><button id="home-notifications" type="button" aria-label="Notificações">♧</button><button id="home-menu" type="button" aria-label="Menu">▢</button></div>
   </div>
-  <div class="home-lower">
-   <h2 class="home-section-title">Acesso rápido</h2>
+  <article class="home-alert"><div class="home-alert-top"><div class="home-alert-icon">▤</div><div><strong>Seu dinheiro em dia</strong><small>Meu Controle & Finanças</small></div></div><p id="home-alert-message">Organize suas contas e acompanhe seus vencimentos.</p></article></div>
+  <div class="home-lower"><h2 class="home-section-title">Acesso rápido</h2>
    <div class="home-shortcuts">
-    <button class="home-shortcut" id="home-pix"><span class="home-shortcut-icon">⇄</span><span>Transferências</span></button>
-    <button class="home-shortcut" id="home-pay"><span class="home-shortcut-icon">▤</span><span>Pagar contas</span></button>
+    <button class="home-shortcut" id="home-pay"><span class="home-shortcut-icon">▤</span><span>Contas a pagar</span></button>
     <button class="home-shortcut" id="home-add"><span class="home-shortcut-icon">＋</span><span>Nova conta</span></button>
-    <button class="home-shortcut" id="home-calendar"><span class="home-shortcut-icon">▦</span><span>Calendário</span></button>
-    <button class="home-shortcut" id="home-goals"><span class="home-shortcut-icon">◎</span><span>Objetivos</span></button>
+    <button class="home-shortcut" id="home-calendar"><span class="home-shortcut-icon">▦</span><span>Contas do mês</span></button>
+    <button class="home-shortcut" id="home-reminders"><span class="home-shortcut-icon">♧</span><span>Lembretes</span></button>
+    <button class="home-shortcut" id="home-goals"><span class="home-shortcut-icon">◎</span><span>Configurações</span></button>
+    <button class="home-shortcut" id="home-about"><span class="home-shortcut-icon">ⓘ</span><span>Sobre o app</span></button>
    </div>
    <h2 class="home-section-title">Minhas contas</h2>
-   <article class="home-account">
-    <div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div>
-    <div class="home-account-balance">Contas em aberto<strong id="home-pending-total">R$ 0,00</strong></div>
-    <div class="home-account-foot"><span id="home-pending-count">0 contas pendentes</span><strong id="home-next-due">Sem vencimentos</strong></div>
-   </article>
-   <article class="home-account">
-    <div class="home-account-head"><span class="home-bank-mark">▣</span><span>Contas do mês</span><span class="home-chevron">›</span></div>
-    <div class="home-account-balance">Acompanhe seus compromissos<strong id="home-month-count">0 lançamentos</strong></div>
-    <div class="home-account-foot"><span>Organização mensal</span><strong>Ver detalhes ›</strong></div>
-   </article>
+   <article class="home-account" id="home-account-card"><div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div><div class="home-account-balance">Contas em aberto<strong id="home-pending-total">R$ 0,00</strong></div><div class="home-account-foot"><span id="home-pending-count">0 contas pendentes</span><strong id="home-next-due">Sem vencimentos</strong></div></article>
+   <article class="home-account" id="home-month-card"><div class="home-account-head"><span class="home-bank-mark">▣</span><span>Contas do mês</span><span class="home-chevron">›</span></div><div class="home-account-balance">Acompanhe seus compromissos<strong id="home-month-count">0 lançamentos</strong></div><div class="home-account-foot"><span>Organização mensal</span><strong>Ver detalhes ›</strong></div></article>
   </div>
   <nav class="home-bottom-nav" aria-label="Navegação principal">
    <button class="home-tab active" data-home-tab="home"><span class="tab-icon">⌂</span><span>Início</span></button>
@@ -304,18 +290,30 @@ function renderHomeDashboard(){
    <button class="home-tab" data-home-tab="benefits"><span class="tab-icon">♔</span><span>Pra você</span></button>
    <button class="home-tab" data-home-tab="menu"><span class="tab-icon">▦</span><span>Menu</span></button>
   </nav>
- </section>`;
+ </section>\`;
  const goBills=()=>setPage("bills");
- $("home-pay").onclick=goBills;$("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
+ $("home-pay").onclick=goBills;
+ $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
  $("home-calendar").onclick=()=>setPage("month");
- $("home-pix").onclick=()=>setPage("month");$("home-goals").onclick=()=>setPage("settings");
- $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo.");};
+ $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Ative as notificações na tela Contas a pagar.");};
+ $("home-goals").onclick=()=>setPage("settings");
+ $("home-about").onclick=()=>setPage("about");
+ $("home-account-card").onclick=goBills;
+ $("home-month-card").onclick=()=>setPage("month");
+ $("home-menu").onclick=()=>setPage("settings");
+ $("home-search").onclick=()=>{
+  const q=prompt("O que deseja localizar nas suas contas?");
+  if(!q)return;
+  const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));
+  alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada com esse nome.");
+ };
+ $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Confira os vencimentos na área de lembretes.");};
  document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));
   const tab=b.dataset.homeTab;
   if(tab==="payments")setPage("bills");
   else if(tab==="statement")setPage("month");
-  else if(tab==="menu"){$("sidebar").classList.add("open");}
+  else if(tab==="menu")setPage("settings");
   else if(tab==="benefits")setPage("about");
   else renderHomeDashboard();
  });
@@ -323,14 +321,13 @@ function renderHomeDashboard(){
   window.__mcfBills=rows;
   const pending=rows.filter(x=>x.occurrence?.status!=="paid");
   const total=pending.reduce((n,x)=>n+Number(x.occurrence?.amount??x.amount??0),0);
-  const month=new Date();
-  const monthly=rows.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
-  const amount=$("home-pending-total"),count=$("home-pending-count"),due=$("home-next-due"),mc=$("home-month-count"),msg=$("home-alert-message");
-  if(amount)amount.textContent=moneyBRL(total);
-  if(count)count.textContent=pending.length+" conta(s) em aberto";
-  if(due)due.textContent=pending.length?"Próximo: "+dateBR(pending[0].due_date):"Tudo em dia";
-  if(mc)mc.textContent=monthly.length+" lançamento(s)";
-  if(msg)msg.textContent=pending.length? "Você tem "+pending.length+" conta(s) em aberto. Confira os vencimentos e organize seus pagamentos.":"Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
+  const now=new Date();
+  const monthly=rows.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  if($("home-pending-total"))$("home-pending-total").textContent=moneyBRL(total);
+  if($("home-pending-count"))$("home-pending-count").textContent=pending.length+" conta(s) em aberto";
+  if($("home-next-due"))$("home-next-due").textContent=pending.length?"Próximo: "+dateBR(pending[0].due_date):"Tudo em dia";
+  if($("home-month-count"))$("home-month-count").textContent=monthly.length+" lançamento(s)";
+  if($("home-alert-message"))$("home-alert-message").textContent=pending.length?"Você tem "+pending.length+" conta(s) em aberto. Confira os vencimentos e organize seus pagamentos.":"Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
   checkBillReminders(rows);
  }).catch(()=>{});
 }
