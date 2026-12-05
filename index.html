@@ -125,6 +125,35 @@ body{background:#070d19;color:#f4f8ff}
 .launch-note{text-align:center;color:#f0c2a3;font-size:10px;margin:15px 0 0}
 @media(min-width:761px){.launch{padding:35px 7vw}.launch-bottom{width:min(100%,680px);margin:0 auto -35px;border-radius:30px 30px 0 0;padding:30px}.launch-account{margin-top:28px}.launch-middle{min-height:180px}.launch-shortcut{min-height:145px}.launch-access{padding-top:30px}}
 
+
+/* Login minimalista inspirado na segunda tela da referência */
+.auth{min-height:100svh;display:flex;align-items:flex-start;justify-content:center;background:#0d0d0d;color:#f7f7f7;overflow:auto}
+.auth:before{display:none}
+.auth .brand{display:none!important}
+.authside{width:100%;min-height:100svh;display:flex;align-items:flex-start;justify-content:center;padding:clamp(76px,12vh,125px) 22px 40px;background:#0d0d0d}
+.auth .card{width:min(100%,430px);padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+.auth .mobilebrand,.auth .card>.eyebrow,.auth .card>.muted,.auth .switch,.auth .secure{display:none!important}
+.auth .card h2{display:block;text-align:center;color:#fff;font:700 25px Manrope;margin:0 0 30px;letter-spacing:-.3px}
+.auth .label{display:block;color:#f4f4f4;font-size:12px;margin:17px 0 8px}
+.auth .field{height:54px;padding:0 14px;border-radius:12px;background:#202020;border:1px solid #303030}
+.auth .field:focus-within{border-color:#777;box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+.auth .field input{color:#fff;font-size:13px}
+.auth .field input::placeholder{color:#9b9b9b}
+.auth #forgot-password{color:#eee!important;font-size:11px!important;margin:11px 0 0 auto!important}
+.auth #submit{height:54px;margin-top:23px;border-radius:12px;background:#e96c2c;color:#fff;font-size:14px;font-weight:700;box-shadow:none}
+.auth #submit:active{filter:brightness(1.1)}
+.auth #resend-confirmation{border-radius:12px}
+.auth #message{color:#ff9d88;font-size:11px}
+@media(max-width:760px){
+ .auth{min-height:100svh;background:#0d0d0d}
+ .authside{min-height:100svh;padding:max(88px,12vh) 22px max(30px,env(safe-area-inset-bottom));align-items:flex-start}
+ .auth .card{width:100%;max-width:430px;padding:0}
+ .auth .card h2{font-size:24px;margin-bottom:29px}
+ .auth .label{font-size:11px;margin:16px 0 8px}
+ .auth .field{height:52px}
+ .auth #submit{height:53px;margin-top:23px}
+}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -149,12 +178,12 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
  </div>
 </section>
 
-<section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Acesse sua conta</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
+<section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Log in</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
 <section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><div class="mark">◈</div><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active">▦ &nbsp; Visão geral</button><button class="nav">▣ &nbsp; Contas</button><button class="nav">▤ &nbsp; Contas do mês</button><button class="nav">⚙ &nbsp; Configurações</button><button class="nav">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main></div></section>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.2.4";
+const APP_VERSION="0.2.5";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
 let updateAvailable=false;
 async function checkForUpdates(){
