@@ -258,6 +258,14 @@ body{background:#070d19;color:#f4f8ff}
 .home-shortcut-label{display:block!important;width:100%;white-space:normal}
 .home-drag-handle{touch-action:none;z-index:4}
 
+
+/* Botão principal de inclusão: sempre visível como quadradinho */
+.home-shortcuts{display:flex!important;visibility:visible!important;opacity:1!important;min-height:104px;position:relative;z-index:2}
+.home-shortcut{display:flex!important;visibility:visible!important;opacity:1!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 68px!important;width:68px!important;min-width:68px!important;color:#4b4f54!important;background:transparent!important;border:0!important;padding:0!important}
+.home-shortcut-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:64px!important;height:64px!important;min-height:64px!important;border-radius:18px!important;background:#fff!important;color:#34383d!important;font-size:26px!important;box-shadow:0 2px 8px rgba(0,0,0,.06)!important}
+.home-shortcut-label{display:block!important;color:#4b4f54!important;font-size:10px!important;line-height:1.2!important;text-align:center!important;max-width:68px!important;white-space:normal!important}
+.home-drag-handle{display:none!important}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -290,7 +298,7 @@ function renderHomeDashboard(){
   <div class="home-lower">
    <div class="home-panel-head"><h2>Meu Controle</h2><button class="home-eye" id="home-eye" aria-label="Ocultar valores">◉</button></div>
    <div class="home-shortcuts">
-    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▤</span><span class="home-shortcut-label">Incluir novas contas</span></button>
+    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Incluir novas contas</span></button>
     <button class="home-shortcut" id="home-add"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Adicionar</span></button>
     <button class="home-shortcut" id="home-calendar"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▦</span><span class="home-shortcut-label">Contas do mês</span></button>
     <button class="home-shortcut" id="home-reminders"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">♧</span><span class="home-shortcut-label">Lembretes</span></button>
@@ -356,7 +364,7 @@ function renderHomeDashboard(){
  });
 
  const goBills=()=>setPage("bills");
- $("home-pay").onclick=goBills;
+ $("home-pay").onclick=()=>{setPage("bills");setTimeout(openBillForm,180);};
  $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
  $("home-calendar").onclick=()=>setPage("month");
  $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Consulte os vencimentos em Contas a pagar.");};
@@ -526,7 +534,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.6.0";
+const APP_VERSION="0.6.2";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
