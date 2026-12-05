@@ -284,6 +284,21 @@ body{background:#070d19;color:#f4f8ff}
 
  
 .version-check{border:0;background:transparent;color:#ff9a43;font:inherit;font-weight:800;letter-spacing:inherit;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.version-check:disabled{opacity:.6;cursor:wait}#app-update-status{display:inline-block;margin-left:6px;color:#39d3a2;font-size:10px;font-weight:800;letter-spacing:.5px}.app-update-button{border:1px solid rgba(57,211,162,.5);border-radius:7px;background:rgba(57,211,162,.14);color:#39d3a2;padding:5px 8px;font-size:10px;font-weight:800;margin-left:6px;cursor:pointer}
+ 
+/* Capa principal: atalhos financeiros sempre visíveis */
+.home-actions-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;width:100%!important;margin:0 0 26px!important;padding:0!important;overflow:visible!important}
+.home-action-card{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:6px!important;min-width:0!important;min-height:112px!important;padding:14px 12px!important;border:1px solid #e4e7eb!important;border-radius:18px!important;background:#fff!important;color:#17191c!important;text-align:left!important;box-shadow:0 3px 12px rgba(24,35,52,.07)!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;visibility:visible!important;opacity:1!important}
+.home-action-card:active{transform:scale(.98)}
+.home-action-icon{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border-radius:12px!important;background:#f0f2f5!important;color:#17191c!important;font-size:23px!important;font-weight:800!important}
+.home-action-card.income .home-action-icon{background:#e3f8ed!important;color:#16864a!important}
+.home-action-card.expense .home-action-icon{background:#fff0e8!important;color:#d65a20!important}
+.home-action-card.investments .home-action-icon{background:#e8f1ff!important;color:#2866b2!important}
+.home-action-card.goals .home-action-icon{background:#f2eaff!important;color:#7544ad!important}
+.home-action-card strong{font-size:12px!important;line-height:1.2!important;font-weight:800!important;white-space:normal!important}
+.home-action-card small{font-size:10px!important;line-height:1.25!important;color:#6e747c!important;white-space:normal!important}
+.transaction-actions{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.home-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin-bottom:24px!important}.home-action-card{min-height:106px!important;padding:13px 12px!important}.home-lower{overflow:visible!important}.home-action-card strong{font-size:13px!important}}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -315,13 +330,13 @@ function renderHomeDashboard(){
   </div>
   <div class="home-lower">
    <div class="home-panel-head"><h2>Meu Controle</h2><button class="home-eye" id="home-eye" aria-label="Ocultar valores">◉</button></div>
-   <div class="home-shortcuts">
-    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Incluir novas contas</span></button>
-    <button class="home-shortcut" id="home-add"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Adicionar</span></button>
-    <button class="home-shortcut" id="home-calendar"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▦</span><span class="home-shortcut-label">Contas do mês</span></button>
-    <button class="home-shortcut" id="home-reminders"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">♧</span><span class="home-shortcut-label">Lembretes</span></button>
-    <button class="home-shortcut" id="home-goals"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">◎</span><span class="home-shortcut-label">Configurações</span></button>
-    <button class="home-shortcut" id="home-about"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">ⓘ</span><span class="home-shortcut-label">Sobre o app</span></button>
+   <div class="home-actions-grid" aria-label="Ações financeiras">
+    <button class="home-action-card income" id="home-income" type="button"><span class="home-action-icon">＋</span><strong>Receitas</strong><small>Adicionar entrada</small></button>
+    <button class="home-action-card expense" id="home-expense" type="button"><span class="home-action-icon">−</span><strong>Despesas</strong><small>Registrar gasto</small></button>
+    <button class="home-action-card bills" id="home-pay" type="button"><span class="home-action-icon">▤</span><strong>Contas a pagar</strong><small>Vencimentos e boletos</small></button>
+    <button class="home-action-card investments" id="home-invest" type="button"><span class="home-action-icon">↗</span><strong>Investimentos</strong><small>Acompanhar aplicações</small></button>
+    <button class="home-action-card goals" id="home-goals" type="button"><span class="home-action-icon">◎</span><strong>Objetivos</strong><small>Metas financeiras</small></button>
+    <button class="home-action-card calendar" id="home-calendar" type="button"><span class="home-action-icon">▦</span><strong>Resumo do mês</strong><small>Ver movimentações</small></button>
    </div>
    <article class="home-account" id="home-account-card">
     <div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div>
@@ -346,49 +361,13 @@ function renderHomeDashboard(){
  const toggleValues=()=>{hidden=!hidden;const v=hidden?"••••••":moneyBRL(window.__mcfPendingTotal||0);if($("home-pending-total"))$("home-pending-total").textContent=v;if($("home-eye"))$("home-eye").textContent=hidden?"◎":"◉";};
  $("home-eye").onclick=toggleValues;
 
- const shortcuts=document.querySelector(".home-shortcuts");
- if(!shortcuts){console.error("Área de atalhos não encontrada");return;}
- const orderKey="mcf-home-shortcut-order-v1";
- try{
-  const saved=JSON.parse(localStorage.getItem(orderKey)||"[]");
-  saved.forEach(id=>{const el=shortcuts.querySelector("#"+id);if(el)shortcuts.appendChild(el);});
- }catch(e){}
- let dragging=null;
- shortcuts.querySelectorAll(".home-drag-handle").forEach(handle=>{
-  handle.addEventListener("pointerdown",e=>{
-   e.preventDefault();dragging=handle.closest(".home-shortcut");
-   dragging.classList.add("is-dragging");
-   handle.setPointerCapture(e.pointerId);
-  });
-  handle.addEventListener("pointermove",e=>{
-   if(!dragging)return;
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".home-shortcut");
-   shortcuts.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target"));
-   if(target&&target!==dragging){target.classList.add("drop-target");}
-  });
-  handle.addEventListener("pointerup",e=>{
-   if(!dragging)return;
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".home-shortcut");
-   if(target&&target!==dragging){
-    const r=target.getBoundingClientRect();
-    if(e.clientX<r.left+r.width/2)shortcuts.insertBefore(dragging,target);
-    else shortcuts.insertBefore(dragging,target.nextSibling);
-   }
-   dragging.classList.remove("is-dragging");
-   shortcuts.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target"));
-   localStorage.setItem(orderKey,JSON.stringify([...shortcuts.querySelectorAll(".home-shortcut")].map(x=>x.id)));
-   dragging=null;
-  });
-  handle.addEventListener("pointercancel",()=>{if(dragging){dragging.classList.remove("is-dragging");dragging=null;}});
- });
-
  const goBills=()=>setPage("bills");
- $("home-pay").onclick=()=>{setPage("bills");setTimeout(()=>openBillForm(),250);};
- $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
+ $("home-income").onclick=()=>renderTransactionPage("income");
+ $("home-expense").onclick=()=>renderTransactionPage("expense");
+ $("home-pay").onclick=()=>{goBills();setTimeout(()=>openBillForm(),250);};
  $("home-calendar").onclick=()=>setPage("month");
- $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Consulte os vencimentos em Contas a pagar.");};
- $("home-goals").onclick=()=>setPage("settings");
- $("home-about").onclick=()=>setPage("about");
+ $("home-invest").onclick=()=>{setPage("settings");setTimeout(()=>$("investment-form")?.scrollIntoView({behavior:"smooth",block:"center"}),250);};
+ $("home-goals").onclick=()=>{setPage("settings");setTimeout(()=>$("goal-form")?.scrollIntoView({behavior:"smooth",block:"center"}),250);};
  $("home-account-card").onclick=()=>setPage("settings");
  $("home-month-card").onclick=()=>setPage("month");
  $("home-menu").onclick=()=>document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});
@@ -409,6 +388,34 @@ function renderHomeDashboard(){
   else if($("home-alert-message"))$("home-alert-message").textContent="Nenhuma conta pendente cadastrada. Aproveite para manter suas finanças organizadas.";
   checkBillReminders(rows);
  }).catch(()=>{});
+}
+
+async function renderTransactionPage(type){
+ const income=type==="income";
+ const title=income?"Registrar receita":"Registrar despesa";
+ mainContent.innerHTML=`
+ <div class="welcome"><div><div class="eyebrow">MEU CONTROLE FINANCEIRO</div><h1>${title}</h1><p>${income?"Registre o dinheiro que entrou.":"Registre o dinheiro que saiu."}</p></div></div>
+ <div class="panel"><form id="quick-transaction-form" class="bill-form">
+ <label class="full">Descrição<input name="title" required maxlength="120" placeholder="${income?"Ex.: Salário, renda extra":"Ex.: Mercado, aluguel"}"></label>
+ <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
+ <label>Data<input name="occurred_at" type="date" required value="${new Date().toISOString().slice(0,10)}"></label>
+ <label class="full">Categoria<input name="category" placeholder="${income?"Ex.: Trabalho, vendas":"Ex.: Alimentação, moradia"}"></label>
+ <label class="full">Observações<textarea name="notes" rows="2"></textarea></label>
+ <div class="full transaction-actions"><button class="bill-btn primary" type="submit">Salvar ${income?"receita":"despesa"}</button><button class="bill-btn" id="cancel-transaction" type="button">Voltar à capa</button></div>
+ </form></div>`;
+ $("cancel-transaction").onclick=()=>renderHomeDashboard();
+ $("quick-transaction-form").onsubmit=async e=>{
+  e.preventDefault();
+  const user=(await sb.auth.getUser()).data.user;
+  if(!user){alert("Sua sessão expirou. Entre novamente.");return;}
+  const d=Object.fromEntries(new FormData(e.currentTarget));
+  d.user_id=user.id;d.transaction_type=type;d.amount=Number(d.amount);
+  const submit=e.currentTarget.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Salvando...";
+  const {error}=await sb.from("transactions").insert(d);
+  if(error){alert("Não foi possível salvar: "+error.message);submit.disabled=false;submit.textContent="Salvar "+(income?"receita":"despesa");return;}
+  alert((income?"Receita":"Despesa")+" registrada com sucesso!");
+  renderHomeDashboard();
+ };
 }
 
 async function renderSettingsPage(){
@@ -593,11 +600,11 @@ function checkBillReminders(rows){
 </section>
 
 <section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Log in</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><label class="keep-session" for="keep-connected"><input id="keep-connected" type="checkbox" checked><span class="keep-switch" aria-hidden="true"><i></i></span><span>Manter conectado</span></label><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
-<section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active" data-page="dashboard">▦ &nbsp; Visão geral</button><button class="nav" data-page="bills">▣ &nbsp; Contas a pagar</button><button class="nav" data-page="month">▤ &nbsp; Contas do mês</button><button class="nav" data-page="settings">⚙ &nbsp; Configurações</button><button class="nav" data-page="about">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content" id="main-content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main><footer class="app-version-footer">MEU CONTROLE & FINANÇAS <span>•</span> <button type="button" id="app-version-label" class="version-check" onclick="checkAppUpdate()">VERSÃO 0.7.5</button> <span id="app-update-status" aria-live="polite"></span></footer></div></section>
+<section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active" data-page="dashboard">▦ &nbsp; Visão geral</button><button class="nav" data-page="bills">▣ &nbsp; Contas a pagar</button><button class="nav" data-page="month">▤ &nbsp; Contas do mês</button><button class="nav" data-page="settings">⚙ &nbsp; Configurações</button><button class="nav" data-page="about">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content" id="main-content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main><footer class="app-version-footer">MEU CONTROLE & FINANÇAS <span>•</span> <button type="button" id="app-version-label" class="version-check" onclick="checkAppUpdate()">VERSÃO 0.8.0</button> <span id="app-update-status" aria-live="polite"></span></footer></div></section>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.7.5";
+const APP_VERSION="0.8.0";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
