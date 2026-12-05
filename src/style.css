@@ -196,3 +196,43 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
  .nav-item svg{width:18px;height:18px}
  .nav-item.active svg{width:36px;height:30px;padding:7px;border-radius:10px}
 }
+
+
+/* Equilíbrio visual: tamanho intermediário, mais espaço e organização */
+@media(max-width:600px){
+ .dash-hero{padding-left:20px;padding-right:20px;padding-bottom:70px}
+ .small-avatar{width:44px;height:44px;font-size:14px}
+ .level-pill{padding:10px 14px;font-size:12px}
+ .header-actions{gap:11px}
+ .icon-action{width:31px;height:34px}
+ .alert-card{margin-top:48px;padding:21px 20px 20px;border-radius:23px}
+ .alert-heading{gap:13px}
+ .boleto-icon{width:48px;height:52px;border-radius:14px}
+ .alert-heading strong{font-size:14px;line-height:1.4}
+ .alert-heading div span{font-size:12px}
+ .alert-card p{font-size:13px;line-height:1.55;margin-top:16px}
+ .dash-sheet{padding:13px 19px 24px;border-radius:26px 26px 0 0}
+ .sheet-handle{width:48px;height:5px;margin-bottom:25px}
+ .sheet-title-row{margin-bottom:21px}
+ .sheet-title-row h2{font-size:19px}
+ .eye-button{width:36px;height:36px;padding:8px}
+ .quick-actions{gap:12px;margin-bottom:27px}
+ .quick-action{font-size:12px;gap:9px;line-height:1.35}
+ .quick-icon{width:70px;border-radius:21px}
+ .quick-icon svg{width:25px;height:25px}
+ .quick-action small{font-size:9px}
+ .accounts-summary{padding:20px 18px;border-radius:23px;min-height:190px}
+ .summary-top{padding-bottom:18px}
+ .muted-label{font-size:11px;margin-bottom:6px}
+ .total-balance{font-size:25px}
+ .account-count{font-size:10px;padding:7px 10px}
+ .empty-accounts{padding:17px 8px 6px}
+ .empty-icon{width:42px;height:42px;border-radius:14px;font-size:22px}
+ .empty-accounts strong{font-size:13px}
+ .empty-accounts p{font-size:10px;max-width:250px;margin:6px 0 10px}
+ .empty-accounts button{font-size:11px;padding:9px 13px}
+ .bottom-nav{min-height:72px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+ .nav-item{font-size:9px;min-width:56px;gap:4px}
+ .nav-item svg{width:20px;height:20px}
+ .nav-item.active svg{width:42px;height:36px;padding:8px;border-radius:11px}
+}
