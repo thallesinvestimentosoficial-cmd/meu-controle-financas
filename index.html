@@ -163,7 +163,7 @@ document.addEventListener("gestureend", e => e.preventDefault(), { passive: fals
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 </script>
 </head><body>
-<div id="update-banner" role="status" aria-live="polite"><span>↻</span><div class="update-copy"><b>Atualização disponível</b><br><span>Uma nova versão do aplicativo está pronta.</span></div><button id="update-now">Atualizar agora</button></div>
+
 <section id="launch" class="launch">
  <header class="launch-head"><div class="launch-logo"><span>Meu Controle & Finanças</span></div><div class="launch-help" aria-label="Ajuda">?</div></header>
  <div class="launch-middle"><div><p>SEU DINHEIRO, SOB SEU CONTROLE</p><div id="launch-greeting" style="font:800 27px Manrope">Bem-vindo de volta</div></div></div>
@@ -183,68 +183,24 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.2.5";
+const APP_VERSION="0.2.6";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
 let updateAvailable=false;
-async function checkForUpdates(){
-  const banner=$("update-banner");
-  const copy=banner.querySelector(".update-copy");
-  const button=$("update-now");
-  banner.classList.add("show");
-  copy.innerHTML="<b>Verificando atualizações...</b><br><span>Conferindo se existe uma nova versão.</span>";
-  button.textContent="Aguarde";
-  button.disabled=true;
-  if(!navigator.onLine){
-    copy.innerHTML="<b>Sem conexão no momento</b><br><span>Não foi possível verificar atualizações.</span>";
-    button.textContent="Fechar";button.disabled=false;
-    button.onclick=()=>banner.classList.remove("show");
-    return;
+// Atualização silenciosa: verifica e instala novas versões sem exibir avisos.
+const hadServiceWorker=!!( "serviceWorker" in navigator && navigator.serviceWorker.controller );
+if("serviceWorker" in navigator){
+  if(hadServiceWorker){
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if(!sessionStorage.getItem("mcf_silent_update_reload")){
+        sessionStorage.setItem("mcf_silent_update_reload","1");
+        location.reload();
+      }
+    });
   }
-  try{
-    const response=await fetch("/version.json?check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
-    if(!response.ok)throw new Error("Não foi possível consultar a versão");
-    const remote=await response.json();
-    if(remote.version && remote.version!==APP_VERSION){
-      updateAvailable=true;
-      copy.innerHTML="<b>Atualização disponível</b><br><span>Nova versão "+remote.version+" pronta para instalar.</span>";
-      button.textContent="Atualizar agora";button.disabled=false;
-    }else{
-      copy.innerHTML="<b>Aplicativo atualizado</b><br><span>Você está usando a versão mais recente · "+APP_VERSION+"</span>";
-      button.textContent="OK";button.disabled=false;
-      button.onclick=()=>banner.classList.remove("show");
-      setTimeout(()=>banner.classList.remove("show"),3500);
-    }
-  }catch(_error){
-    copy.innerHTML="<b>Não foi possível verificar</b><br><span>O aplicativo continuará funcionando normalmente.</span>";
-    button.textContent="Fechar";button.disabled=false;
-    button.onclick=()=>banner.classList.remove("show");
-  }
+  const refreshServiceWorker=()=>navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
+  window.addEventListener("load",refreshServiceWorker,{once:true});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshServiceWorker();});
 }
-
-$("update-now").onclick=async()=>{
-  const button=$("update-now");
-  if(!updateAvailable){$("update-banner").classList.remove("show");return;}
-  button.disabled=true;button.textContent="Atualizando...";
-  try{
-    if("serviceWorker" in navigator){
-      const registration=await navigator.serviceWorker.getRegistration("/");
-      if(registration) await registration.update();
-      if(registration?.waiting) registration.waiting.postMessage({type:"SKIP_WAITING"});
-    }
-    if("caches" in window){
-      const names=await caches.keys();
-      await Promise.all(names.map(name=>caches.delete(name)));
-    }
-  }catch(error){console.warn("Atualização automática:",error);}
-  const target=new URL("/",location.origin);
-  target.searchParams.set("refresh",String(Date.now()));
-  location.replace(target.toString());
-};
-checkForUpdates();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdates();});
-window.addEventListener("online",checkForUpdates);
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {})); }
-
 let mode="login";let recoveryMode=false;let enteringApp=false;let pendingShortcut="";const SAVED_EMAIL_KEY="mcf_saved_email";
 function showLaunch(session){$("app").classList.add("hidden");$("auth").classList.add("hidden");$("launch").classList.remove("hidden");const saved=session?.user?.email||localStorage.getItem(SAVED_EMAIL_KEY)||"";if(saved){localStorage.setItem(SAVED_EMAIL_KEY,saved);$("launch-account").classList.remove("hidden");$("launch-name").textContent=saved.split("@")[0].replace(/[._-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());$("launch-email").textContent=saved;$("launch-avatar").textContent=saved.slice(0,2).toUpperCase();$("launch-greeting").textContent="Olá, "+saved.split("@")[0].split(/[._-]/)[0]+"!";}else{$("launch-account").classList.add("hidden");$("launch-greeting").textContent="Organize sua vida financeira";}}
 function showSession(session){if(session?.user&&enteringApp){$("launch").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");localStorage.setItem(SAVED_EMAIL_KEY,session.user.email||"");$("useremail").textContent=session.user.email;$("avatar").textContent=(session.user.email||"U")[0].toUpperCase();$("date").textContent=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});if(pendingShortcut){const title=pendingShortcut==="payables"?"Contas a pagar":"Registrar nova conta";$("top-title").textContent=title;$("welcome-title").textContent=title;$("welcome-description").textContent=pendingShortcut==="payables"?"Acesse suas contas vencendo e próximas do vencimento.":"Continue para cadastrar uma nova despesa.";pendingShortcut="";}}else if(session?.user){showLaunch(session);}else{showLaunch(null);}}
