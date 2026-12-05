@@ -5,19 +5,35 @@ import { Activity, ArrowDownLeft, ArrowUpRight, Eye, EyeOff, LayoutDashboard, Wa
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = url && key ? createClient(url, key) : null;
+const AUTH_REDIRECT_URL = "https://meu-controle-financas.pages.dev/";
 const money = v => Number(v || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const nav = [{id:"home",label:"Visão geral",Icon:LayoutDashboard},{id:"accounts",label:"Contas",Icon:Wallet},{id:"month",label:"Contas do mês",Icon:CalendarDays},{id:"settings",label:"Configurações",Icon:Settings},{id:"about",label:"Sobre o aplicativo",Icon:Info}];
 
 function Auth({onLogin}) {
- const [mode,setMode]=useState("login"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- async function submit(e){e.preventDefault();setBusy(true);setError("");setNotice("");
+ const [mode,setMode]=useState("login"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[canResend,setCanResend]=useState(false);
+ async function submit(e){e.preventDefault();setBusy(true);setError("");setNotice("");setCanResend(false);
   if(!supabase){setError("A conexão com o banco ainda não foi configurada.");setBusy(false);return;}
-  const result=mode==="login"?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password});
-  if(result.error)setError(result.error.message);else if(mode==="register"&&!result.data.session)setNotice("Cadastro criado. Confira seu e-mail para confirmar a conta.");else onLogin(result.data.user);
+  const result=mode==="login"
+   ?await supabase.auth.signInWithPassword({email,password})
+   :await supabase.auth.signUp({email,password,options:{emailRedirectTo:AUTH_REDIRECT_URL}});
+  if(result.error){
+   setError(result.error.message);
+   if(/email not confirmed/i.test(result.error.message))setCanResend(true);
+  }else if(mode==="register"&&!result.data.session){
+   setNotice("Cadastro criado. Enviamos um novo link de confirmação para seu e-mail.");
+   setCanResend(true);
+  }else onLogin(result.data.user);
+  setBusy(false);
+ }
+ async function resendConfirmation(){
+  if(!supabase||!email){setError("Informe o e-mail usado no cadastro.");return;}
+  setBusy(true);setError("");setNotice("");
+  const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:AUTH_REDIRECT_URL}});
+  if(error)setError(error.message);else setNotice("Novo link enviado. Confira sua caixa de entrada e também o spam.");
   setBusy(false);
  }
  return <main className="auth"><section className="brand"><div className="brandmark"><Activity size={24}/></div><div className="brandname">MEU CONTROLE <b>& FINANÇAS</b></div><div className="eyebrow"><i/> SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br/><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div className="benefits"><div><ShieldCheck/><span><b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></span></div><div><Target/><span><b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></span></div></div><small className="brandfoot">CONTROLE • PLANEJAMENTO • CONQUISTAS</small></section>
- <section className="authside"><form className="authcard" onSubmit={submit}><div className="mobilebrand"><div className="brandmark"><Activity/></div><b>Meu Controle & Finanças</b></div><div className="eyebrow">BEM-VINDO DE VOLTA</div><h2>{mode==="login"?"Acesse sua conta":"Crie sua conta"}</h2><p className="muted">Entre para acompanhar sua evolução financeira.</p><label>E-mail</label><div className="field"><span>✉</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@exemplo.com" required autoComplete="email"/></div><label>Senha</label><div className="field"><span>⌑</span><input type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha" required minLength={6} autoComplete={mode==="login"?"current-password":"new-password"}/><button type="button" className="eye" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div>{error&&<div className="error">{error}</div>}{notice&&<div className="notice">{notice}</div>}<button className="primary" disabled={busy}>{busy?"Aguarde...":mode==="login"?"Entrar na minha conta":"Criar minha conta"}</button><div className="switch">{mode==="login"?"Ainda não tem uma conta?":"Já possui uma conta?"} <button type="button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");setNotice("");}}>{mode==="login"?"Criar conta":"Entrar"}</button></div><div className="secure"><ShieldCheck size={14}/> Acesso seguro com Supabase Auth</div></form></section></main>
+ <section className="authside"><form className="authcard" onSubmit={submit}><div className="mobilebrand"><div className="brandmark"><Activity/></div><b>Meu Controle & Finanças</b></div><div className="eyebrow">BEM-VINDO DE VOLTA</div><h2>{mode==="login"?"Acesse sua conta":"Crie sua conta"}</h2><p className="muted">Entre para acompanhar sua evolução financeira.</p><label>E-mail</label><div className="field"><span>✉</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@exemplo.com" required autoComplete="email"/></div><label>Senha</label><div className="field"><span>⌑</span><input type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha" required minLength={6} autoComplete={mode==="login"?"current-password":"new-password"}/><button type="button" className="eye" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div>{error&&<div className="error">{error}</div>}{notice&&<div className="notice">{notice}</div>}{canResend&&<button type="button" className="outline" disabled={busy} onClick={resendConfirmation}>{busy?"Enviando...":"Reenviar e-mail de confirmação"}</button>}<button className="primary" disabled={busy}>{busy?"Aguarde...":mode==="login"?"Entrar na minha conta":"Criar minha conta"}</button><div className="switch">{mode==="login"?"Ainda não tem uma conta?":"Já possui uma conta?"} <button type="button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");setNotice("");setCanResend(false);}}>{mode==="login"?"Criar conta":"Entrar"}</button></div><div className="secure"><ShieldCheck size={14}/> Acesso seguro com Supabase Auth</div></form></section></main>
 }
 
 function AppShell({user,onLogout}) {
