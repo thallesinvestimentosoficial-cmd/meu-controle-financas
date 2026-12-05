@@ -236,6 +236,18 @@ body{background:#070d19;color:#f4f8ff}
  .home-tab .tab-icon{width:54px;height:52px}
 }
 
+
+/* Atalhos compactos e reorganizáveis por toque */
+.home-shortcuts{display:flex;align-items:flex-start;gap:13px;overflow-x:auto;overflow-y:hidden;padding:2px 20px 12px;margin:0 -20px 30px;scrollbar-width:none;overscroll-behavior-x:contain}
+.home-shortcuts::-webkit-scrollbar{display:none}
+.home-shortcut{position:relative;flex:0 0 68px;width:68px;min-width:68px;display:flex;align-items:center;gap:7px;padding:0 0 3px;touch-action:pan-x;user-select:none}
+.home-shortcut-icon{width:64px;height:64px;min-height:64px;border-radius:19px;background:#fff;box-shadow:0 3px 10px #1d293910;font-size:23px}
+.home-shortcut-label{font-size:10px;line-height:1.2;min-height:24px;max-width:68px;text-align:center}
+.home-drag-handle{position:absolute;right:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#f0f1f3;color:#777;display:grid;place-items:center;font-size:11px;z-index:2;touch-action:none;cursor:grab;opacity:.9}
+.home-shortcut.is-dragging{opacity:.45;transform:scale(.96)}
+.home-shortcut.drop-target .home-shortcut-icon{outline:2px solid #ff6500;outline-offset:2px}
+@media(min-width:761px){.home-shortcuts{gap:18px}.home-shortcut{flex-basis:76px;width:76px;min-width:76px}.home-shortcut-icon{width:70px;height:70px;min-height:70px}}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -268,12 +280,12 @@ function renderHomeDashboard(){
   <div class="home-lower">
    <div class="home-panel-head"><h2>Meu Controle</h2><button class="home-eye" id="home-eye" aria-label="Ocultar valores">◉</button></div>
    <div class="home-shortcuts">
-    <button class="home-shortcut" id="home-pay"><span class="home-shortcut-icon">▤</span><span>Contas a pagar</span></button>
-    <button class="home-shortcut" id="home-add"><span class="home-shortcut-icon">＋</span><span>Adicionar</span></button>
-    <button class="home-shortcut" id="home-calendar"><span class="home-shortcut-icon">▦</span><span>Contas do mês</span></button>
-    <button class="home-shortcut" id="home-reminders"><span class="home-shortcut-icon">♧</span><span>Lembretes</span></button>
-    <button class="home-shortcut" id="home-goals"><span class="home-shortcut-icon">◎</span><span>Configurações</span></button>
-    <button class="home-shortcut" id="home-about"><span class="home-shortcut-icon">ⓘ</span><span>Sobre o app</span></button>
+    <button class="home-shortcut" id="home-pay"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▤</span><span class="home-shortcut-label">Contas a pagar</span></button>
+    <button class="home-shortcut" id="home-add"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">＋</span><span class="home-shortcut-label">Adicionar</span></button>
+    <button class="home-shortcut" id="home-calendar"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">▦</span><span class="home-shortcut-label">Contas do mês</span></button>
+    <button class="home-shortcut" id="home-reminders"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">♧</span><span class="home-shortcut-label">Lembretes</span></button>
+    <button class="home-shortcut" id="home-goals"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">◎</span><span class="home-shortcut-label">Configurações</span></button>
+    <button class="home-shortcut" id="home-about"><span class="home-drag-handle" aria-label="Arrastar atalho">⠿</span><span class="home-shortcut-icon">ⓘ</span><span class="home-shortcut-label">Sobre o app</span></button>
    </div>
    <article class="home-account" id="home-account-card">
     <div class="home-account-head"><span class="home-bank-mark">MC</span><span>Resumo financeiro</span><span class="home-chevron">›</span></div>
@@ -297,6 +309,42 @@ function renderHomeDashboard(){
  let hidden=false;
  const toggleValues=()=>{hidden=!hidden;const v=hidden?"••••••":moneyBRL(window.__mcfPendingTotal||0);if($("home-pending-total"))$("home-pending-total").textContent=v;if($("home-eye"))$("home-eye").textContent=hidden?"◎":"◉";};
  $("home-eye").onclick=toggleValues;
+
+ const shortcuts=$(".home-shortcuts");
+ const orderKey="mcf-home-shortcut-order-v1";
+ try{
+  const saved=JSON.parse(localStorage.getItem(orderKey)||"[]");
+  saved.forEach(id=>{const el=shortcuts.querySelector("#"+id);if(el)shortcuts.appendChild(el);});
+ }catch(e){}
+ let dragging=null;
+ shortcuts.querySelectorAll(".home-drag-handle").forEach(handle=>{
+  handle.addEventListener("pointerdown",e=>{
+   e.preventDefault();dragging=handle.closest(".home-shortcut");
+   dragging.classList.add("is-dragging");
+   handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove",e=>{
+   if(!dragging)return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".home-shortcut");
+   shortcuts.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target"));
+   if(target&&target!==dragging){target.classList.add("drop-target");}
+  });
+  handle.addEventListener("pointerup",e=>{
+   if(!dragging)return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".home-shortcut");
+   if(target&&target!==dragging){
+    const r=target.getBoundingClientRect();
+    if(e.clientX<r.left+r.width/2)shortcuts.insertBefore(dragging,target);
+    else shortcuts.insertBefore(dragging,target.nextSibling);
+   }
+   dragging.classList.remove("is-dragging");
+   shortcuts.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target"));
+   localStorage.setItem(orderKey,JSON.stringify([...shortcuts.querySelectorAll(".home-shortcut")].map(x=>x.id)));
+   dragging=null;
+  });
+  handle.addEventListener("pointercancel",()=>{if(dragging){dragging.classList.remove("is-dragging");dragging=null;}});
+ });
+
  const goBills=()=>setPage("bills");
  $("home-pay").onclick=goBills;
  $("home-add").onclick=()=>{goBills();setTimeout(()=>openBillForm(),0);};
@@ -447,7 +495,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.5.2";
+const APP_VERSION="0.5.3";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
