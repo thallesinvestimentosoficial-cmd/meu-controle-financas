@@ -166,7 +166,8 @@ function authenticatedView(session) {
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
   document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
-  ['futureOne','futureTwo','navAccounts','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
+  ['futureOne','futureTwo','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
+  document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
   document.querySelector('#navMenu').addEventListener('click',showMenuModal);
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
 }
@@ -207,12 +208,61 @@ function showNewBillModal(){
   document.querySelector('#billForm').addEventListener('submit',e=>{
     e.preventDefault();
     const fd=new FormData(e.currentTarget), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:String(fd.get('dueDate')),installments:Number(fd.get('installments')),totalAmount:Number(fd.get('amount')),installmentAmount:Number((Number(fd.get('amount'))/Number(fd.get('installments'))).toFixed(2)),paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    const count=Number(fd.get('installments')), total=Number(fd.get('amount')), each=Math.floor((total/count)*100)/100, remainder=Number((total-each*count).toFixed(2));
+    const due=String(fd.get('dueDate'));
+    const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     localStorage.setItem('mcf-bills',JSON.stringify(bills));
     root.innerHTML='';
     alert('Débito registrado com sucesso!');
   });
 }
+
+function addMonths(dateString, months){
+  const d=new Date(dateString+'T12:00:00'); const day=d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth()+months);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(day,last)); return d.toISOString().slice(0,10);
+}
+function ensureSchedule(b){
+  if(Array.isArray(b.schedule)) return b.schedule;
+  const count=Math.max(1,Number(b.installments)||1), total=Number(b.totalAmount)||0;
+  const each=Math.floor((total/count)*100)/100, rem=Number((total-each*count).toFixed(2));
+  b.schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(b.dueDate,i),amount:Number((each+(i===count-1?rem:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
+  return b.schedule;
+}
+function showPendingBillsPage(){
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const now=new Date(), month=now.getMonth(), year=now.getFullYear();
+  const all=bills.flatMap(b=>ensureSchedule(b).map((s,i)=>({bill:b,inst:s,index:i}))).filter(x=>x.inst.status!=='paid');
+  const pending=all.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
+  const overdue=all.filter(x=>new Date(x.inst.dueDate+'T23:59:59')<new Date(year,month,now.getDate()));
+  localStorage.setItem('mcf-bills',JSON.stringify(bills));
+  const root=document.querySelector('#modalRoot');
+  const card=x=>{const remaining=Math.max(0,Number((x.inst.amount-x.inst.paidAmount).toFixed(2)));return `<article class="account-row bill-installment"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${x.inst.paidAmount? 'Pago parcialmente':'Pendente'}</small><small>Restante: ${formatMoney(remaining)}</small></span><strong class="account-value">${formatMoney(remaining)}</strong><div class="bill-actions"><button data-paid="${x.bill.id}|${x.index}" class="bill-pay">Marcar como pago</button><button data-partial="${x.bill.id}|${x.index}" class="bill-partial">Pago parcialmente</button></div></article>`;};
+  root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billsPageBackdrop"><section class="account-modal bills-page"><button class="modal-close" id="closeBillsPage">×</button><span class="modal-kicker">CONTROLE FINANCEIRO</span><h2>Contas</h2><p>Contas pendentes do mês e relatório de atrasos.</p><div class="bill-section"><h3>Pendentes deste mês</h3><strong class="bill-total">${formatMoney(pending.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${pending.length?pending.map(card).join(''):'<p class="empty-bills">Nenhuma conta pendente neste mês.</p>'}</div><div class="bill-section overdue-section"><h3>Relatório de contas atrasadas</h3><strong class="bill-total">${formatMoney(overdue.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${overdue.length?overdue.map(card).join(''):'<p class="empty-bills">Nenhuma conta atrasada. Tudo em dia!</p>'}</div></section></div>`;
+  document.querySelector('#closeBillsPage').addEventListener('click',()=>root.innerHTML='');
+  document.querySelector('#billsPageBackdrop').addEventListener('click',e=>{if(e.target.id==='billsPageBackdrop')root.innerHTML='';});
+  root.querySelectorAll('[data-paid]').forEach(btn=>btn.addEventListener('click',()=>{const [id,idx]=btn.dataset.paid.split('|');updateInstallmentPayment(id,Number(idx),'full');showPendingBillsPage();}));
+  root.querySelectorAll('[data-partial]').forEach(btn=>btn.addEventListener('click',()=>{const [id,idx]=btn.dataset.partial.split('|');const value=prompt('Qual valor foi pago nesta parcela?');if(value===null)return;const amount=Number(value.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){alert('Informe um valor válido.');return;}updateInstallmentPayment(id,Number(idx),'partial',amount);showPendingBillsPage();}));
+}
+function updateInstallmentPayment(id,index,type,amount){
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]'), bill=bills.find(b=>b.id===id);if(!bill)return;
+  const schedule=ensureSchedule(bill), inst=schedule[index];if(!inst)return;
+  const remaining=Number((inst.amount-inst.paidAmount).toFixed(2));
+  const paid=type==='full'?remaining:Math.min(amount,remaining);
+  if(type==='partial'&&amount>=remaining){alert('Para quitar totalmente, use Marcar como pago.');return;}
+  inst.payments=inst.payments||[];inst.payments.push({amount:paid,date:new Date().toISOString()});
+  inst.paidAmount=Number((inst.paidAmount+paid).toFixed(2));inst.status='paid';
+  const carry=Number((remaining-paid).toFixed(2));
+  if(carry>0){
+    let next=schedule[index+1];
+    if(!next){next={number:schedule.length+1,dueDate:addMonths(inst.dueDate,1),amount:0,paidAmount:0,status:'pending',payments:[]};schedule.push(next);bill.installments=schedule.length;}
+    next.amount=Number((next.amount+carry).toFixed(2));
+  }
+  localStorage.setItem('mcf-bills',JSON.stringify(bills));
+}
+
 function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
 function showAccountModal(){
   const root=document.querySelector('#modalRoot');
