@@ -119,7 +119,67 @@ async function render() {
 }
 function authenticatedView(session) {
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
-  app.innerHTML=`<main class="login-screen signed-in"><div class="login-glow"></div><section class="signed-card"><div class="login-symbol"><span class="brand-mark large"><i></i><i></i><i></i></span></div><div class="eyebrow">ACESSO CONFIRMADO</div><h1>Olá, ${escapeHtml(name)}.</h1><p>Sua conta está conectada. A próxima etapa será montar seu painel financeiro.</p><button class="primary-button submit-button" id="signOut">Sair da conta</button></section></main>`;
-  document.querySelector('#signOut').addEventListener('click',async()=>{await supabase.auth.signOut();screen='welcome';render();});
+  const accounts=JSON.parse(localStorage.getItem('mcf-accounts')||'[]');
+  const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
+  const balance=accounts.reduce((sum,a)=>sum+Number(a.balance||0),0);
+  app.innerHTML=`
+    <main class="dashboard">
+      <header class="dash-hero">
+        <div class="dash-topline">
+          <button class="profile-chip" id="profileBtn"><span class="avatar small-avatar">${initials(name)}</span><span class="level-pill">◆ Nível 1</span></button>
+          <div class="header-actions">
+            <button aria-label="Pesquisar" class="icon-action" id="searchBtn"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+            <button aria-label="Notificações" class="icon-action notification-icon" id="notificationsBtn"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
+            <button aria-label="Mensagens" class="icon-action" id="messagesBtn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v10a2.5 2.5 0 0 1-2.5 2.5H9l-5 3z"/></svg></button>
+          </div>
+        </div>
+        <section class="alert-card">
+          <div class="alert-heading"><span class="boleto-icon">▤</span><div><strong>Bem-vindo ao seu controle financeiro</strong><span>Seu espaço está pronto para começar</span></div></div>
+          <p>Registre suas contas e acompanhe tudo em um só lugar.</p>
+        </section>
+      </header>
+      <section class="dash-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title-row"><h2>Minhas contas</h2><button class="eye-button" id="toggleBalance" aria-label="Mostrar ou ocultar saldo"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="quick-actions">
+          <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar<br>nova conta</span></button>
+          <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Opção 2<br><small>Em breve</small></span></button>
+          <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>Opção 3<br><small>Em breve</small></span></button>
+        </div>
+        <div class="accounts-summary">
+          <div class="summary-top"><div><span class="muted-label">Saldo total cadastrado</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${accounts.length} ${accounts.length===1?'conta':'contas'}</span></div>
+          ${accounts.length?accounts.map((a,i)=>`<div class="account-row"><span class="bank-symbol">${escapeHtml((a.bank||a.name||'C').slice(0,1).toUpperCase())}</span><span class="account-info"><strong>${escapeHtml(a.name)}</strong><small>${escapeHtml(a.bank||'Conta')}</small></span><strong class="account-value">${moneyVisible?formatMoney(Number(a.balance||0)):'••••'}</strong></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta cadastrada</strong><p>Comece registrando sua primeira conta para visualizar seu resumo financeiro.</p><button id="emptyAddBtn">Registrar primeira conta</button></div>'}
+        </div>
+        <div class="bottom-space"></div>
+      </section>
+      <nav class="bottom-nav">
+        <button class="nav-item active" id="navHome"><span>⌂</span>Início</button>
+        <button class="nav-item" id="navAccounts"><span>▤</span>Contas</button>
+        <button class="nav-item" id="navPayments"><span>⇄</span>Movimentações</button>
+        <button class="nav-item" id="navMenu"><span>▦</span>Menu</button>
+      </nav>
+      <div id="modalRoot"></div>
+    </main>`;
+  document.querySelector('#toggleBalance').addEventListener('click',()=>{localStorage.setItem('mcf-show-balance',String(!moneyVisible));authenticatedView(session);});
+  document.querySelector('#addAccountBtn').addEventListener('click',showAccountModal);
+  document.querySelector('#emptyAddBtn')?.addEventListener('click',showAccountModal);
+  document.querySelector('#profileBtn').addEventListener('click',()=>alert('Perfil: '+name));
+  document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
+  document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
+  document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
+  ['futureOne','futureTwo','navAccounts','navPayments','navMenu'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
+  document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
+}
+function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
+function showAccountModal(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal"><button class="modal-close" id="closeModal">×</button><span class="modal-kicker">NOVA CONTA</span><h2>Registrar conta</h2><p>Adicione uma conta para começar seu controle financeiro.</p><form id="accountForm"><label>Nome da conta<input name="name" placeholder="Ex.: Conta principal" required maxlength="50"></label><label>Banco ou instituição<input name="bank" placeholder="Ex.: Itaú, Nubank, Caixa"></label><label>Tipo de conta<select name="type"><option>Conta corrente</option><option>Conta poupança</option><option>Carteira digital</option><option>Dinheiro</option><option>Outro</option></select></label><label>Saldo inicial (R$)<input name="balance" type="number" step="0.01" placeholder="0,00" value="0"></label><button class="primary-button submit-button" type="submit">Salvar conta <span>↗</span></button></form></section></div>`;
+  document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
+  document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
+  document.querySelector('#accountForm').addEventListener('submit',e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget);const list=JSON.parse(localStorage.getItem('mcf-accounts')||'[]');
+    list.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),bank:String(fd.get('bank')||'').trim(),type:String(fd.get('type')),balance:Number(fd.get('balance')||0)});
+    localStorage.setItem('mcf-accounts',JSON.stringify(list));root.innerHTML='';render();
+  });
 }
 render();
