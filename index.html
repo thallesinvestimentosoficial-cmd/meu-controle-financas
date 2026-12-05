@@ -248,6 +248,16 @@ body{background:#070d19;color:#f4f8ff}
 .home-shortcut.drop-target .home-shortcut-icon{outline:2px solid #ff6500;outline-offset:2px}
 @media(min-width:761px){.home-shortcuts{gap:18px}.home-shortcut{flex-basis:76px;width:76px;min-width:76px}.home-shortcut-icon{width:70px;height:70px;min-height:70px}}
 
+
+/* Navegação sem gaveta lateral: somente atalhos em botões */
+#sidebar,.sidebar,#menubtn{display:none!important}
+.workspace{margin-left:0!important;width:100%!important;min-width:0!important}
+.content{width:100%;min-width:0}
+.home-shortcut{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important}
+.home-shortcut-icon{display:grid;place-items:center;flex:none}
+.home-shortcut-label{display:block!important;width:100%;white-space:normal}
+.home-drag-handle{touch-action:none;z-index:4}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -354,10 +364,10 @@ function renderHomeDashboard(){
  $("home-about").onclick=()=>setPage("about");
  $("home-account-card").onclick=goBills;
  $("home-month-card").onclick=()=>setPage("month");
- $("home-menu").onclick=()=>setPage("settings");
+ $("home-menu").onclick=()=>document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});
  $("home-search").onclick=()=>{const q=prompt("Digite o nome da conta que deseja localizar:");if(!q)return;const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada.");};
  $("home-notifications").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Consulte seus avisos e vencimentos em Contas a pagar.");};
- document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.homeTab;if(tab==="payments")setPage("bills");else if(tab==="statement")setPage("month");else if(tab==="menu")setPage("settings");else if(tab==="benefits")setPage("about");else renderHomeDashboard();});
+ document.querySelectorAll("[data-home-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.homeTab;if(tab==="payments")setPage("bills");else if(tab==="statement")setPage("month");else if(tab==="menu")document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});else if(tab==="benefits")setPage("about");else renderHomeDashboard();});
  loadBills().then(rows=>{
   window.__mcfBills=rows;
   const pending=rows.filter(x=>x.occurrence?.status!=="paid");
@@ -495,7 +505,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.5.3";
+const APP_VERSION="0.5.4";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
