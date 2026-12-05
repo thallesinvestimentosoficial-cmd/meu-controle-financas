@@ -104,3 +104,6 @@
 .quick-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:rgba(57,211,162,.12);color:var(--accent)}
 .quick-action b{font-size:10px;line-height:1.35}
 @media(max-width:760px){.quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 20px}.quick-action{min-height:102px;padding:12px 5px}.quick-icon{width:42px;height:42px}.quick-action b{font-size:9px}.balance-button{padding:20px}}
+
+/* Verificação de atualização no rodapé */
+.version-check{border:0;background:transparent;color:inherit;padding:4px 2px;font:inherit;letter-spacing:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.version-check:disabled{opacity:.6;cursor:wait}.update-feedback{display:inline-block;color:#9aabbd;font-size:8px;letter-spacing:.7px;margin:0 5px}.update-badge{display:inline-flex;align-items:center;border:1px solid rgba(57,211,162,.5);border-radius:6px;background:rgba(57,211,162,.13);color:var(--accent);padding:4px 7px;font-size:8px;font-weight:800;letter-spacing:.7px;margin:0 5px;cursor:pointer}.update-badge:hover{background:rgba(57,211,162,.23)}
