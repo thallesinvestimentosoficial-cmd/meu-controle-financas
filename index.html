@@ -106,7 +106,7 @@ body{background:#070d19;color:#f4f8ff}
 .launch-head,.launch-middle,.launch-bottom{position:relative;z-index:1}
 .launch-head{display:flex;justify-content:space-between;align-items:center;padding:12px 2px}
 .launch-logo{display:flex;align-items:center;gap:11px;font:800 15px Manrope;letter-spacing:.3px}
-.launch-logo .mark{width:40px;height:40px;border-radius:50%;background:#fff0e5;color:#8f3b13;box-shadow:none}
+.launch-logo .brand-icon{width:48px;height:48px;flex:none;object-fit:cover;border-radius:13px;box-shadow:0 0 18px rgba(43,174,255,.22),0 0 15px rgba(255,142,54,.2);border:1px solid rgba(255,255,255,.24)}
 .launch-help{width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;display:grid;place-items:center;font-size:19px}
 .launch-account{display:flex;align-items:center;gap:15px;width:fit-content;max-width:100%;padding:14px 21px 14px 14px;border-radius:60px;background:rgba(255,226,205,.16);border:1px solid rgba(255,244,233,.14);backdrop-filter:blur(12px)}
 .launch-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#fff4ec;color:#7c3515;font:700 20px Manrope;flex:none}
@@ -136,7 +136,7 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 </head><body>
 <div id="update-banner" role="status" aria-live="polite"><span>↻</span><div class="update-copy"><b>Atualização disponível</b><br><span>Uma nova versão do aplicativo está pronta.</span></div><button id="update-now">Atualizar agora</button></div>
 <section id="launch" class="launch">
- <header class="launch-head"><div class="launch-logo"><div class="mark">◈</div><span>Meu Controle & Finanças</span></div><div class="launch-help" aria-label="Ajuda">?</div></header>
+ <header class="launch-head"><div class="launch-logo"><img class="brand-icon" src="/apple-touch-icon-0.2.3.png" alt=""><span>Meu Controle & Finanças</span></div><div class="launch-help" aria-label="Ajuda">?</div></header>
  <div class="launch-middle"><div><p>SEU DINHEIRO, SOB SEU CONTROLE</p><div id="launch-greeting" style="font:800 27px Manrope">Bem-vindo de volta</div></div></div>
  <div class="launch-bottom">
   <div id="launch-account" class="launch-account hidden"><div id="launch-avatar" class="launch-avatar">U</div><div class="launch-account-info"><b id="launch-name">Seu usuário</b><span id="launch-email"></span><button id="change-account" type="button">Trocar conta</button></div></div>
@@ -154,7 +154,7 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.2.2";
+const APP_VERSION="0.2.3";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
 let updateAvailable=false;
 async function checkForUpdates(){
