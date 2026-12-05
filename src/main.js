@@ -153,10 +153,10 @@ function authenticatedView(session) {
         <div class="bottom-space"></div>
       </section>
       <nav class="bottom-nav">
-        <button class="nav-item active" id="navHome"><span>⌂</span>Início</button>
-        <button class="nav-item" id="navAccounts"><span>▤</span>Contas</button>
-        <button class="nav-item" id="navPayments"><span>⇄</span>Movimentações</button>
-        <button class="nav-item" id="navMenu"><span>▦</span>Menu</button>
+        <button class="nav-item active" id="navHome"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+        <button class="nav-item" id="navAccounts"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/></svg>Contas</button>
+        <button class="nav-item" id="navPayments"><svg viewBox="0 0 24 24"><path d="M4 8h15l-3-3M20 16H5l3 3"/></svg>Movimentações</button>
+        <button class="nav-item" id="navMenu"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Menu</button>
       </nav>
       <div id="modalRoot"></div>
     </main>`;
