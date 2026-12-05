@@ -249,16 +249,7 @@ body{background:#070d19;color:#f4f8ff}
 @media(min-width:761px){.home-shortcuts{gap:18px}.home-shortcut{flex-basis:76px;width:76px;min-width:76px}.home-shortcut-icon{width:70px;height:70px;min-height:70px}}
 
 
-/* Navegação sem gaveta lateral: somente atalhos em botões */
-#sidebar,.sidebar,#menubtn{display:none!important}
-.workspace{margin-left:0!important;width:100%!important;min-width:0!important}
-.content{width:100%;min-width:0}
-.home-shortcut{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important}
-.home-shortcut-icon{display:grid;place-items:center;flex:none}
-.home-shortcut-label{display:block!important;width:100%;white-space:normal}
-.home-drag-handle{touch-action:none;z-index:4}
-
-
+/* Navegação lateral restaurada */
 /* Botão principal de inclusão: sempre visível como quadradinho */
 .home-shortcuts{display:flex!important;visibility:visible!important;opacity:1!important;min-height:104px;position:relative;z-index:2}
 .home-shortcut{display:flex!important;visibility:visible!important;opacity:1!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 68px!important;width:68px!important;min-width:68px!important;color:#4b4f54!important;background:transparent!important;border:0!important;padding:0!important}
@@ -267,11 +258,8 @@ body{background:#070d19;color:#f4f8ff}
 .home-drag-handle{display:none!important}
 
 
-/* Navegação sem gaveta lateral e botão de inclusão em destaque */
-.sidebar{display:none!important}
-.workspace{margin-left:0!important;width:100%!important}
-.top .menu{display:none!important}
-.home-shortcuts{display:flex!important;visibility:visible!important;opacity:1!important;min-height:112px!important;overflow-x:auto!important;overflow-y:hidden!important}
+/* Atalhos da capa mantidos; navegação lateral ativa */
+
 .home-shortcut#home-pay{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 68px!important;width:68px!important;min-width:68px!important;min-height:100px!important;align-items:center!important;justify-content:flex-start!important;flex-direction:column!important;gap:7px!important;position:relative!important;z-index:5!important;cursor:pointer!important}
 .home-shortcut#home-pay .home-shortcut-icon{display:flex!important;visibility:visible!important;opacity:1!important;width:64px!important;height:64px!important;min-height:64px!important;border-radius:18px!important;background:#fff!important;color:#252a31!important;align-items:center!important;justify-content:center!important;font-size:28px!important}
 .home-shortcut#home-pay .home-shortcut-label{display:block!important;visibility:visible!important;opacity:1!important;color:#444!important;font-size:10px!important;line-height:1.2!important;text-align:center!important;width:68px!important}
@@ -311,6 +299,20 @@ body{background:#070d19;color:#f4f8ff}
 .home-menu-item span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#fff0e6;color:#d95b18;font-size:19px;flex:none}
 .home-menu-item:active{transform:scale(.98);background:#fff8f3}
 @media(max-width:420px){.home-menu-overlay{padding:0}.home-menu-sheet{border-radius:24px 24px 0 0;padding:22px 18px max(24px,env(safe-area-inset-bottom))}.home-menu-items{grid-template-columns:1fr}}
+
+/* RESTAURAÇÃO DO MENU LATERAL */
+@media(min-width:761px){
+ #sidebar.sidebar{display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:245px!important;transform:none!important;z-index:30!important}
+ .workspace{margin-left:245px!important;width:calc(100% - 245px)!important}
+ .top .menu{display:none!important}
+}
+@media(max-width:760px){
+ #sidebar.sidebar{display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:275px!important;transform:translateX(-100%)!important;z-index:50!important;transition:transform .25s ease!important}
+ #sidebar.sidebar.open{transform:translateX(0)!important}
+ .workspace{margin-left:0!important;width:100%!important}
+ .top .menu{display:block!important}
+ .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
+}
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -722,5 +724,5 @@ $("launch-access").onclick=()=>{const sessionEmail=localStorage.getItem(SAVED_EM
 $("change-account").onclick=()=>{localStorage.removeItem(SAVED_EMAIL_KEY);$("email").value="";openLogin();};
 $("shortcut-payables").onclick=()=>{pendingShortcut="payables";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);}else openLogin("payables");});};
 $("shortcut-new").onclick=()=>{pendingShortcut="new";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);}else openLogin("new");});};
-$("logout").onclick=async()=>{enteringApp=false;await sb.auth.signOut();showLaunch(null);};$("menubtn").onclick=()=>{$("sidebar").classList.toggle("open");};
+$("logout").onclick=async()=>{enteringApp=false;await sb.auth.signOut();showLaunch(null);};$("menubtn").onclick=()=>{if($("sidebar").classList.contains("open")){$("sidebar").classList.remove("open");document.getElementById("sidebar-scrim")?.remove();}else openHomeMenu();};
 </script></body></html>
