@@ -56,3 +56,56 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .account-modal form{display:flex;flex-direction:column;gap:15px}.account-modal label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#555}.account-modal input,.account-modal select{height:48px;border:1px solid #ddd;border-radius:11px;padding:0 13px;background:#fafafa;color:#333;font:inherit;font-size:14px;outline:none}.account-modal input:focus,.account-modal select:focus{border-color:#ef762f;box-shadow:0 0 0 3px #ef762f18}.account-modal .submit-button{margin-top:8px}
 @media(min-width:760px){.dashboard{padding-bottom:0}.dash-hero{padding-left:7vw;padding-right:7vw;padding-bottom:78px}.dash-sheet{padding-left:7vw;padding-right:7vw}.bottom-nav{position:sticky;order:3}.alert-card{padding:30px 34px}.quick-actions{gap:28px}.quick-icon{width:90px}.accounts-summary{padding:28px 32px}}
 @media(max-width:380px){.dash-hero{padding-left:17px;padding-right:17px}.header-actions{gap:11px}.dash-sheet{padding-left:17px;padding-right:17px}.quick-action{font-size:11px}.quick-icon{border-radius:21px}}
+
+
+/* Refinamento visual moderno do painel */
+:root{--mcf-orange:#f36b25;--mcf-ink:#25252a;--mcf-muted:#777b84;--mcf-surface:#fff;--mcf-bg:#f4f5f7}
+.dashboard{background:var(--mcf-bg);color:var(--mcf-ink);font-family:'DM Sans',sans-serif}
+.dash-hero{background:radial-gradient(ellipse at 12% 0%,#ff9b54 0%,transparent 42%),linear-gradient(145deg,#f8752d 0%,#f45c16 58%,#d94b0b 100%);padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:84px;position:relative}
+.dash-hero:after{content:"";position:absolute;inset:auto -15% -58px 35%;height:180px;border-radius:50%;background:#ffb17c24;filter:blur(28px);pointer-events:none}
+.dash-topline{position:relative;z-index:1}
+.small-avatar{width:50px;height:50px;background:linear-gradient(145deg,#fff,#fff1e8);color:#bd4d1b;box-shadow:0 5px 18px #7a260d20;font-weight:800}
+.level-pill{background:#ffffff25;border:1px solid #ffffff30;box-shadow:inset 0 1px #ffffff24;backdrop-filter:blur(12px);padding:12px 18px;font-weight:700}
+.icon-action{width:38px;height:42px;border-radius:13px;transition:background .2s,transform .2s}
+.icon-action:active{background:#ffffff24;transform:scale(.94)}
+.icon-action svg{stroke-width:1.75}
+.alert-card{position:relative;z-index:1;border:1px solid #ffffffb5;border-radius:28px;padding:25px 24px 26px;box-shadow:0 18px 45px #71300f1c;margin-top:66px}
+.boleto-icon{border-radius:16px;background:linear-gradient(145deg,#fff0e7,#ffe0cf);color:#ed6825;width:58px;height:62px;font-size:0}
+.boleto-icon:before{content:"";width:25px;height:31px;border:2px solid #f0783c;border-radius:5px;background:linear-gradient(to bottom,transparent 0 7px,#f0783c 7px 9px,transparent 9px 14px,#f0783c 14px 16px,transparent 16px 21px,#f0783c 21px 23px,transparent 23px);display:block}
+.alert-heading{gap:17px}.alert-heading strong{font-family:Manrope,sans-serif;font-size:16px;line-height:1.35;color:#36363a}.alert-heading div span{font-size:13px;color:#85858a}.alert-card p{font-size:14px;line-height:1.6;color:#666970;margin-top:20px}
+.dash-sheet{background:linear-gradient(180deg,#f4f5f7 0%,#f1f2f5 100%);border-radius:30px 30px 0 0;margin-top:0;padding-top:14px}
+.sheet-handle{width:48px;height:5px;background:#c3c5ca;margin-bottom:30px}
+.sheet-title-row{margin-bottom:25px}
+.sheet-title-row h2{font-family:Manrope,sans-serif;font-size:21px;font-weight:800;letter-spacing:-.65px;color:#222329}
+.eye-button{width:40px;height:40px;border-radius:13px;background:#fff;color:#51545b;box-shadow:0 3px 12px #20232a0a;padding:9px}
+.quick-actions{gap:14px;margin-bottom:32px}
+.quick-action{font-size:13px;font-weight:600;color:#4d5058;gap:12px;letter-spacing:-.1px}
+.quick-icon{width:min(100%,88px);border-radius:26px;background:linear-gradient(145deg,#fff 0%,#fbfbfc 100%);border:1px solid #fff;box-shadow:0 9px 24px #242a3510,inset 0 1px #fff;color:#343943;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s,border .2s}
+.quick-icon:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffffa8,transparent 60%);pointer-events:none}
+.quick-icon svg{width:32px;height:32px;stroke-width:1.8;position:relative;z-index:1}
+.quick-action:active .quick-icon{transform:translateY(2px) scale(.97);box-shadow:0 3px 10px #242a3510}
+.add-account .quick-icon{background:linear-gradient(145deg,#fff8f3,#fff);color:#ed6825;border-color:#ffe3d3;box-shadow:0 10px 24px #ef70201b}
+.add-account .quick-icon svg{stroke-width:2.1}
+.future-action .quick-icon{background:linear-gradient(145deg,#fff,#f8f9fb);color:#68717d}
+.quick-action small{font-size:10px;color:#a1a4aa;font-weight:500}
+.accounts-summary{border-radius:27px;padding:25px 22px;box-shadow:0 12px 34px #252c3810;border:1px solid #fff;min-height:220px}
+.summary-top{padding-bottom:22px;border-bottom:1px solid #eceef1}
+.muted-label{font-size:12px;font-weight:500;color:#858991}
+.total-balance{font-family:Manrope,sans-serif;font-size:28px;font-weight:800;letter-spacing:-.7px;color:#30333a}
+.account-count{background:#f2f3f5;border:1px solid #eceef1;color:#858991;font-weight:600;padding:8px 12px}
+.empty-icon{width:48px;height:48px;border-radius:17px;background:linear-gradient(145deg,#fff1e8,#ffe3d3);box-shadow:inset 0 1px #fff;color:#ed6825}
+.empty-accounts strong{font-family:Manrope,sans-serif;font-size:14px;font-weight:800}
+.empty-accounts p{font-size:12px;color:#92969e}
+.empty-accounts button{background:#fff4ed;border:1px solid #ffe2d1;border-radius:12px;padding:10px 15px}
+.account-row{border-bottom-color:#f0f1f3}
+.bank-symbol{border-radius:14px;background:linear-gradient(145deg,#fff0e7,#ffe1d0);box-shadow:inset 0 1px #fff}
+.bottom-nav{min-height:82px;padding:9px 14px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #e9eaed;background:#ffffffed;backdrop-filter:blur(22px);box-shadow:0 -8px 28px #1f29370a}
+.nav-item{font-size:10px;font-weight:600;color:#777d87;gap:5px;min-width:65px}
+.nav-item svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-item.active{color:#d95718}
+.nav-item.active svg{background:linear-gradient(145deg,#fff0e6,#ffe2d1);color:#e96221;border-radius:13px;width:48px;height:40px;padding:9px;box-shadow:inset 0 1px #fff,0 4px 12px #ed6b251c}
+.account-modal{border:1px solid #fff;border-radius:28px 28px 20px 20px;box-shadow:0 25px 80px #1114}
+.modal-close{background:#f4f5f7;color:#5b6068}
+.account-modal input,.account-modal select{border-radius:13px;background:#f8f9fa;border-color:#e8e9ec}
+.account-modal .submit-button{border-radius:15px;background:linear-gradient(135deg,#ff873e,#e95b19);box-shadow:0 10px 22px #e965252c}
+@media(max-width:380px){.quick-icon{border-radius:23px}.header-actions{gap:8px}.icon-action{width:34px}}
