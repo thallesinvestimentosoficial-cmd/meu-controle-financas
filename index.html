@@ -503,7 +503,7 @@ function renderBillList(){
  if(!rows.length){host.innerHTML='<div class="bill-empty">Nenhuma conta encontrada. Toque em “Nova conta” para começar.</div>';return;}
  host.innerHTML=rows.map(b=>{const paid=b.occurrence?.status==="paid";return `<article class="bill-card"><div><h3>${escapeBillText(b.title)}</h3><div class="bill-meta">Vencimento: ${dateBR(b.due_date)} • ${escapeBillText(b.category||"Sem categoria")}</div><span class="bill-status ${paid?"paid":""}">${paid?"Paga":"Em aberto"}</span>${b.barcode?'<div class="bill-meta">Código cadastrado ••••'+escapeBillText(b.barcode.slice(-4))+'</div>':""}</div><div><div class="bill-value">${moneyBRL(b.amount)}</div><div class="bill-form-actions" style="justify-content:flex-end;flex-wrap:wrap"><button class="bill-btn" data-pay="${b.id}">${paid?"Reabrir":"Marcar paga"}</button><button class="bill-btn" data-edit="${b.id}">Editar</button><button class="bill-btn" data-delete="${b.id}">Excluir</button>${b.barcode?'<button class="bill-btn" data-copy="${b.id}">Copiar código</button>':""}</div></div></article>`}).join("");
  host.querySelectorAll("[data-pay]").forEach(btn=>btn.onclick=()=>toggleBillPaid(btn.dataset.pay));
- host.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=()=>openBillForm(btn.dataset.edit));
+ host.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=()=>editBill(btn.dataset.edit));
  host.querySelectorAll("[data-delete]").forEach(btn=>btn.onclick=()=>deleteBill(btn.dataset.delete));
  host.querySelectorAll("[data-copy]").forEach(btn=>btn.onclick=()=>{const b=rows.find(x=>x.id===btn.dataset.copy);navigator.clipboard?.writeText(b?.barcode||"").then(()=>alert("Código copiado."));});
 }
@@ -555,6 +555,21 @@ async function saveBill(e){
   $("bill-form-host").innerHTML="";window.__mcfBills=await loadBills();renderBillList();
   alert(installments===1?"Conta incluída com sucesso.":installments+" parcelas incluídas com sucesso.");
  }catch(err){alert("Não foi possível salvar: "+err.message);save.disabled=false;save.textContent="Salvar conta";}
+}
+async function editBill(id){
+ const bill=(window.__mcfBills||[]).find(x=>x.id===id);if(!bill)return;
+ const title=prompt("Nome da conta:",bill.title);if(title===null)return;
+ const amountText=prompt("Valor de cada parcela (R$):",String(bill.amount));if(amountText===null)return;
+ const amount=Number(amountText.replace(",","."));
+ const due_date=prompt("Data do primeiro vencimento (AAAA-MM-DD):",bill.due_date);if(due_date===null)return;
+ const category=prompt("Categoria:",bill.category||"Outros");if(category===null)return;
+ const notes=prompt("Observações:",bill.notes||"");if(notes===null)return;
+ if(!title.trim()||!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(due_date)){alert("Confira o nome, o valor e a data informados.");return;}
+ const {error}=await sb.from("bills").update({title:title.trim(),amount,due_date,category,notes:notes||null}).eq("id",id);
+ if(error){alert("Não foi possível atualizar: "+error.message);return;}
+ const {error:occError}=await sb.from("bill_occurrences").update({amount}).eq("bill_id",id).eq("status","pending");
+ if(occError){alert("A conta foi atualizada, mas não foi possível atualizar os valores das parcelas: "+occError.message);return;}
+ window.__mcfBills=await loadBills();renderBillList();alert("Conta atualizada. Parcelas já pagas foram preservadas.");
 }
 async function deleteBill(id){
  const bill=(window.__mcfBills||[]).find(x=>x.id===id);if(!bill)return;
