@@ -154,6 +154,19 @@ body{background:#070d19;color:#f4f8ff}
  .auth #submit{height:53px;margin-top:23px}
 }
 
+
+/* Preferência de sessão e cabeçalho seguro no iPhone */
+.keep-session{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;margin:17px 0 2px;color:#f3e5dc;font-size:12px;cursor:pointer;user-select:none}
+.keep-session input{position:absolute;opacity:0;width:1px;height:1px}
+.keep-switch{width:38px;height:22px;border-radius:99px;background:#414141;border:1px solid #686868;display:inline-flex;align-items:center;padding:2px;transition:background .2s,border-color .2s;flex:none}
+.keep-switch i{display:block;width:16px;height:16px;border-radius:50%;background:#eee;transition:transform .2s,background .2s;box-shadow:0 1px 3px #0006}
+.keep-session input:checked+.keep-switch{background:#e96c2c;border-color:#ffad7d}
+.keep-session input:checked+.keep-switch i{transform:translateX(16px);background:#fff}
+.keep-session input:focus-visible+.keep-switch{outline:2px solid #fff;outline-offset:3px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
+.menu{width:46px;height:46px;min-width:46px;display:grid;place-items:center;border-radius:12px;touch-action:manipulation;flex:none}
+@media(max-width:760px){.top{height:auto;min-height:72px;padding:env(safe-area-inset-top,0px) 14px 0}.menu{width:48px;height:48px;min-width:48px;font-size:24px}.workspace{padding-top:0}.top{background:#080f1c}}
+
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -178,13 +191,19 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
  </div>
 </section>
 
-<section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Log in</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
+<section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Log in</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><label class="keep-session" for="keep-connected"><input id="keep-connected" type="checkbox" checked><span class="keep-switch" aria-hidden="true"><i></i></span><span>Manter conectado</span></label><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
 <section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><div class="mark">◈</div><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active">▦ &nbsp; Visão geral</button><button class="nav">▣ &nbsp; Contas</button><button class="nav">▤ &nbsp; Contas do mês</button><button class="nav">⚙ &nbsp; Configurações</button><button class="nav">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main></div></section>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.2.6";
-const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
+const APP_VERSION="0.2.7";
+const KEEP_CONNECTED_KEY="mcf_keep_connected";
+const authStorage={
+ getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
+ setItem(key,value){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;store.setItem(key,value);},
+ removeItem(key){localStorage.removeItem(key);sessionStorage.removeItem(key);}
+};
+const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ",{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let updateAvailable=false;
 // Atualização silenciosa: verifica e instala novas versões sem exibir avisos.
 const hadServiceWorker=!!( "serviceWorker" in navigator && navigator.serviceWorker.controller );
@@ -209,6 +228,12 @@ sb.auth.getSession().then(({data})=>showSession(recoveryMode?null:data.session))
 $("switch").onclick=()=>{mode=mode==="login"?"register":"login";$("authtitle").textContent=mode==="login"?"Acesse sua conta":"Crie sua conta";$("submit").textContent=mode==="login"?"Entrar na minha conta":"Criar minha conta";$("switchtext").textContent=mode==="login"?"Ainda não tem uma conta?":"Já possui uma conta?";$("switch").textContent=mode==="login"?"Criar conta":"Entrar";$("message").textContent="";$("resend-confirmation").style.display="none";$("forgot-password").style.display=mode==="login"?"block":"none";$("password-area").style.display="block";$("password").required=true;};
 $("forgot-password").onclick=()=>{mode="forgot";$("authtitle").textContent="Recuperar senha";$("password-area").style.display="none";$("password").required=false;$("submit").textContent="Enviar link de recuperação";$("switchtext").textContent="Lembrou sua senha?";$("switch").textContent="Voltar para entrar";$("switch").style.display="inline";$("forgot-password").style.display="none";$("message").textContent="Informe seu e-mail. Enviaremos um link para criar uma nova senha.";};
 $("resend-confirmation").onclick=async()=>{const button=$("resend-confirmation");button.disabled=true;button.textContent="Enviando...";const {error}=await sb.auth.resend({type:"signup",email:$("email").value,options:{emailRedirectTo:"https://meu-controle-financas.pages.dev/"}});$("message").textContent=error?error.message:"Novo link enviado. Confira sua caixa de entrada e a pasta de spam.";button.disabled=false;button.textContent="Reenviar e-mail de confirmação";};
+$("keep-connected").checked=localStorage.getItem(KEEP_CONNECTED_KEY)!=="false";
+$("keep-connected").addEventListener("change",async()=>{
+ const keep=$("keep-connected").checked;
+ localStorage.setItem(KEEP_CONNECTED_KEY,String(keep));
+ if(!keep){await sb.auth.signOut();localStorage.removeItem("mcf_saved_email");}
+});
 $("authform").onsubmit=async e=>{
  e.preventDefault();const button=$("submit");button.disabled=true;button.textContent="Aguarde...";$("message").textContent="";
  const email=$("email").value.trim(),password=$("password").value;let error=null;
@@ -219,7 +244,7 @@ $("authform").onsubmit=async e=>{
   const result=await sb.auth.updateUser({password});error=result.error;
   if(!error){recoveryMode=false;mode="login";$("password").value="";$("authtitle").textContent="Senha atualizada";$("message").textContent="Sua senha foi alterada. Agora entre com a nova senha.";$("submit").textContent="Entrar na minha conta";$("switch").style.display="inline";$("switchtext").style.display="inline";$("switchtext").textContent="Já tem sua senha nova?";$("switch").textContent="Entrar";$("forgot-password").style.display="block";}
  }else{
-  if(mode==="login")enteringApp=true;const result=mode==="login"?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:"https://meu-controle-financas.pages.dev/"}});
+  if(mode==="login"){enteringApp=true;localStorage.setItem(KEEP_CONNECTED_KEY,String($("keep-connected").checked));}const result=mode==="login"?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:"https://meu-controle-financas.pages.dev/"}});
   error=result.error;
   if(!error&&mode==="register"&&!result.data.session){$("message").textContent="Cadastro criado. Confira seu e-mail para confirmar a conta.";$("resend-confirmation").style.display="block";}
  }
