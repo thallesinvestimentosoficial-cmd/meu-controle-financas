@@ -1,5 +1,5 @@
-const CACHE_NAME = "meu-controle-shell-v3";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/version.json"];
+const CACHE_NAME = "meu-controle-shell-v4";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/apple-touch-icon.png", "/version.json"];
 self.addEventListener("message", event => { if (event.data?.type === "SKIP_WAITING") self.skipWaiting(); });
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim())); });

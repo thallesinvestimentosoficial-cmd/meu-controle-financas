@@ -1,8 +1,31 @@
 {
-  "id": "/", "name": "Meu Controle & Finanças", "short_name": "Meu Controle",
+  "id": "/",
+  "name": "Meu Controle & Finanças",
+  "short_name": "Meu Controle",
   "description": "Organize suas contas e acompanhe sua vida financeira.",
-  "lang": "pt-BR", "start_url": "/", "scope": "/", "display": "standalone",
-  "orientation": "portrait", "background_color": "#07182e", "theme_color": "#101b32",
-  "categories": ["finance", "productivity"],
-  "icons": [{"src":"/icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#71300f",
+  "theme_color": "#ef6b24",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon.svg?v=0.2.0",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png?v=0.2.0",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
