@@ -176,16 +176,16 @@ function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal menu-modal">
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Inclusão</h2><p>Escolha o que deseja fazer.</p>
-    <button class="menu-option" id="includeBills"><span class="menu-option-icon">＋</span><span><strong>Incluir novas contas</strong><small>Cadastre suas contas a pagar, parcelas e vencimentos</small></span><b>›</b></button>
+    <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
-  document.querySelector('#includeBills').addEventListener('click',showNewBillModal);
+  document.querySelector('#registerDebit').addEventListener('click',showNewBillModal);
 }
 function showNewBillModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal">
-    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">CONTAS A PAGAR</span><h2>Incluir nova conta a pagar</h2><p>Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.</p>
+    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">CONTAS A PAGAR</span><h2>Registrar débito</h2><p>Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.</p>
     <form id="billForm">
       <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" required></label>
@@ -211,7 +211,7 @@ function showNewBillModal(){
     bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:String(fd.get('dueDate')),installments:Number(fd.get('installments')),totalAmount:Number(fd.get('amount')),installmentAmount:Number((Number(fd.get('amount'))/Number(fd.get('installments'))).toFixed(2)),paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     localStorage.setItem('mcf-bills',JSON.stringify(bills));
     root.innerHTML='';
-    alert('Conta a pagar incluída com sucesso!');
+    alert('Débito registrado com sucesso!');
   });
 }
 function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
