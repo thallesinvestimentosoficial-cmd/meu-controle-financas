@@ -387,7 +387,7 @@ function renderHomeDashboard(){
  $("home-reminders").onclick=()=>{if(window.__mcfBills)checkBillReminders(window.__mcfBills);alert("Os lembretes são verificados quando você abre o aplicativo. Consulte os vencimentos em Contas a pagar.");};
  $("home-goals").onclick=()=>setPage("settings");
  $("home-about").onclick=()=>setPage("about");
- $("home-account-card").onclick=goBills;
+ $("home-account-card").onclick=()=>setPage("settings");
  $("home-month-card").onclick=()=>setPage("month");
  $("home-menu").onclick=()=>document.querySelector(".home-shortcuts")?.scrollIntoView({behavior:"smooth",block:"center"});
  $("home-search").onclick=()=>{const q=prompt("Digite o nome da conta que deseja localizar:");if(!q)return;const found=(window.__mcfBills||[]).filter(x=>String(x.title||"").toLowerCase().includes(q.toLowerCase()));alert(found.length?found.map(x=>x.title+" — "+moneyBRL(x.amount)+" — "+dateBR(x.due_date)).join("\n"):"Nenhuma conta encontrada.");};
@@ -408,6 +408,49 @@ function renderHomeDashboard(){
   checkBillReminders(rows);
  }).catch(()=>{});
 }
+
+async function renderSettingsPage(){
+ mainContent.innerHTML=\`
+ <div class="welcome"><div><div class="eyebrow">MEU CONTROLE FINANCEIRO</div><h1>Configurar meu saldo</h1><p>Cadastre receitas, despesas, investimentos e objetivos. Seus compromissos continuam em Contas a pagar.</p></div></div>
+ <div class="panel"><h3>＋ Adicionar movimentação</h3><form id="transaction-form" class="bill-form">
+ <label class="full">Tipo<select name="transaction_type"><option value="income">Receita</option><option value="expense">Despesa</option></select></label>
+ <label class="full">Nome / descrição<input name="title" required placeholder="Ex.: Salário, mercado, aluguel"></label>
+ <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
+ <label>Data<input name="occurred_at" type="date" required value="\${new Date().toISOString().slice(0,10)}"></label>
+ <label class="full">Categoria<input name="category" placeholder="Ex.: Trabalho, alimentação, moradia"></label>
+ <label class="full">Observações<textarea name="notes" rows="2"></textarea></label>
+ <div class="full"><button class="bill-btn primary" type="submit">Salvar movimentação</button></div></form></div>
+ <div class="panel"><h3>＋ Adicionar investimento</h3><form id="investment-form" class="bill-form">
+ <label class="full">Nome do investimento<input name="investment_name" required placeholder="Ex.: Reserva, CDB, Tesouro"></label>
+ <label>Instituição<input name="institution" placeholder="Banco ou corretora"></label>
+ <label>Valor investido (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+ <label class="full">Data do investimento<input name="invested_at" type="date" required value="\${new Date().toISOString().slice(0,10)}"></label>
+ <div class="full"><button class="bill-btn primary" type="submit">Salvar investimento</button></div></form></div>
+ <div class="panel"><h3>＋ Criar objetivo</h3><form id="goal-form" class="bill-form">
+ <label class="full">Nome do objetivo<input name="title" required placeholder="Ex.: Viagem, carro, reserva"></label>
+ <label>Valor desejado (R$)<input name="target_amount" type="number" min="0.01" step="0.01" required></label>
+ <label>Já economizado (R$)<input name="current_amount" type="number" min="0" step="0.01" value="0"></label>
+ <label class="full">Data desejada<input name="target_date" type="date"></label>
+ <div class="full"><button class="bill-btn primary" type="submit">Salvar objetivo</button></div></form></div>
+ <div class="panel"><h3>Resumo do que você cadastrou</h3><div id="settings-summary">Carregando…</div></div>\`;
+ const user= (await sb.auth.getUser()).data.user;if(!user){$("settings-summary").textContent="Entre novamente para carregar seus dados.";return;}
+ $("transaction-form").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.user_id=user.id;d.amount=Number(d.amount);const {error}=await sb.from("transactions").insert(d);if(error){alert("Erro ao salvar: "+error.message);return;}e.currentTarget.reset();alert("Movimentação salva!");renderSettingsPage();};
+ $("investment-form").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.user_id=user.id;d.amount=Number(d.amount);const {error}=await sb.from("investments").insert(d);if(error){alert("Erro ao salvar: "+error.message);return;}e.currentTarget.reset();alert("Investimento salvo!");renderSettingsPage();};
+ $("goal-form").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.user_id=user.id;d.target_amount=Number(d.target_amount);d.current_amount=Number(d.current_amount||0);if(!d.target_date)delete d.target_date;const {error}=await sb.from("goals").insert(d);if(error){alert("Erro ao salvar: "+error.message);return;}e.currentTarget.reset();alert("Objetivo salvo!");renderSettingsPage();};
+ try{
+  const [t,i,g,b]=await Promise.all([
+   sb.from("transactions").select("id,title,transaction_type,amount,occurred_at").order("occurred_at",{ascending:false}).limit(8),
+   sb.from("investments").select("id,investment_name,amount").order("created_at",{ascending:false}).limit(8),
+   sb.from("goals").select("id,title,target_amount,current_amount").order("created_at",{ascending:false}).limit(8),
+   loadBills()
+  ]);
+  for(const x of [t,i,g])if(x.error)throw x.error;
+  const bills=b||[],month=new Date(),monthly=bills.filter(x=>{const d=new Date(x.due_date+"T12:00:00");return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
+  const pend=monthly.filter(x=>x.occurrence?.status!=="paid"),paid=monthly.filter(x=>x.occurrence?.status==="paid");
+  $("settings-summary").innerHTML=\`<p><b>Contas do mês:</b> \${monthly.length} • <b>Pendentes:</b> \${pend.length} • <b>Pagas:</b> \${paid.length}</p><h4>Movimentações</h4>\${(t.data||[]).map(x=>\`<p>\${escapeBillText(x.title)} — \${x.transaction_type==="income"?"Receita":"Despesa"}: \${moneyBRL(x.amount)}</p>\`).join("")||"<p>Nenhuma movimentação cadastrada.</p>"}<h4>Investimentos</h4>\${(i.data||[]).map(x=>\`<p>\${escapeBillText(x.investment_name)} — \${moneyBRL(x.amount)}</p>\`).join("")||"<p>Nenhum investimento cadastrado.</p>"}<h4>Objetivos</h4>\${(g.data||[]).map(x=>{const pct=x.target_amount?Math.min(100,Math.round(x.current_amount/x.target_amount*100)):0;return \`<p><b>\${escapeBillText(x.title)}</b> — \${pct}% (\${moneyBRL(x.current_amount)} de \${moneyBRL(x.target_amount)})</p>\`;}).join("")||"<p>Nenhum objetivo cadastrado.</p>"}\`;
+ }catch(err){$("settings-summary").textContent="Não foi possível carregar os dados: "+err.message;}
+}
+
 function setPage(page){
  const names={dashboard:"Visão geral",bills:"Contas a pagar",month:"Contas do mês",settings:"Configurações",about:"Sobre o aplicativo"};
  document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
@@ -415,6 +458,7 @@ function setPage(page){
  $("sidebar").classList.remove("open");
  if(page==="dashboard"){renderHomeDashboard();return;}
  if(page==="bills"||page==="month"){currentBillFilter=page==="month"?"month":"all";renderBillsPage();return;}
+ if(page==="settings"){renderSettingsPage();return;}
  mainContent.innerHTML='<div class="welcome"><div><div class="eyebrow">MEU ESPAÇO</div><h1>'+names[page]+'</h1><p>'+ (page==="settings"?"Preferências e lembretes do aplicativo.":"Informações do Meu Controle & Finanças.")+'</p></div></div><div class="panel"><h3>'+names[page]+'</h3><p>Esta área será desenvolvida nas próximas etapas.</p></div>';
 }
 document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
@@ -551,7 +595,7 @@ function checkBillReminders(rows){
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.6.4";
+const APP_VERSION="0.7.0";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
