@@ -176,7 +176,7 @@ function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal menu-modal">
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Inclusão</h2><p>Escolha o que deseja fazer.</p>
-    <button class="menu-option" id="includeBills"><span class="menu-option-icon">＋</span><span><strong>Incluir novas contas</strong><small>Cadastre contas, vencimentos e pagamentos</small></span><b>›</b></button>
+    <button class="menu-option" id="includeBills"><span class="menu-option-icon">＋</span><span><strong>Incluir novas contas</strong><small>Cadastre suas contas a pagar, parcelas e vencimentos</small></span><b>›</b></button>
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
@@ -185,12 +185,12 @@ function showMenuModal(){
 function showNewBillModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal">
-    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">INCLUSÃO</span><h2>Incluir novas contas</h2><p>Informe os dados da conta para acompanhar o vencimento e as parcelas.</p>
+    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">CONTAS A PAGAR</span><h2>Incluir nova conta a pagar</h2><p>Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.</p>
     <form id="billForm">
-      <label>Nome da conta<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
+      <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" required></label>
       <label>Quantidade de parcelas<input name="installments" type="number" min="1" max="120" value="1" required></label>
-      <label>Valor de cada parcela (R$)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></label>
+      <label>Valor total da conta (R$)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><small class="field-hint">O valor será dividido pela quantidade de parcelas informada.</small></label>
       <label>Forma de identificação para pagamento<select name="paymentType" id="paymentType"><option value="pix">Chave Pix</option><option value="barcode">Código de barras</option><option value="none">Não informar agora</option></select></label>
       <label id="paymentValueLabel">Chave Pix<input name="paymentValue" id="paymentValue" placeholder="Digite a chave Pix"></label>
       <button class="primary-button submit-button" type="submit">Salvar conta <span>↗</span></button>
@@ -208,10 +208,10 @@ function showNewBillModal(){
   document.querySelector('#billForm').addEventListener('submit',e=>{
     e.preventDefault();
     const fd=new FormData(e.currentTarget), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:String(fd.get('dueDate')),installments:Number(fd.get('installments')),amount:Number(fd.get('amount')),paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:String(fd.get('dueDate')),installments:Number(fd.get('installments')),totalAmount:Number(fd.get('amount')),installmentAmount:Number((Number(fd.get('amount'))/Number(fd.get('installments'))).toFixed(2)),paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     localStorage.setItem('mcf-bills',JSON.stringify(bills));
     root.innerHTML='';
-    alert('Conta incluída com sucesso!');
+    alert('Conta a pagar incluída com sucesso!');
   });
 }
 function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
