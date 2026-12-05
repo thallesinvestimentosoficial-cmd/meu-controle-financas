@@ -236,3 +236,11 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
  .nav-item svg{width:20px;height:20px}
  .nav-item.active svg{width:42px;height:36px;padding:8px;border-radius:11px}
 }
+
+
+.menu-option{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid #f0e2d8;background:linear-gradient(135deg,#fffaf6,#fff);border-radius:16px;padding:14px;color:#34343a;box-shadow:0 7px 20px #e96b1b10}
+.menu-option-icon{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#fff0e5,#ffdfca);color:#e96522;display:grid;place-items:center;font-size:25px;flex:none}
+.menu-option span:nth-child(2){display:flex;flex-direction:column;gap:4px;flex:1}
+.menu-option strong{font-size:13px;font-weight:800}
+.menu-option small{font-size:10px;color:#85858b}
+.menu-option>b{font-size:25px;color:#e96522;font-weight:400}
