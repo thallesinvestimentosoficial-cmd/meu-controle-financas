@@ -163,9 +163,9 @@ body{background:#070d19;color:#f4f8ff}
 .keep-session input:checked+.keep-switch{background:#e96c2c;border-color:#ffad7d}
 .keep-session input:checked+.keep-switch i{transform:translateX(16px);background:#fff}
 .keep-session input:focus-visible+.keep-switch{outline:2px solid #fff;outline-offset:3px}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
+.top{position:relative;top:auto;z-index:1;min-height:68px;padding-top:0}
 .menu{width:46px;height:46px;min-width:46px;display:grid;place-items:center;border-radius:12px;touch-action:manipulation;flex:none}
-@media(max-width:760px){.top{height:auto;min-height:72px;padding:env(safe-area-inset-top,0px) 14px 0}.menu{width:48px;height:48px;min-width:48px;font-size:24px}.workspace{padding-top:0}.top{background:#080f1c}}
+@media(max-width:760px){.top{position:relative;top:auto;z-index:1;height:auto;min-height:72px;padding:env(safe-area-inset-top,0px) 14px 0}.menu{width:48px;height:48px;min-width:48px;font-size:24px}.workspace{padding-top:0}.top{background:#080f1c}}
 
 
 /* Conta salva posicionada logo abaixo do cabeçalho */
@@ -202,7 +202,7 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.2.9";
+const APP_VERSION="0.3.0";
 const KEEP_CONNECTED_KEY="mcf_keep_connected";
 const authStorage={
  getItem(key){const store=localStorage.getItem(KEEP_CONNECTED_KEY)==="false"?sessionStorage:localStorage;return store.getItem(key);},
