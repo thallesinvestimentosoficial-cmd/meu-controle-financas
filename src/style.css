@@ -244,3 +244,6 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .menu-option strong{font-size:13px;font-weight:800}
 .menu-option small{font-size:10px;color:#85858b}
 .menu-option>b{font-size:25px;color:#e96522;font-weight:400}
+
+.field-hint{display:block;margin-top:6px;color:#85858b;font-size:11px;line-height:1.4;font-weight:400}
+.menu-modal .menu-option{margin-top:12px}
