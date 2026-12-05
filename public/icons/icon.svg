@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb36e"/><stop offset="1" stop-color="#e85e1b"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="150" fill="#fff" opacity=".14"/><path d="M256 105 407 256 256 407 105 256Z" fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round"/><path d="M256 175 337 256 256 337 175 256Z" fill="none" stroke="#fff" stroke-width="25" stroke-linejoin="round"/><path d="M205 256h102M256 205v102" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07182e"/><stop offset=".52" stop-color="#101b32"/><stop offset="1" stop-color="#160d17"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9d22"/><stop offset=".48" stop-color="#13c8ff"/><stop offset="1" stop-color="#ff7a12"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff17a"/><stop offset=".45" stop-color="#ffad19"/><stop offset="1" stop-color="#e95b08"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8beaff"/><stop offset="1" stop-color="#1267b8"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect x="10" y="10" width="492" height="492" rx="104" fill="#020814"/>
+<rect x="18" y="18" width="476" height="476" rx="96" fill="url(#bg)" stroke="url(#edge)" stroke-width="12"/>
+<path d="M55 112 Q250 12 456 110 M50 390 Q256 474 462 390" fill="none" stroke="#1677a7" stroke-opacity=".25" stroke-width="3"/>
+<circle cx="256" cy="242" r="174" fill="none" stroke="#1e8fc4" stroke-opacity=".2" stroke-width="3"/>
+<path d="M82 302 H430" stroke="#20caff" stroke-width="8" opacity=".65" filter="url(#glow)"/>
+<path d="M102 304 L102 270 Q102 260 112 260 H165 V304Z" fill="url(#blue)" stroke="#8beaff" stroke-width="3"/>
+<path d="M181 304 V224 Q181 213 193 213 H237 V304Z" fill="url(#gold)" stroke="#ffd46a" stroke-width="3"/>
+<path d="M253 304 V178 Q253 166 265 166 H309 V304Z" fill="url(#gold)" stroke="#ffe18a" stroke-width="3"/>
+<path d="M325 304 V130 Q325 118 337 118 H381 V304Z" fill="url(#gold)" stroke="#ffe18a" stroke-width="3"/>
+<path d="M95 190 Q126 140 178 156 L194 174 L164 190 L148 177 Q128 170 113 199Z" fill="url(#blue)" stroke="#70dfff" stroke-width="4"/>
+<path d="M105 176 L105 143 L138 143" fill="none" stroke="#d8f6ff" stroke-width="9" stroke-linecap="round"/>
+<path d="M146 237 C222 225 286 182 369 82" fill="none" stroke="#ff9c0a" stroke-width="22" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M349 87 L405 61 L395 126Z" fill="url(#gold)" stroke="#ffe77a" stroke-width="4"/>
+<ellipse cx="256" cy="320" rx="172" ry="24" fill="none" stroke="url(#edge)" stroke-width="9" filter="url(#glow)"/>
+<g fill="url(#gold)" stroke="#ffe08a" stroke-width="4"><ellipse cx="365" cy="282" rx="40" ry="13"/><path d="M325 282v27c0 8 18 14 40 14s40-6 40-14v-27" /><ellipse cx="365" cy="309" rx="40" ry="13"/><ellipse cx="421" cy="264" rx="30" ry="11"/><path d="M391 264v25c0 7 13 12 30 12s30-5 30-12v-25"/><ellipse cx="421" cy="289" rx="30" ry="11"/></g>
+<text x="256" y="388" fill="#f3f7ff" font-family="Arial,sans-serif" font-size="31" font-weight="700" text-anchor="middle" letter-spacing="1">MEU CONTROLE &amp;</text>
+<text x="256" y="433" fill="url(#gold)" stroke="#8a3d05" stroke-width="1" paint-order="stroke" font-family="Arial,sans-serif" font-size="43" font-weight="900" text-anchor="middle" letter-spacing="1">FINANÇAS</text>
+<path d="M132 452 Q256 421 380 452" fill="none" stroke="url(#edge)" stroke-width="5" filter="url(#glow)"/>
+</svg>
