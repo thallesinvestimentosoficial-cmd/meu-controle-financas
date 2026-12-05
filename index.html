@@ -173,6 +173,27 @@ body{background:#070d19;color:#f4f8ff}
 .launch-middle{min-height:100px}
 @media(max-width:760px){.launch-account{margin-top:18px;width:fit-content;max-width:100%;padding:12px 16px 12px 12px;gap:12px}.launch-avatar{width:52px;height:52px}.launch-account-info b{font-size:16px}.launch-account-info span{font-size:12px}}
 
+
+/* Contas a pagar — recursos gratuitos */
+.bill-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.bill-btn{border:1px solid rgba(57,211,162,.3);background:rgba(57,211,162,.12);color:#71e6c1;border-radius:11px;padding:12px 15px;font-size:11px;font-weight:700}
+.bill-btn.primary{background:linear-gradient(100deg,#39d3a2,#1aa985);color:#06251e;border:0;margin:0;height:auto;width:auto}
+.bill-list{display:grid;gap:11px;margin-top:16px}
+.bill-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;justify-content:space-between;gap:14px;align-items:center}
+.bill-card h3{font:700 13px Manrope;margin:0 0 6px}.bill-meta{font-size:10px;color:var(--muted);line-height:1.7}
+.bill-value{font:800 16px Manrope;white-space:nowrap;text-align:right}
+.bill-status{display:inline-block;border-radius:30px;padding:5px 8px;font-size:9px;background:#f0a23b20;color:#ffc078;margin-top:6px}
+.bill-status.paid{background:#39d3a21c;color:#64e2b9}
+.bill-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.bill-form label{font-size:10px;color:#b9c8d8;display:grid;gap:7px}
+.bill-form input,.bill-form select,.bill-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#0b1728;color:var(--text);padding:12px;font:12px 'DM Sans',sans-serif}
+.bill-form .full{grid-column:1/-1}
+.bill-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.bill-empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed var(--line);border-radius:13px;margin-top:15px}
+.scan-box{background:#081321;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.scan-box video{width:100%;max-height:260px;object-fit:cover;border-radius:9px;background:#000}
+.bill-inline{display:flex;gap:8px;align-items:center}.bill-inline input{flex:1}
+@media(max-width:600px){.bill-form{grid-template-columns:1fr}.bill-form .full{grid-column:auto}.bill-card{align-items:flex-start}.bill-value{font-size:14px}}
 </style>
 <script>
 // Impede zoom por pinça e gestos de ampliação em iOS/Safari.
@@ -180,6 +201,112 @@ document.addEventListener("gesturestart", e => e.preventDefault(), { passive: fa
 document.addEventListener("gesturechange", e => e.preventDefault(), { passive: false });
 document.addEventListener("gestureend", e => e.preventDefault(), { passive: false });
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+const mainContent=$("main-content");
+const dashboardMarkup=mainContent.innerHTML;
+let currentBillFilter="all",billCameraStream=null,billScanFrame=0;
+const moneyBRL=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const dateBR=value=>value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"):"—";
+function setPage(page){
+ const names={dashboard:"Visão geral",bills:"Contas a pagar",month:"Contas do mês",settings:"Configurações",about:"Sobre o aplicativo"};
+ document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ $("top-title").textContent=names[page]||"Meu espaço";
+ $("sidebar").classList.remove("open");
+ if(page==="dashboard"){mainContent.innerHTML=dashboardMarkup;return;}
+ if(page==="bills"||page==="month"){currentBillFilter=page==="month"?"month":"all";renderBillsPage();return;}
+ mainContent.innerHTML='<div class="welcome"><div><div class="eyebrow">MEU ESPAÇO</div><h1>'+names[page]+'</h1><p>'+ (page==="settings"?"Preferências e lembretes do aplicativo.":"Informações do Meu Controle & Finanças.")+'</p></div></div><div class="panel"><h3>'+names[page]+'</h3><p>Esta área será desenvolvida nas próximas etapas.</p></div>';
+}
+document.querySelectorAll(".sidebar .nav[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+$("shortcut-payables").onclick=()=>{pendingShortcut="";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);setPage("bills");}else openLogin("payables");});};
+$("shortcut-new").onclick=()=>{pendingShortcut="new";sb.auth.getSession().then(({data})=>{if(data.session){enteringApp=true;showSession(data.session);setPage("bills");setTimeout(()=>openBillForm(),0);}else openLogin("new");});};
+async function loadBills(){
+ const {data,error}=await sb.from("bills").select("id,title,amount,due_date,recurrence,category,notes,barcode").order("due_date",{ascending:true});
+ if(error)throw error;
+ const ids=(data||[]).map(x=>x.id);
+ let occ=[];
+ if(ids.length){const r=await sb.from("bill_occurrences").select("id,bill_id,status,paid_at,due_date,amount").in("bill_id",ids);if(r.error)throw r.error;occ=r.data||[];}
+ return (data||[]).map(b=>({...b,occurrence:occ.find(o=>o.bill_id===b.id)||null}));
+}
+function renderBillsPage(){
+ mainContent.innerHTML=`
+ <div class="welcome"><div><div class="eyebrow">ORGANIZAÇÃO FINANCEIRA</div><h1>Contas a pagar</h1><p>Cadastre vencimentos, acompanhe pagamentos e guarde seus códigos de barras.</p></div><span class="date">${new Date().toLocaleDateString("pt-BR")}</span></div>
+ <div class="bill-toolbar"><button class="bill-btn primary" id="add-bill">＋ Nova conta</button><button class="bill-btn" id="enable-reminders">♧ Ativar lembretes</button></div>
+ <div class="panel"><h3>Lembretes de vencimento</h3><p>Veja contas próximas do vencimento sempre que abrir o aplicativo. Notificações do navegador dependem da permissão e de abrir o app.</p><div id="bill-reminder-summary" class="bill-meta">Verificando vencimentos…</div></div>
+ <div class="bill-toolbar"><button class="bill-btn" data-filter="all">Todas</button><button class="bill-btn" data-filter="pending">Em aberto</button><button class="bill-btn" data-filter="paid">Pagas</button></div>
+ <div id="bill-form-host"></div><div id="bill-list" class="bill-list"><div class="bill-empty">Carregando suas contas…</div></div>`;
+ $("add-bill").onclick=openBillForm;
+ $("enable-reminders").onclick=enableBillNotifications;
+ document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{currentBillFilter=b.dataset.filter;renderBillList();});
+ loadBills().then(rows=>{window.__mcfBills=rows;renderBillList();checkBillReminders(rows);}).catch(e=>{$("bill-list").innerHTML='<div class="bill-empty">Não foi possível carregar suas contas: '+escapeBillText(e.message)+'</div>';});
+}
+function escapeBillText(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderBillList(){
+ const host=$("bill-list");if(!host)return;
+ let rows=window.__mcfBills||[];
+ if(currentBillFilter==="month"){const now=new Date();rows=rows.filter(b=>{const d=new Date(b.due_date+"T12:00:00");return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});}
+ if(currentBillFilter==="pending")rows=rows.filter(b=>b.occurrence?.status!=="paid");
+ if(currentBillFilter==="paid")rows=rows.filter(b=>b.occurrence?.status==="paid");
+ if(!rows.length){host.innerHTML='<div class="bill-empty">Nenhuma conta encontrada. Toque em “Nova conta” para começar.</div>';return;}
+ host.innerHTML=rows.map(b=>{const paid=b.occurrence?.status==="paid";return `<article class="bill-card"><div><h3>${escapeBillText(b.title)}</h3><div class="bill-meta">Vencimento: ${dateBR(b.due_date)} • ${escapeBillText(b.category||"Sem categoria")}</div><span class="bill-status ${paid?"paid":""}">${paid?"Paga":"Em aberto"}</span>${b.barcode?'<div class="bill-meta">Código cadastrado ••••'+escapeBillText(b.barcode.slice(-4))+'</div>':""}</div><div><div class="bill-value">${moneyBRL(b.amount)}</div><div class="bill-form-actions" style="justify-content:flex-end"><button class="bill-btn" data-pay="${b.id}">${paid?"Reabrir":"Marcar paga"}</button>${b.barcode?'<button class="bill-btn" data-copy="${b.id}">Copiar código</button>':""}</div></div></article>`}).join("");
+ host.querySelectorAll("[data-pay]").forEach(btn=>btn.onclick=()=>toggleBillPaid(btn.dataset.pay));
+ host.querySelectorAll("[data-copy]").forEach(btn=>btn.onclick=()=>{const b=rows.find(x=>x.id===btn.dataset.copy);navigator.clipboard?.writeText(b?.barcode||"").then(()=>alert("Código copiado."));});
+}
+function openBillForm(){
+ const host=$("bill-form-host");if(!host)return;
+ host.innerHTML=`
+ <div class="panel"><h3>Registrar nova conta</h3><p>Os dados ficam vinculados à sua conta e protegidos pelas permissões do banco de dados.</p>
+ <form id="bill-form" class="bill-form">
+ <label>Nome da conta<input name="title" required maxlength="100" placeholder="Ex.: Conta de luz"></label>
+ <label>Valor (R$)<input name="amount" required type="number" min="0.01" step="0.01" placeholder="0,00"></label>
+ <label>Data de vencimento<input name="due_date" required type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+ <label>Categoria<select name="category"><option>Moradia</option><option>Água</option><option>Energia</option><option>Internet</option><option>Cartão</option><option>Saúde</option><option>Educação</option><option>Outros</option></select></label>
+ <label class="full">Código de barras / linha digitável<div class="bill-inline"><input id="bill-barcode" name="barcode" inputmode="numeric" placeholder="Digite ou escaneie o código"><button type="button" class="bill-btn" id="scan-bill">Ler câmera</button></div></label>
+ <div class="full" id="bill-scan-host"></div>
+ <label class="full">Observações<textarea name="notes" rows="2" placeholder="Opcional"></textarea></label>
+ <div class="full bill-form-actions"><button class="bill-btn primary" type="submit">Salvar conta</button><button class="bill-btn" type="button" id="cancel-bill">Cancelar</button></div>
+ </form></div>`;
+ $("cancel-bill").onclick=()=>{stopBillScanner();host.innerHTML="";};
+ $("scan-bill").onclick=startBillScanner;
+ $("bill-form").onsubmit=saveBill;
+}
+async function saveBill(e){
+ e.preventDefault();const form=e.currentTarget,fd=new FormData(form),user=(await sb.auth.getUser()).data.user;if(!user){alert("Sua sessão expirou. Entre novamente.");return;}
+ const payload={user_id:user.id,title:String(fd.get("title")).trim(),amount:Number(fd.get("amount")),due_date:fd.get("due_date"),recurrence:"once",category:fd.get("category"),notes:fd.get("notes")||null,barcode:String(fd.get("barcode")||"").replace(/\s/g,"")||null};
+ const save=form.querySelector('[type="submit"]');save.disabled=true;save.textContent="Salvando…";
+ try{
+  const {data,error}=await sb.from("bills").insert(payload).select("id").single();if(error)throw error;
+  const {error:occError}=await sb.from("bill_occurrences").insert({bill_id:data.id,user_id:user.id,due_date:payload.due_date,amount:payload.amount,status:"pending",notes:payload.notes});if(occError)throw occError;
+  $("bill-form-host").innerHTML="";window.__mcfBills=await loadBills();renderBillList();
+ }catch(err){alert("Não foi possível salvar: "+err.message);save.disabled=false;save.textContent="Salvar conta";}
+}
+async function toggleBillPaid(id){
+ const bill=(window.__mcfBills||[]).find(x=>x.id===id);if(!bill)return;
+ let result;
+ if(bill.occurrence){result=await sb.from("bill_occurrences").update({status:bill.occurrence.status==="paid"?"pending":"paid",paid_at:bill.occurrence.status==="paid"?null:new Date().toISOString()}).eq("id",bill.occurrence.id);}
+ else{const user=(await sb.auth.getUser()).data.user;result=await sb.from("bill_occurrences").insert({bill_id:id,user_id:user.id,due_date:bill.due_date,amount:bill.amount,status:"paid",paid_at:new Date().toISOString()});}
+ if(result.error){alert("Não foi possível atualizar: "+result.error.message);return;}
+ window.__mcfBills=await loadBills();renderBillList();
+}
+async function startBillScanner(){
+ const host=$("bill-scan-host");if(!navigator.mediaDevices?.getUserMedia||!("BarcodeDetector" in window)){host.innerHTML='<div class="bill-empty">A leitura pela câmera não está disponível neste navegador. Digite a linha digitável manualmente.</div>';return;}
+ try{
+  const detector=new BarcodeDetector({formats:["itf","code_128","ean_13","ean_8","qr_code"]});
+  host.innerHTML='<div class="scan-box"><video id="bill-camera" autoplay muted playsinline></video><p class="bill-meta">Aponte a câmera para o código de barras do boleto.</p><button type="button" class="bill-btn" id="stop-scan">Fechar câmera</button></div>';
+  const video=$("bill-camera");billCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});video.srcObject=billCameraStream;await video.play();
+  $("stop-scan").onclick=stopBillScanner;
+  const scan=async()=>{if(!billCameraStream)return;try{const codes=await detector.detect(video);if(codes.length){$("bill-barcode").value=codes[0].rawValue;stopBillScanner();return;}}catch{}billScanFrame=requestAnimationFrame(scan);};scan();
+ }catch(err){host.innerHTML='<div class="bill-empty">Não foi possível acessar a câmera. Verifique a permissão do navegador.</div>';}
+}
+function stopBillScanner(){if(billScanFrame)cancelAnimationFrame(billScanFrame);billScanFrame=0;if(billCameraStream){billCameraStream.getTracks().forEach(t=>t.stop());billCameraStream=null;}const host=$("bill-scan-host");if(host)host.innerHTML="";}
+async function enableBillNotifications(){if(!("Notification" in window)){alert("Este navegador não oferece notificações.");return;}const p=await Notification.requestPermission();alert(p==="granted"?"Lembretes ativados. O aplicativo avisará ao ser aberto quando houver contas próximas do vencimento.":"Permissão de notificações não concedida.");if(window.__mcfBills)checkBillReminders(window.__mcfBills);}
+function checkBillReminders(rows){
+ const pending=rows.filter(b=>b.occurrence?.status!=="paid");
+ const today=new Date();today.setHours(0,0,0,0);
+ const due=pending.filter(b=>{const d=new Date(b.due_date+"T00:00:00");const days=Math.round((d-today)/86400000);return days>=0&&days<=3;});
+ const summary=$("bill-reminder-summary");if(summary)summary.textContent=due.length?due.length+" conta(s) vencem nos próximos 3 dias: "+due.slice(0,3).map(b=>b.title).join(", "):"Nenhuma conta vencendo nos próximos 3 dias.";
+ if("Notification" in window&&Notification.permission==="granted"&&due.length){const key="mcf_bill_notice_"+today.toISOString().slice(0,10);if(!localStorage.getItem(key)){new Notification("Contas próximas do vencimento",{body:due.length+" conta(s) precisam da sua atenção."});localStorage.setItem(key,"1");}}
+}
+
 </script>
 </head><body>
 
@@ -198,7 +325,7 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 </section>
 
 <section id="auth" class="auth hidden"><div class="brand"><div class="mark">◈</div><div class="wordmark">MEU CONTROLE <b>& FINANÇAS</b></div><div class="eyebrow">● SUA VIDA FINANCEIRA, EM EQUILÍBRIO</div><h1>Clareza para<br><em>conquistar</em> mais.</h1><p>Uma nova forma de acompanhar seu dinheiro, organizar seus compromissos e chegar mais perto dos seus objetivos.</p><div class="feature"><div>◈ <b>Privacidade em primeiro lugar</b><small>Seus dados protegidos e separados por usuário.</small></div><div>◎ <b>Objetivos no seu ritmo</b><small>Acompanhe cada avanço até sua meta.</small></div></div></div><div class="authside"><form class="card" id="authform"><div class="mobilebrand"><div class="mark">◈</div><b>Meu Controle & Finanças</b></div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h2 id="authtitle">Log in</h2><p class="muted">Entre para acompanhar sua evolução financeira.</p><label class="label">E-mail</label><div class="field"><input id="email" type="email" placeholder="voce@exemplo.com" required autocomplete="email"></div><div id="password-area"><label class="label">Senha</label><div class="field"><input id="password" type="password" placeholder="Sua senha" required minlength="6" autocomplete="current-password"></div></div><label class="keep-session" for="keep-connected"><input id="keep-connected" type="checkbox" checked><span class="keep-switch" aria-hidden="true"><i></i></span><span>Manter conectado</span></label><div id="message" class="message"></div><button type="button" id="forgot-password" style="display:block;margin:12px 0 0 auto;border:0;background:transparent;color:#fff0e5;text-decoration:underline;font-size:12px">Esqueci minha senha</button><button type="button" id="resend-confirmation" class="primary" style="display:none;margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)" >Reenviar e-mail de confirmação</button><button id="submit" class="primary">Entrar na minha conta</button><div class="switch"><span id="switchtext">Ainda não tem uma conta?</span> <button type="button" id="switch">Criar conta</button></div><p class="muted" style="text-align:center;margin-top:24px">◈ Acesso seguro com Supabase Auth</p></form></div></section>
-<section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active">▦ &nbsp; Visão geral</button><button class="nav">▣ &nbsp; Contas</button><button class="nav">▤ &nbsp; Contas do mês</button><button class="nav">⚙ &nbsp; Configurações</button><button class="nav">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main></div></section>
+<section id="app" class="app hidden"><aside id="sidebar" class="sidebar"><div class="sidebrand"><span>MEU CONTROLE<b>& FINANÇAS</b></span></div><div class="caption">MENU PRINCIPAL</div><button class="nav active" data-page="dashboard">▦ &nbsp; Visão geral</button><button class="nav" data-page="bills">▣ &nbsp; Contas a pagar</button><button class="nav" data-page="month">▤ &nbsp; Contas do mês</button><button class="nav" data-page="settings">⚙ &nbsp; Configurações</button><button class="nav" data-page="about">ⓘ &nbsp; Sobre o aplicativo</button><div class="bottom"><div class="user" id="useremail"></div><button id="logout" class="nav">↪ &nbsp; Sair da conta</button></div></aside><div class="workspace"><header class="top"><button class="menu" id="menubtn">☰</button><div><small>MEU ESPAÇO</small><b id="top-title">Visão geral</b></div><div class="spacer"></div><div class="avatar" id="avatar">U</div></header><main class="content" id="main-content"><div class="welcome"><div><div class="eyebrow">SEU PAINEL FINANCEIRO</div><h1 id="welcome-title">Olá, seja bem-vindo!</h1><p id="welcome-description">Acompanhe sua vida financeira com mais tranquilidade.</p></div><span class="date" id="date"></span></div><div class="balance"><small>SALDO TOTAL</small><h2>R$ 0,00</h2><p>Seu resumo financeiro aparecerá aqui conforme você cadastrar seus lançamentos.</p></div><div class="stats"><div class="stat"><span>↗ &nbsp; RECEITAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>↘ &nbsp; DESPESAS DO MÊS</span><strong>R$ 0,00</strong><small>Sem lançamentos cadastrados</small></div><div class="stat"><span>◎ &nbsp; OBJETIVOS</span><strong>0 ativos</strong><small>Suas metas em um só lugar</small></div></div><div class="panels"><div class="panel"><h3>Movimentações recentes</h3><p>Seus últimos lançamentos financeiros</p><div class="empty"><b>Nenhuma movimentação por enquanto</b><p>Quando você registrar suas receitas e despesas, elas aparecerão aqui.</p></div></div><div class="panel"><h3>Seus objetivos</h3><p>Pequenos passos, grandes conquistas</p><div class="empty"><b>Suas metas começam aqui</b><p>Em breve você poderá acompanhar seus objetivos financeiros.</p></div></div></div><div class="footer">MEU CONTROLE & FINANÇAS • SEUS DADOS SÃO PRIVADOS</div></main></div></section>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
