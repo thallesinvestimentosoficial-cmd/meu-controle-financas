@@ -65,7 +65,7 @@ body{background:#6b2b0d;color:#fff7f0}
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $=id=>document.getElementById(id);
-const APP_VERSION="0.1.4";
+const APP_VERSION="0.1.6";
 const sb=createClient("https://svbgpopmystrjeannpfa.supabase.co","sb_publishable_OJe66QURZkifevhbg6DWhg_k3xHLNFQ");
 let updateAvailable=false;
 async function checkForUpdates(){
@@ -103,7 +103,25 @@ async function checkForUpdates(){
   }
 }
 
-$("update-now").onclick=()=>{if(updateAvailable){const url=new URL(location.href);url.searchParams.set("refresh",Date.now().toString());location.replace(url.toString());}else $("update-banner").classList.remove("show");};
+$("update-now").onclick=async()=>{
+  const button=$("update-now");
+  if(!updateAvailable){$("update-banner").classList.remove("show");return;}
+  button.disabled=true;button.textContent="Atualizando...";
+  try{
+    if("serviceWorker" in navigator){
+      const registration=await navigator.serviceWorker.getRegistration("/");
+      if(registration) await registration.update();
+      if(registration?.waiting) registration.waiting.postMessage({type:"SKIP_WAITING"});
+    }
+    if("caches" in window){
+      const names=await caches.keys();
+      await Promise.all(names.map(name=>caches.delete(name)));
+    }
+  }catch(error){console.warn("Atualização automática:",error);}
+  const target=new URL("/",location.origin);
+  target.searchParams.set("refresh",String(Date.now()));
+  location.replace(target.toString());
+};
 checkForUpdates();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdates();});
 window.addEventListener("online",checkForUpdates);
