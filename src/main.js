@@ -201,10 +201,10 @@ function showInvestmentPage(){
   const amount=Number(String(saved).replace(',','.'))||0;
   const categories=[
     {name:'Necessidades',percent:50,desc:'Despesas essenciais do dia a dia',color:'#ef6b2e'},
-    {name:'Contas fixas',percent:15,desc:'Aluguel, água, luz e compromissos fixos',color:'#64748b'},
+    {name:'Gastos de casa',percent:15,desc:'Despesas do lar, como aluguel, água e luz',color:'#64748b'},
     {name:'Lazer',percent:15,desc:'Passeios e gastos pessoais',color:'#9b72cf'},
     {name:'Investimentos',percent:10,desc:'Construção do patrimônio',color:'#269b72'},
-    {name:'Reserva financeira',percent:10,desc:'Segurança para imprevistos',color:'#d6a12d'}
+    {name:'Gastos fixos',percent:10,desc:'Compromissos e despesas recorrentes',color:'#d6a12d'}
   ];
   root.innerHTML=`<div class="modal-backdrop" id="investmentBackdrop"><section class="account-modal investment-page">
     <button class="modal-close" id="closeInvestment">×</button><span class="modal-kicker">PLANEJAMENTO FINANCEIRO</span><h2>Divisão da renda</h2><p>Informe sua renda mensal para distribuir o dinheiro conforme os percentuais definidos.</p>
