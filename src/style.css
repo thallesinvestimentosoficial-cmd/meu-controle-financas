@@ -263,3 +263,22 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .bill-partial{background:#fff0e7;color:#e85a1b}
 .empty-bills{color:#8b909a;padding:12px 0}
 .overdue-section .bill-total{color:#d94343}
+
+
+/* Configurações e gerenciamento de contas */
+.settings-page,.manage-page{max-height:88vh!important;overflow-y:auto!important;width:min(94vw,560px)!important}
+.settings-group{margin-top:22px;padding-top:18px;border-top:1px solid #eceef2}
+.settings-group h3{margin:0 0 12px;font-size:15px;color:#363940}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid #f0f1f3}
+.setting-row span{display:flex;flex-direction:column;gap:5px}
+.setting-row strong{font-size:13px;color:#343840}
+.setting-row small,.manage-bill-row small{font-size:11px;color:#8a8f98}
+.toggle-switch{width:52px;height:30px;border:0;border-radius:30px;background:#c9cdd3;padding:3px;flex:none;transition:background .2s}
+.toggle-switch i{display:block;width:24px;height:24px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002;transition:transform .2s}
+.toggle-switch.is-on{background:#ef702c}
+.toggle-switch.is-on i{transform:translateX(22px)}
+.manage-bill-row{display:flex;align-items:center;gap:7px;padding:13px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.manage-bill-row>div{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}
+.manage-bill-row>div strong{font-size:13px;color:#353941}
+.manage-bill-row button{border:0;border-radius:10px;padding:9px 11px;background:#fff0e7;color:#df641f;font-weight:700;font-size:11px}
+.manage-bill-row button.delete-bill{background:#fff0f0;color:#c83e3e}
