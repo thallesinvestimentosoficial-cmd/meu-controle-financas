@@ -131,7 +131,7 @@ function authenticatedView(session) {
     <main class="dashboard">
       <header class="dash-hero">
         <div class="dash-topline">
-          <button class="profile-chip" id="profileBtn"><span class="avatar small-avatar">${initials(name)}</span><span class="level-pill">◆ Nível 1</span></button>
+          <button class="profile-chip" id="profileBtn"><span class="avatar small-avatar" id="profileAvatar">${localStorage.getItem("mcf-profile-photo")?`<img src="${localStorage.getItem("mcf-profile-photo")}" alt="Foto do perfil">`:initials(name)}</span><span class="level-pill">◆ Nível 1</span></button>
           <div class="header-actions">
             <button aria-label="Pesquisar" class="icon-action" id="searchBtn"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
             <button aria-label="Notificações" class="icon-action notification-icon" id="notificationsBtn"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
@@ -182,7 +182,7 @@ function authenticatedView(session) {
   document.querySelector('#toggleBalance').addEventListener('click',()=>{localStorage.setItem('mcf-show-balance',String(!moneyVisible));authenticatedView(session);});
   document.querySelector('#addAccountBtn').addEventListener('click',showNewBillModal);
   document.querySelector('#emptyAddBtn')?.addEventListener('click',showNewBillModal);
-  document.querySelector('#profileBtn').addEventListener('click',()=>alert('Perfil: '+name));
+  document.querySelector('#profileBtn').addEventListener('click',showProfileModal);
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
   document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
@@ -190,6 +190,59 @@ function authenticatedView(session) {
   document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
   document.querySelector('#navMenu').addEventListener('click',showMenuModal);
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
+}
+
+
+function showProfileModal(){
+  const root=document.querySelector('#modalRoot');
+  const user=supabase?.auth?.getUser?null:null;
+  const email=localStorage.getItem('mcf-user-email')||'';
+  const name=localStorage.getItem('mcf-user-name')||email.split('@')[0]||'Usuário';
+  const photo=localStorage.getItem('mcf-profile-photo')||'';
+  const plan=localStorage.getItem('mcf-plan')||'free';
+  root.innerHTML=`<div class="modal-backdrop" id="profileBackdrop"><section class="account-modal profile-page">
+    <button class="modal-close" id="closeProfile">×</button><span class="modal-kicker">MINHA CONTA</span><h2>Editar perfil</h2>
+    <div class="profile-photo-editor"><div class="profile-photo-preview">${photo?`<img src="${photo}" alt="Foto do perfil">`:initials(name)}</div><label class="photo-upload">Alterar foto<input id="profilePhotoInput" type="file" accept="image/*" hidden></label></div>
+    <form id="profileForm"><label>Nome<input name="name" value="${escapeAttr(name)}" required maxlength="70"></label><label>E-mail<input value="${escapeAttr(email)}" disabled></label><button class="primary-button submit-button" type="submit">Salvar perfil <span>↗</span></button></form>
+    <div class="settings-group"><h3>Segurança</h3><button class="menu-option" id="changePassword"><span class="menu-option-icon">⌑</span><span><strong>Alterar senha</strong><small>Atualize sua senha de acesso</small></span><b>›</b></button></div>
+    <div class="settings-group"><h3>Meu plano</h3><div class="current-plan"><span><small>PLANO ATUAL</small><strong>${plan==='paid'?'Premium':'Gratuito'}</strong></span><span class="plan-tag">${plan==='paid'?'SEM ANÚNCIOS':'BÁSICO'}</span></div>
+    <button class="menu-option" id="updatePlan"><span class="menu-option-icon">◇</span><span><strong>Atualizar plano</strong><small>Conheça os recursos do plano pago</small></span><b>›</b></button></div>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeProfile').addEventListener('click',close);
+  document.querySelector('#profileBackdrop').addEventListener('click',e=>{if(e.target.id==='profileBackdrop')close();});
+  document.querySelector('#profilePhotoInput').addEventListener('change',e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    if(file.size>2*1024*1024){alert('Escolha uma foto de até 2 MB.');return;}
+    const reader=new FileReader();reader.onload=()=>{localStorage.setItem('mcf-profile-photo',String(reader.result));showProfileModal();};reader.readAsDataURL(file);
+  });
+  document.querySelector('#profileForm').addEventListener('submit',async e=>{
+    e.preventDefault();const newName=String(new FormData(e.currentTarget).get('name')).trim();
+    try{if(supabase){const {error}=await supabase.auth.updateUser({data:{full_name:newName}});if(error)throw error;}
+      localStorage.setItem('mcf-user-name',newName);alert('Perfil atualizado com sucesso.');close();await render();
+    }catch(err){alert(err.message||'Não foi possível atualizar o perfil.');}
+  });
+  document.querySelector('#changePassword').addEventListener('click',showPasswordChange);
+  document.querySelector('#updatePlan').addEventListener('click',showPlanOptions);
+}
+function showPasswordChange(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="passwordBackdrop"><section class="account-modal"><button class="modal-close" id="closePassword">×</button><span class="modal-kicker">SEGURANÇA</span><h2>Alterar senha</h2><form id="passwordForm"><label>Nova senha<input name="password" type="password" minlength="8" required placeholder="Mínimo de 8 caracteres"></label><label>Confirmar nova senha<input name="confirm" type="password" minlength="8" required placeholder="Digite novamente"></label><button class="primary-button submit-button" type="submit">Atualizar senha <span>↗</span></button></form></section></div>`;
+  const close=()=>showProfileModal();document.querySelector('#closePassword').addEventListener('click',close);
+  document.querySelector('#passwordBackdrop').addEventListener('click',e=>{if(e.target.id==='passwordBackdrop')close();});
+  document.querySelector('#passwordForm').addEventListener('submit',async e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget),p=String(fd.get('password')),confirm=String(fd.get('confirm'));
+    if(p!==confirm){alert('As senhas não coincidem.');return;}
+    try{const {error}=await supabase.auth.updateUser({password:p});if(error)throw error;alert('Senha alterada com sucesso.');showProfileModal();}
+    catch(err){alert(err.message||'Não foi possível alterar a senha.');}
+  });
+}
+function showPlanOptions(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="plansBackdrop"><section class="account-modal plans-page"><button class="modal-close" id="closePlans">×</button><span class="modal-kicker">PLANOS</span><h2>Escolha seu plano</h2><div class="plan-card selected"><span class="plan-tag">ATUAL</span><h3>Gratuito</h3><strong>R$ 0,00</strong><ul><li>Recursos básicos</li><li>Dados salvos somente neste dispositivo</li><li>Com anúncios</li></ul></div><div class="plan-card"><span class="plan-tag premium-tag">PREMIUM</span><h3>Plano pago</h3><strong>Sem anúncios</strong><ul><li>Sincronização e armazenamento na nuvem</li><li>Acesso aos dados em outros dispositivos</li><li>Experiência sem propaganda</li></ul><button class="primary-button submit-button" id="premiumInterest">Tenho interesse no plano pago</button><small class="plan-note">Ativação e cobrança serão disponibilizadas em breve. Seus dados não serão migrados automaticamente nesta etapa.</small></div></section></div>`;
+  const close=()=>showProfileModal();document.querySelector('#closePlans').addEventListener('click',close);
+  document.querySelector('#plansBackdrop').addEventListener('click',e=>{if(e.target.id==='plansBackdrop')close();});
+  document.querySelector('#premiumInterest').addEventListener('click',()=>alert('O plano pago ainda está em preparação. Seu plano gratuito continua ativo.'));
 }
 
 function showMenuModal(){
