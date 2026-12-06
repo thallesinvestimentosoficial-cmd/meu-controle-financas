@@ -154,14 +154,15 @@ function authenticatedView(session) {
         <section class="progress-gauge-card">
           <div class="gauge-heading"><div><span class="muted-label">OBJETIVO DE PAGAMENTO</span><h3>Meu progresso</h3></div><span class="gauge-percent">${progress.toFixed(0)}%</span></div>
           <div class="fuel-gauge">
-            <svg viewBox="0 0 240 145" role="img" aria-label="Progresso de pagamentos: ${progress.toFixed(0)} por cento">
-              <path class="gauge-track" d="M20 120 A100 100 0 0 1 220 120"/>
-              <path class="gauge-progress" d="M20 120 A100 100 0 0 1 220 120" style="stroke-dasharray:314.16;stroke-dashoffset:${gaugeOffset}"/>
-              <g class="gauge-needle" style="transform:rotate(${needleAngle}deg)"><path d="M120 120 L120 35"/></g>
-              <circle class="gauge-hub" cx="120" cy="120" r="9"/>
-              <text x="20" y="139" class="gauge-end-label">0%</text><text x="220" y="139" text-anchor="end" class="gauge-end-label">100%</text>
+            <svg viewBox="0 0 300 190" role="img" aria-label="Progresso de pagamentos: ${progress.toFixed(0)} por cento">
+              <defs><linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f7a04b"/><stop offset="100%" stop-color="#ed5b20"/></linearGradient></defs>
+              <path class="gauge-track" d="M40 140 A110 110 0 0 1 260 140"/>
+              <path class="gauge-progress" d="M40 140 A110 110 0 0 1 260 140" style="stroke-dasharray:345.58;stroke-dashoffset:${345.58*(1-progress/100)}"/>
+              <g class="gauge-needle" style="transform:rotate(${needleAngle}deg)"><path d="M150 140 L150 48"/></g>
+              <circle class="gauge-hub-outer" cx="150" cy="140" r="12"/><circle class="gauge-hub" cx="150" cy="140" r="6"/>
+              <text x="35" y="164" class="gauge-end-label">0%</text><text x="265" y="164" text-anchor="end" class="gauge-end-label">100%</text>
             </svg>
-            <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>já pago</span></div>
+            <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>VALOR JÁ PAGO</span></div>
           </div>
           <div class="gauge-values"><div><small>Valor total</small><strong>${moneyVisible?formatMoney(totalGoal):'••••••'}</strong></div><div><small>Falta pagar</small><strong>${moneyVisible?formatMoney(Math.max(0,totalGoal-paidTotal)):'••••••'}</strong></div></div>
         </section>
