@@ -307,3 +307,40 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .gauge-values small{font-size:10px;color:#9297a0}
 .gauge-values strong{font-size:14px;color:#343840}
 @media(max-width:600px){.progress-gauge-card{padding:17px 15px 15px;margin-bottom:18px;border-radius:20px}.gauge-heading h3{font-size:16px}.fuel-gauge{width:min(100%,300px)}.gauge-center-label strong{font-size:16px}.gauge-values strong{font-size:13px}}
+
+
+/* Redesign profissional do indicador de progresso */
+.progress-gauge-card{position:relative;overflow:hidden;padding:23px 22px 20px;border-radius:25px;background:linear-gradient(155deg,#fff 0%,#fcfcfd 100%);box-shadow:0 14px 38px #252c3810}
+.progress-gauge-card:before{content:"";position:absolute;right:-55px;top:-75px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#fff0e5 0%,#fff0e500 72%);pointer-events:none}
+.gauge-heading{position:relative;z-index:1}
+.gauge-heading .muted-label{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#969ba5}
+.gauge-heading h3{font-size:20px;letter-spacing:-.5px;font-weight:800}
+.gauge-percent{min-width:65px;height:48px;border-radius:16px;background:linear-gradient(145deg,#fff1e8,#ffe6d7);color:#e85d20;font-family:Manrope,sans-serif;font-size:20px;box-shadow:inset 0 1px #fff}
+.fuel-gauge{position:relative;width:min(100%,390px);margin:12px auto 0;padding:0}
+.fuel-gauge svg{display:block;width:100%;height:auto;overflow:visible}
+.gauge-track,.gauge-progress{fill:none;stroke-width:16;stroke-linecap:round}
+.gauge-track{stroke:#edf0f3}
+.gauge-progress{stroke:url(#gaugeGradient);filter:drop-shadow(0 3px 5px #ed6a2730);transition:stroke-dashoffset .85s cubic-bezier(.2,.8,.2,1)}
+.gauge-needle{transform-origin:150px 140px;transition:transform .85s cubic-bezier(.2,.8,.2,1)}
+.gauge-needle path{stroke:#303640;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 2px 3px #0002)}
+.gauge-hub-outer{fill:#fff;stroke:#303640;stroke-width:2}
+.gauge-hub{fill:#303640}
+.gauge-end-label{fill:#969ca6;font-size:11px;font-weight:800}
+.gauge-center-label{position:relative;left:auto;bottom:auto;transform:none;margin:-2px auto 0;display:flex;align-items:center;gap:4px;white-space:nowrap;text-align:center}
+.gauge-center-label strong{font-family:Manrope,sans-serif;font-size:23px;font-weight:800;letter-spacing:-.6px;color:#303640}
+.gauge-center-label span{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#969ca6}
+.gauge-values{margin-top:19px;padding-top:17px;gap:18px}
+.gauge-values>div{gap:6px}
+.gauge-values small{font-size:11px;font-weight:600;color:#969ca6}
+.gauge-values strong{font-family:Manrope,sans-serif;font-size:16px;font-weight:800;letter-spacing:-.2px;color:#303640}
+.gauge-values>div:last-child strong{color:#e96522}
+@media(max-width:600px){
+ .progress-gauge-card{padding:19px 17px 17px;border-radius:22px}
+ .gauge-heading h3{font-size:18px}
+ .gauge-percent{min-width:58px;height:44px;font-size:18px}
+ .fuel-gauge{width:min(100%,350px);margin-top:10px}
+ .gauge-center-label{margin-top:-1px}
+ .gauge-center-label strong{font-size:21px}
+ .gauge-values{margin-top:15px;padding-top:14px}
+ .gauge-values strong{font-size:14px}
+}
