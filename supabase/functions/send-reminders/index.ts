@@ -6,7 +6,7 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const cronSecret = Deno.env.get("CRON_SECRET")!;
 const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
-const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "https://example.com";
+const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "https://github.com/thallesinvestimentosoficial-cmd/meu-controle-financas";
 const supabase = createClient(supabaseUrl, serviceRoleKey);
 
 function localDate(date: Date) {
