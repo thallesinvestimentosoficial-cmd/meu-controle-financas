@@ -6,14 +6,19 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
 let cloudSyncUser = null;
-let serviceWorkerReady = null;\nlet serviceWorkerMessageBound = false;
+let serviceWorkerReady = null;
+let serviceWorkerMessageBound = false;
 function decodeBase64Url(value) {
   const padded = value + '='.repeat((4 - value.length % 4) % 4);
   return Uint8Array.from(atob(padded.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 }
 async function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
-  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);\n  if (!serviceWorkerMessageBound) {\n    navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPEN_NOTIFICATIONS') showNotificationsPage(); });\n    serviceWorkerMessageBound = true;\n  }
+  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+  if (!serviceWorkerMessageBound) {
+    navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPEN_NOTIFICATIONS') showNotificationsPage(); });
+    serviceWorkerMessageBound = true;
+  }
   return serviceWorkerReady;
 }
 async function persistBills(bills) {
@@ -213,7 +218,9 @@ async function render() {
   }
   screen==='welcome'?welcomeView():loginView();
 }
-async function authenticatedView(session) {\n  await syncBillsFromCloud(session);\n  registerAppServiceWorker().catch(error => console.warn('Service worker indisponível:', error.message));
+async function authenticatedView(session) {
+  await syncBillsFromCloud(session);
+  registerAppServiceWorker().catch(error => console.warn('Service worker indisponível:', error.message));
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
   const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
@@ -415,7 +422,8 @@ function showSettingsPage(){
   document.querySelector('#soundToggle').addEventListener('click',()=>{
     localStorage.setItem('mcf-sound',String(localStorage.getItem('mcf-sound')==='false'));showSettingsPage();
   });
-  document.querySelector('#manageBills').addEventListener('click',showManageBills);\n  document.querySelector('#openNotificationCenter').addEventListener('click',showNotificationsPage);
+  document.querySelector('#manageBills').addEventListener('click',showManageBills);
+  document.querySelector('#openNotificationCenter').addEventListener('click',showNotificationsPage);
 }
 function showManageBills(){
   const root=document.querySelector('#modalRoot'), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
