@@ -148,7 +148,7 @@ function authenticatedView(session) {
         <div class="sheet-title-row"><h2>Contas a pagar</h2><button class="eye-button" id="toggleBalance" aria-label="Mostrar ou ocultar saldo"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <div class="quick-actions">
           <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar<br>débito</span></button>
-          <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Opção 2<br><small>Em breve</small></span></button>
+          <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Investimentos<br><small>Divisão da renda</small></span></button>
           <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>Opção 3<br><small>Em breve</small></span></button>
         </div>
         <section class="progress-gauge-card">
@@ -186,12 +186,49 @@ function authenticatedView(session) {
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
   document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
-  ['futureOne','futureTwo','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
+  document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
+  ['futureTwo','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
   document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
   document.querySelector('#navMenu').addEventListener('click',showMenuModal);
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
 }
 
+
+
+function showInvestmentPage(){
+  const root=document.querySelector('#modalRoot');
+  const saved=localStorage.getItem('mcf-monthly-income')||'';
+  const amount=Number(String(saved).replace(',','.'))||0;
+  const categories=[
+    {name:'Necessidades',percent:50,desc:'Despesas essenciais do dia a dia',color:'#ef6b2e'},
+    {name:'Contas fixas',percent:15,desc:'Aluguel, água, luz e compromissos fixos',color:'#64748b'},
+    {name:'Lazer',percent:15,desc:'Passeios e gastos pessoais',color:'#9b72cf'},
+    {name:'Investimentos',percent:10,desc:'Construção do patrimônio',color:'#269b72'},
+    {name:'Reserva financeira',percent:10,desc:'Segurança para imprevistos',color:'#d6a12d'}
+  ];
+  root.innerHTML=`<div class="modal-backdrop" id="investmentBackdrop"><section class="account-modal investment-page">
+    <button class="modal-close" id="closeInvestment">×</button><span class="modal-kicker">PLANEJAMENTO FINANCEIRO</span><h2>Divisão da renda</h2><p>Informe sua renda mensal para distribuir o dinheiro conforme os percentuais definidos.</p>
+    <label>Renda mensal (R$)<input id="investmentIncome" type="number" min="0" step="0.01" placeholder="Ex.: 3000,00" value="${saved}"></label>
+    <div class="investment-total"><span>Distribuição total</span><strong>100%</strong></div>
+    <div id="investmentAllocations">${categories.map((cat,i)=>`<div class="allocation-row"><div class="allocation-top"><span><i style="background:${cat.color}"></i><strong>${cat.name}</strong></span><b>${cat.percent}%</b></div><div class="allocation-track"><div style="width:${cat.percent}%;background:${cat.color}"></div></div><small>${cat.desc}</small><strong class="allocation-value" data-allocation="${i}">${formatMoney(amount*cat.percent/100)}</strong></div>`).join('')}</div>
+    <button class="primary-button submit-button" id="saveInvestment">Salvar renda mensal <span>↗</span></button>
+    <small class="investment-note">Os valores são uma sugestão de organização. Você pode ajustar sua renda mensal quando precisar.</small>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeInvestment').addEventListener('click',close);
+  document.querySelector('#investmentBackdrop').addEventListener('click',e=>{if(e.target.id==='investmentBackdrop')close();});
+  const input=document.querySelector('#investmentIncome');
+  const update=()=>{
+    const value=Math.max(0,Number(input.value)||0);
+    categories.forEach((cat,i)=>{const el=document.querySelector('[data-allocation="'+i+'"]');if(el)el.textContent=formatMoney(value*cat.percent/100);});
+  };
+  input.addEventListener('input',update);
+  document.querySelector('#saveInvestment').addEventListener('click',()=>{
+    const value=Math.max(0,Number(input.value)||0);
+    localStorage.setItem('mcf-monthly-income',String(value));
+    alert('Renda mensal salva e distribuição atualizada.');close();
+  });
+}
 
 function showProfileModal(){
   const root=document.querySelector('#modalRoot');
