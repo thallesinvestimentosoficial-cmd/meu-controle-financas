@@ -380,3 +380,22 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .premium-tag{background:#303640;color:#fff}
 .plan-note{display:block;color:#9297a0;font-size:10px;line-height:1.5;margin-top:10px}
 .avatar img{display:block;border-radius:50%}
+
+
+/* Planejamento de investimentos e distribuição de renda */
+.investment-page{max-height:88vh!important;overflow-y:auto!important;width:min(94vw,560px)!important}
+.investment-page>label{display:flex;flex-direction:column;gap:7px;margin:18px 0;font-size:12px;font-weight:700;color:#555b65}
+.investment-page>label input{width:100%;padding:14px;border:1px solid #e7e9ed;border-radius:13px;font-size:17px;color:#30343b;background:#fafbfc}
+.investment-total{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;margin:8px 0 14px;border-radius:13px;background:#fff2e9;color:#e96522;font-size:12px;font-weight:800}
+.investment-total strong{font-size:18px}
+.allocation-row{padding:14px 0;border-bottom:1px solid #eff0f2}
+.allocation-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.allocation-top span{display:flex;align-items:center;gap:9px}
+.allocation-top i{width:10px;height:10px;border-radius:50%}
+.allocation-top strong{font-size:13px;color:#343840}
+.allocation-top b{font-size:14px;color:#343840}
+.allocation-track{height:8px;background:#eff1f4;border-radius:10px;overflow:hidden}
+.allocation-track div{height:100%;border-radius:10px}
+.allocation-row small{display:block;margin-top:7px;font-size:10px;color:#9399a3}
+.allocation-value{display:block;margin-top:5px;font-size:16px;color:#e96522}
+.investment-note{display:block;margin-top:12px;font-size:10px;line-height:1.5;color:#9298a2}
