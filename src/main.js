@@ -6,14 +6,14 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
 let cloudSyncUser = null;
-let serviceWorkerReady = null;
+let serviceWorkerReady = null;\nlet serviceWorkerMessageBound = false;
 function decodeBase64Url(value) {
   const padded = value + '='.repeat((4 - value.length % 4) % 4);
   return Uint8Array.from(atob(padded.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 }
 async function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
-  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);\n  navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPEN_NOTIFICATIONS') showNotificationsPage(); });
+  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);\n  if (!serviceWorkerMessageBound) {\n    navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPEN_NOTIFICATIONS') showNotificationsPage(); });\n    serviceWorkerMessageBound = true;\n  }
   return serviceWorkerReady;
 }
 async function persistBills(bills) {
@@ -392,7 +392,7 @@ function showMenuModal(){
 }
 function showSettingsPage(){
   const root=document.querySelector('#modalRoot');
-  const notifications=localStorage.getItem('mcf-notifications')!=='false';
+  const notifications=localStorage.getItem('mcf-notifications')==='true';
   const sound=localStorage.getItem('mcf-sound')!=='false';
   root.innerHTML=`<div class="modal-backdrop" id="settingsBackdrop"><section class="account-modal settings-page">
     <button class="modal-close" id="closeSettings">×</button><span class="modal-kicker">PREFERÊNCIAS DO APLICATIVO</span><h2>⚙ Configurações</h2><p>Personalize os avisos e gerencie suas contas a pagar.</p>
@@ -405,7 +405,7 @@ function showSettingsPage(){
   document.querySelector('#closeSettings').addEventListener('click',close);
   document.querySelector('#settingsBackdrop').addEventListener('click',e=>{if(e.target.id==='settingsBackdrop')close();});
   document.querySelector('#notificationToggle').addEventListener('click',async()=>{
-    const next=localStorage.getItem('mcf-notifications')==='false';
+    const next=localStorage.getItem('mcf-notifications')!=='true';
     try {
       if (next) await enablePushNotifications();
       else await disablePushNotifications();
