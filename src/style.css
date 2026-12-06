@@ -282,3 +282,28 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .manage-bill-row>div strong{font-size:13px;color:#353941}
 .manage-bill-row button{border:0;border-radius:10px;padding:9px 11px;background:#fff0e7;color:#df641f;font-weight:700;font-size:11px}
 .manage-bill-row button.delete-bill{background:#fff0f0;color:#c83e3e}
+
+
+/* Velocímetro de progresso dos pagamentos */
+.progress-gauge-card{max-width:850px;margin:0 auto 22px;padding:20px 18px 17px;background:#fff;border:1px solid #fff;border-radius:23px;box-shadow:0 12px 34px #252c3810}
+.gauge-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gauge-heading h3{font-family:Manrope,sans-serif;font-size:18px;margin:4px 0 0;color:#292c33}
+.gauge-percent{display:grid;place-items:center;min-width:54px;height:42px;padding:0 10px;border-radius:14px;background:#fff0e7;color:#e96522;font-size:17px;font-weight:800}
+.fuel-gauge{position:relative;width:min(100%,330px);margin:5px auto -2px}
+.fuel-gauge svg{display:block;width:100%;overflow:visible}
+.gauge-track,.gauge-progress{fill:none;stroke-width:17;stroke-linecap:round}
+.gauge-track{stroke:#eceef1}
+.gauge-progress{stroke:#f16b27;transition:stroke-dashoffset .7s ease}
+.gauge-needle{transform-origin:120px 120px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.gauge-needle path{stroke:#333943;stroke-width:5;stroke-linecap:round}
+.gauge-hub{fill:#333943;stroke:#fff;stroke-width:3}
+.gauge-end-label{fill:#999ea7;font-size:10px;font-weight:700}
+.gauge-center-label{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+.gauge-center-label strong{font-family:Manrope,sans-serif;font-size:18px;color:#30343b}
+.gauge-center-label span{font-size:10px;color:#9297a0}
+.gauge-values{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;padding-top:14px;border-top:1px solid #eff0f2}
+.gauge-values>div{display:flex;flex-direction:column;gap:5px}
+.gauge-values>div:last-child{text-align:right}
+.gauge-values small{font-size:10px;color:#9297a0}
+.gauge-values strong{font-size:14px;color:#343840}
+@media(max-width:600px){.progress-gauge-card{padding:17px 15px 15px;margin-bottom:18px;border-radius:20px}.gauge-heading h3{font-size:16px}.fuel-gauge{width:min(100%,300px)}.gauge-center-label strong{font-size:16px}.gauge-values strong{font-size:13px}}
