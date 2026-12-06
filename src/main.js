@@ -4,6 +4,102 @@ import './style.css';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
+let cloudSyncUser = null;
+let serviceWorkerReady = null;
+function decodeBase64Url(value) {
+  const padded = value + '='.repeat((4 - value.length % 4) % 4);
+  return Uint8Array.from(atob(padded.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+}
+async function registerAppServiceWorker() {
+  if (!('serviceWorker' in navigator)) return null;
+  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+  return serviceWorkerReady;
+}
+async function persistBills(bills) {
+  persistBills(bills);
+  if (!supabase) return;
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const rows = bills.map(b => ({ user_id: user.id, bill_id: String(b.id), bill_data: b, updated_at: new Date().toISOString() }));
+    if (rows.length) {
+      const { error } = await supabase.from('mcf_bills').upsert(rows, { onConflict: 'user_id,bill_id' });
+      if (error) throw error;
+    }
+    const { data: cloudRows, error: readError } = await supabase.from('mcf_bills').select('bill_id').eq('user_id', user.id);
+    if (readError) throw readError;
+    const ids = new Set(bills.map(b => String(b.id)));
+    const removed = (cloudRows || []).filter(row => !ids.has(String(row.bill_id))).map(row => row.bill_id);
+    if (removed.length) {
+      const { error: deleteError } = await supabase.from('mcf_bills').delete().eq('user_id', user.id).in('bill_id', removed);
+      if (deleteError) throw deleteError;
+    }
+  } catch (error) { console.warn('Falha ao sincronizar contas:', error.message); }
+}
+async function syncBillsFromCloud(session) {
+  if (!supabase || !session?.user?.id || cloudSyncUser === session.user.id) return;
+  const userId = session.user.id;
+  const localBills = JSON.parse(localStorage.getItem('mcf-bills') || '[]');
+  const { data, error } = await supabase.from('mcf_bills').select('bill_data').eq('user_id', userId);
+  if (error) { console.warn('Não foi possível carregar as contas da nuvem:', error.message); return; }
+  const merged = new Map((data || []).map(row => [String(row.bill_data?.id), row.bill_data]).filter(([id, bill]) => id && bill));
+  localBills.forEach(bill => { if (!merged.has(String(bill.id))) merged.set(String(bill.id), bill); });
+  const bills = [...merged.values()];
+  localStorage.setItem('mcf-bills', JSON.stringify(bills));
+  if (bills.length) {
+    const rows = bills.map(b => ({ user_id: userId, bill_id: String(b.id), bill_data: b, updated_at: new Date().toISOString() }));
+    const { error: writeError } = await supabase.from('mcf_bills').upsert(rows, { onConflict: 'user_id,bill_id' });
+    if (writeError) console.warn('Não foi possível enviar contas antigas para a nuvem:', writeError.message);
+  }
+  cloudSyncUser = userId;
+}
+async function enablePushNotifications() {
+  if (!supabase) throw new Error('O acesso ao Supabase ainda não está configurado.');
+  if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) throw new Error('Este navegador não oferece suporte a notificações Push.');
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isIOS && !isStandalone) throw new Error('No iPhone, primeiro adicione o aplicativo à Tela de Início e abra pelo ícone. Depois ative as notificações.');
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (permission !== 'granted') throw new Error('A permissão de notificações não foi concedida no aparelho.');
+  const registration = await registerAppServiceWorker();
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeBase64Url(VAPID_PUBLIC_KEY) });
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error('Entre na sua conta antes de ativar as notificações.');
+  const json = subscription.toJSON();
+  const { error } = await supabase.from('mcf_push_subscriptions').upsert({ user_id: user.id, endpoint: json.endpoint, subscription: json }, { onConflict: 'user_id,endpoint' });
+  if (error) throw error;
+  localStorage.setItem('mcf-notifications', 'true');
+}
+async function disablePushNotifications() {
+  try {
+    const registration = await registerAppServiceWorker();
+    const subscription = await registration?.pushManager?.getSubscription();
+    if (subscription) {
+      await supabase?.from('mcf_push_subscriptions').delete().eq('endpoint', subscription.endpoint);
+      await subscription.unsubscribe();
+    }
+  } catch (error) { console.warn('Não foi possível remover a inscrição Push:', error.message); }
+  localStorage.setItem('mcf-notifications', 'false');
+}
+async function showNotificationsPage() {
+  const root = document.querySelector('#modalRoot');
+  root.innerHTML = `<div class="modal-backdrop" id="notificationsBackdrop"><section class="account-modal notification-page"><button class="modal-close" id="closeNotifications">×</button><span class="modal-kicker">CENTRAL DE AVISOS</span><h2>Notificações</h2><p>Vencimentos, pagamentos e alertas das suas contas.</p><div id="notificationList" class="notification-list"><p class="empty-bills">Carregando avisos...</p></div></section></div>`;
+  const close = () => root.innerHTML = '';
+  document.querySelector('#closeNotifications').addEventListener('click', close);
+  document.querySelector('#notificationsBackdrop').addEventListener('click', e => { if (e.target.id === 'notificationsBackdrop') close(); });
+  const list = document.querySelector('#notificationList');
+  if (!supabase) { list.innerHTML = '<p class="empty-bills">Conecte sua conta para consultar os avisos.</p>'; return; }
+  const { data, error } = await supabase.from('mcf_notification_history').select('*').order('created_at', { ascending: false }).limit(50);
+  if (error) { list.innerHTML = '<p class="empty-bills">Não foi possível carregar as notificações.</p>'; return; }
+  if (!data?.length) { list.innerHTML = '<p class="empty-bills">Você ainda não tem notificações.</p>'; return; }
+  list.innerHTML = data.map(item => `<article class="notification-item ${item.read_at ? 'is-read' : ''}"><span class="notification-item-icon">◉</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString('pt-BR')}</small></div>${item.read_at ? '' : `<button data-read-notification="${item.id}" aria-label="Marcar como lida">✓</button>`}</article>`).join('');
+  list.querySelectorAll('[data-read-notification]').forEach(button => button.addEventListener('click', async () => {
+    await supabase.from('mcf_notification_history').update({ read_at: new Date().toISOString() }).eq('id', button.dataset.readNotification);
+    showNotificationsPage();
+  }));
+}
 
 const app = document.querySelector('#app');
 let screen = 'welcome';
@@ -117,7 +213,7 @@ async function render() {
   }
   screen==='welcome'?welcomeView():loginView();
 }
-function authenticatedView(session) {
+async function authenticatedView(session) {\n  await syncBillsFromCloud(session);\n  registerAppServiceWorker().catch(error => console.warn('Service worker indisponível:', error.message));
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
   const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
@@ -184,7 +280,7 @@ function authenticatedView(session) {
   document.querySelector('#emptyAddBtn')?.addEventListener('click',showNewBillModal);
   document.querySelector('#profileBtn').addEventListener('click',showProfileModal);
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
-  document.querySelector('#notificationsBtn').addEventListener('click',()=>alert('Você não tem notificações novas.'));
+  document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   ['futureTwo','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
@@ -302,6 +398,7 @@ function showSettingsPage(){
     <button class="modal-close" id="closeSettings">×</button><span class="modal-kicker">PREFERÊNCIAS DO APLICATIVO</span><h2>⚙ Configurações</h2><p>Personalize os avisos e gerencie suas contas a pagar.</p>
     <div class="settings-group"><h3>Notificações</h3><div class="setting-row"><span><strong>Receber notificações</strong><small>Ativar ou desativar os avisos do aplicativo</small></span><button class="toggle-switch ${notifications?'is-on':''}" id="notificationToggle" role="switch" aria-checked="${notifications}" aria-label="Ativar notificações"><i></i></button></div>
     <div class="setting-row"><span><strong>Som</strong><small>Ativar ou desativar sons do aplicativo</small></span><button class="toggle-switch ${sound?'is-on':''}" id="soundToggle" role="switch" aria-checked="${sound}" aria-label="Ativar sons"><i></i></button></div></div>
+    <div class="settings-group"><h3>Central de notificações</h3><button class="menu-option" id="openNotificationCenter"><span class="menu-option-icon">◉</span><span><strong>Ver histórico de avisos</strong><small>Consulte vencimentos e alertas recebidos</small></span><b>›</b></button></div>
     <div class="settings-group"><h3>Minhas contas</h3><button class="menu-option" id="manageBills"><span class="menu-option-icon">▤</span><span><strong>Editar minhas contas</strong><small>Alterar informações ou excluir contas cadastradas</small></span><b>›</b></button></div>
   </section></div>`;
   const close=()=>root.innerHTML='';
@@ -309,16 +406,16 @@ function showSettingsPage(){
   document.querySelector('#settingsBackdrop').addEventListener('click',e=>{if(e.target.id==='settingsBackdrop')close();});
   document.querySelector('#notificationToggle').addEventListener('click',async()=>{
     const next=localStorage.getItem('mcf-notifications')==='false';
-    if(next && 'Notification' in window && Notification.permission==='default'){
-      const permission=await Notification.requestPermission();
-      if(permission!=='granted'){alert('A permissão de notificações não foi concedida pelo aparelho/navegador.');return;}
-    }
-    localStorage.setItem('mcf-notifications',String(next));showSettingsPage();
+    try {
+      if (next) await enablePushNotifications();
+      else await disablePushNotifications();
+      showSettingsPage();
+    } catch (error) { alert(error.message || 'Não foi possível configurar as notificações.'); }
   });
   document.querySelector('#soundToggle').addEventListener('click',()=>{
     localStorage.setItem('mcf-sound',String(localStorage.getItem('mcf-sound')==='false'));showSettingsPage();
   });
-  document.querySelector('#manageBills').addEventListener('click',showManageBills);
+  document.querySelector('#manageBills').addEventListener('click',showManageBills);\n  document.querySelector('#openNotificationCenter').addEventListener('click',showNotificationsPage);
 }
 function showManageBills(){
   const root=document.querySelector('#modalRoot'), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
@@ -360,7 +457,7 @@ function showEditBill(id){
     bill.name=String(fd.get('name')).trim();bill.dueDate=String(fd.get('dueDate'));
     bill.paymentType=String(fd.get('paymentType'));bill.paymentValue=String(fd.get('paymentValue')||'').trim();
     if(!hasPayments){bill.totalAmount=Number(fd.get('amount'));bill.installmentAmount=Number((bill.totalAmount/(Number(bill.installments)||1)).toFixed(2));}
-    localStorage.setItem('mcf-bills',JSON.stringify(bills));showManageBills();
+    persistBills(bills);showManageBills();
   });
 }
 function showNewBillModal(){
