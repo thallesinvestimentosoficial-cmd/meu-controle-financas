@@ -480,9 +480,13 @@ function showNewBillModal(){
     <form id="billForm">
       <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" required></label>
-      <div class="bill-kind-options">
-        <div class="bill-kind-row"><span><strong>Conta fixa</strong><small>Despesa recorrente ou compromisso fixo</small></span><button type="button" class="toggle-switch" id="fixedToggle" role="switch" aria-checked="false" aria-label="Conta fixa"><i></i></button></div>
-        <div class="bill-kind-row"><span><strong>Conta parcelada</strong><small>Ative para informar em quantas vezes foi dividida</small></span><button type="button" class="toggle-switch" id="installmentToggle" role="switch" aria-checked="false" aria-label="Conta parcelada"><i></i></button></div>
+      <div class="bill-kind-selector">
+        <span class="bill-kind-title">Tipo de conta</span>
+        <div class="bill-kind-choice-row">
+          <button type="button" class="bill-kind-choice" data-bill-kind="fixed" aria-pressed="false"><strong>Conta fixa</strong><small>Despesa recorrente ou compromisso fixo</small></button>
+          <button type="button" class="bill-kind-choice" data-bill-kind="installment" aria-pressed="false"><strong>Conta parcelada</strong><small>Compra ou dívida dividida em parcelas</small></button>
+        </div>
+        <small class="bill-kind-feedback" id="billKindFeedback">Selecione se esta conta é fixa ou parcelada.</small>
       </div>
       <div id="installmentCountWrap" class="installment-count-wrap" hidden>
         <label>Quantidade de parcelas<input name="installments" id="installmentsInput" type="number" min="2" max="120" value="2"></label>
@@ -496,23 +500,26 @@ function showNewBillModal(){
   const close=()=>root.innerHTML='';
   document.querySelector('#closeModal').addEventListener('click',close);
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')close();});
-  const fixedToggle=document.querySelector('#fixedToggle');
-  const installmentToggle=document.querySelector('#installmentToggle');
+  const kindButtons=[...document.querySelectorAll('[data-bill-kind]')];
   const installmentWrap=document.querySelector('#installmentCountWrap');
   const installmentInput=document.querySelector('#installmentsInput');
   const amountHint=document.querySelector('#amountHint');
-  const setSwitch=(button,on)=>{button.classList.toggle('is-on',on);button.setAttribute('aria-checked',String(on));};
-  fixedToggle.addEventListener('click',()=>{
-    const on=fixedToggle.getAttribute('aria-checked')!=='true';
-    setSwitch(fixedToggle,on);
-    if(on){setSwitch(installmentToggle,false);installmentWrap.hidden=true;installmentInput.required=false;}
-  });
-  installmentToggle.addEventListener('click',()=>{
-    const on=installmentToggle.getAttribute('aria-checked')!=='true';
-    setSwitch(installmentToggle,on);
-    if(on){setSwitch(fixedToggle,false);installmentWrap.hidden=false;installmentInput.required=true;amountHint.textContent='O valor total será dividido pela quantidade de parcelas.';}
-    else{installmentWrap.hidden=true;installmentInput.required=false;installmentInput.value='2';amountHint.textContent='Informe o valor total da despesa.';}
-  });
+  const kindFeedback=document.querySelector('#billKindFeedback');
+  let selectedKind='';
+  const selectKind=kind=>{
+    selectedKind=kind;
+    kindButtons.forEach(button=>{
+      const active=button.dataset.billKind===kind;
+      button.classList.toggle('selected',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    const isInstallment=kind==='installment';
+    installmentWrap.hidden=!isInstallment;
+    installmentInput.required=isInstallment;
+    amountHint.textContent=isInstallment?'O valor total será dividido pela quantidade de parcelas.':'Informe o valor total da despesa.';
+    kindFeedback.textContent=isInstallment?'Informe em quantas parcelas a conta foi dividida.':'Conta fixa selecionada.';
+  };
+  kindButtons.forEach(button=>button.addEventListener('click',()=>selectKind(button.dataset.billKind)));
   document.querySelector('#paymentType').addEventListener('change',e=>{
     const type=e.target.value, label=document.querySelector('#paymentValueLabel'), input=document.querySelector('#paymentValue');
     label.firstChild.textContent=type==='barcode'?'Código de barras':type==='pix'?'Chave Pix':'Informação de pagamento';
@@ -521,9 +528,10 @@ function showNewBillModal(){
   });
   document.querySelector('#billForm').addEventListener('submit',e=>{
     e.preventDefault();
+    if(!selectedKind){kindFeedback.textContent='Selecione Conta fixa ou Conta parcelada para continuar.';kindFeedback.classList.add('needs-selection');return;}
     const fd=new FormData(e.currentTarget), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
-    const isFixed=fixedToggle.getAttribute('aria-checked')==='true';
-    const isInstallment=installmentToggle.getAttribute('aria-checked')==='true';
+    const isFixed=selectedKind==='fixed';
+    const isInstallment=selectedKind==='installment';
     const count=isInstallment?Number(fd.get('installments')):1;
     const total=Number(fd.get('amount')), each=Math.floor((total/count)*100)/100, remainder=Number((total-each*count).toFixed(2));
     if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){alert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
