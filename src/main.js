@@ -271,7 +271,7 @@ async function authenticatedView(session) {
         </section>
         <div class="accounts-summary">
           <div class="summary-top"><div><span class="muted-label">Total de contas a pagar</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${bills.length} ${bills.length===1?'débito':'débitos'}</span></div>
-          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
+          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
         <div class="bottom-space"></div>
       </section>
       <nav class="bottom-nav">
@@ -283,6 +283,11 @@ async function authenticatedView(session) {
       <div id="modalRoot"></div>
     </main>`;
   document.querySelector('#toggleBalance').addEventListener('click',()=>{localStorage.setItem('mcf-show-balance',String(!moneyVisible));authenticatedView(session);});
+  document.querySelectorAll('[data-open-bill]').forEach(row=>{
+    const open=()=>showBillDetails(row.dataset.openBill);
+    row.addEventListener('click',open);
+    row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+  });
   document.querySelector('#addAccountBtn').addEventListener('click',showNewBillModal);
   document.querySelector('#emptyAddBtn')?.addEventListener('click',showNewBillModal);
   document.querySelector('#profileBtn').addEventListener('click',showProfileModal);
@@ -544,6 +549,51 @@ function ensureSchedule(b){
   b.schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(b.dueDate,i),amount:Number((each+(i===count-1?rem:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
   return b.schedule;
 }
+function showBillDetails(id){
+  const root=document.querySelector('#modalRoot');
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const bill=bills.find(b=>String(b.id)===String(id));
+  if(!bill)return;
+  const schedule=ensureSchedule(bill);
+  const paid=schedule.filter(s=>Number(s.paidAmount||0)>=Number(s.amount||0)-0.009);
+  const pending=schedule.filter(s=>Number(s.paidAmount||0)<Number(s.amount||0)-0.009);
+  const paidTotal=Number(schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0).toFixed(2));
+  const remaining=Number(schedule.reduce((sum,s)=>sum+Math.max(0,Number(s.amount||0)-Number(s.paidAmount||0)),0).toFixed(2));
+  const total=Number(schedule.reduce((sum,s)=>sum+Number(s.amount||0),0).toFixed(2));
+  const current=pending[0]||null;
+  const percent=total>0?Math.min(100,paidTotal/total*100):0;
+  const rows=schedule.map((inst,index)=>{
+    const due=new Date(inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR');
+    const isPaid=Number(inst.paidAmount||0)>=Number(inst.amount||0)-0.009;
+    const isPartial=Number(inst.paidAmount||0)>0&&!isPaid;
+    const status=isPaid?'<span class="installment-status paid">Paga</span>':isPartial?'<span class="installment-status partial">Parcial</span>':'<span class="installment-status pending">Pendente</span>';
+    const rest=Math.max(0,Number(inst.amount||0)-Number(inst.paidAmount||0));
+    return `<article class="detail-installment-row"><div class="detail-installment-main"><strong>Parcela ${String(inst.number||index+1).padStart(2,'0')}/${schedule.length}</strong><small>Vencimento: ${due}</small>${isPartial?`<small>Pago: ${formatMoney(inst.paidAmount)} · Falta: ${formatMoney(rest)}</small>`:''}</div><div class="detail-installment-side"><strong>${formatMoney(inst.amount)}</strong>${status}${!isPaid?`<button class="detail-pay-button" data-detail-pay="${index}">${isPartial?'Quitar parcela':'Marcar como paga'}</button>`:''}</div></article>`;
+  }).join('');
+  root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billDetailsBackdrop"><section class="account-modal bill-details-page">
+    <button class="modal-close" id="closeBillDetails" aria-label="Fechar">×</button>
+    <span class="modal-kicker">DETALHES DA CONTA</span><h2>${escapeHtml(bill.name)}</h2>
+    <div class="detail-balance-card"><small>SALDO DEVEDOR</small><strong>${formatMoney(remaining)}</strong><span>${bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum'} · Vencimento ${new Date(bill.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</span></div>
+    <div class="detail-stats-grid">
+      <div><small>Parcelas pagas</small><strong>${paid.length}</strong></div>
+      <div><small>Parcelas restantes</small><strong>${pending.length}</strong></div>
+      <div><small>Valor já pago</small><strong>${formatMoney(paidTotal)}</strong></div>
+      <div><small>Valor total</small><strong>${formatMoney(total)}</strong></div>
+    </div>
+    <div class="detail-progress"><div class="detail-progress-heading"><strong>Progresso do pagamento</strong><b>${percent.toFixed(1).replace('.',',')}%</b></div><div class="detail-progress-track"><i style="width:${percent}%"></i></div><small>${paid.length} de ${schedule.length} parcelas quitadas</small></div>
+    <div class="detail-current-installment">${current?`<span>PARCELA ATUAL</span><strong>${String(current.number||1).padStart(2,'0')} de ${schedule.length}</strong><small>Próximo vencimento: ${new Date(current.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${formatMoney(Math.max(0,Number(current.amount||0)-Number(current.paidAmount||0)))}</small>`:'<span>CONTA QUITADA</span><strong>Todas as parcelas foram pagas</strong>'}</div>
+    <div class="detail-history-heading"><h3>Histórico de parcelas</h3><small>${schedule.length} lançamentos</small></div>
+    <div class="detail-installment-list">${rows}</div>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeBillDetails').addEventListener('click',close);
+  document.querySelector('#billDetailsBackdrop').addEventListener('click',e=>{if(e.target.id==='billDetailsBackdrop')close();});
+  root.querySelectorAll('[data-detail-pay]').forEach(button=>button.addEventListener('click',()=>{
+    updateInstallmentPayment(bill.id,Number(button.dataset.detailPay),'full');
+    showBillDetails(bill.id);
+  }));
+}
+
 function showPendingBillsPage(){
   const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const now=new Date(), month=now.getMonth(), year=now.getFullYear();
@@ -566,7 +616,7 @@ function updateInstallmentPayment(id,index,type,amount){
   const paid=type==='full'?remaining:Math.min(amount,remaining);
   if(type==='partial'&&amount>=remaining){alert('Para quitar totalmente, use Marcar como pago.');return;}
   inst.payments=inst.payments||[];inst.payments.push({amount:paid,date:new Date().toISOString()});
-  inst.paidAmount=Number((inst.paidAmount+paid).toFixed(2));inst.status='paid';
+  inst.paidAmount=Number((inst.paidAmount+paid).toFixed(2));inst.status=inst.paidAmount>=inst.amount-0.009?'paid':'pending';
   const carry=Number((remaining-paid).toFixed(2));
   if(carry>0){
     let next=schedule[index+1];
