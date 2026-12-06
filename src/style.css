@@ -399,3 +399,15 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .allocation-row small{display:block;margin-top:7px;font-size:10px;color:#9399a3}
 .allocation-value{display:block;margin-top:5px;font-size:16px;color:#e96522}
 .investment-note{display:block;margin-top:12px;font-size:10px;line-height:1.5;color:#9298a2}
+
+
+/* Classificação de despesas: chaves estilo disjuntor */
+.bill-kind-options{margin:8px 0 14px;padding:4px 14px;border:1px solid #eceef2;border-radius:16px;background:#fff}
+.bill-kind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #f0f1f3}
+.bill-kind-row:last-child{border-bottom:0}
+.bill-kind-row>span{display:flex;flex-direction:column;gap:4px}
+.bill-kind-row strong{font-size:13px;color:#343840}
+.bill-kind-row small{font-size:10px;color:#8a8f98;line-height:1.4}
+.installment-count-wrap{padding:12px 13px;margin:0 0 14px;border:1px solid #f4d2bd;border-radius:14px;background:#fff8f3}
+.installment-count-wrap[hidden]{display:none!important}
+.installment-count-wrap label{margin:0!important}
