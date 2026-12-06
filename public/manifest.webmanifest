@@ -1,0 +1,14 @@
+{
+  "name": "Meu Controle & Finanças",
+  "short_name": "Meu Financeiro",
+  "description": "Organize suas contas e receba alertas de vencimento.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#e96724",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
