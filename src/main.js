@@ -22,7 +22,7 @@ async function registerAppServiceWorker() {
   return serviceWorkerReady;
 }
 async function persistBills(bills) {
-  persistBills(bills);
+  localStorage.setItem('mcf-bills', JSON.stringify(bills));
   if (!supabase) return;
   try {
     const { data: { user } } = await supabase.auth.getUser();
