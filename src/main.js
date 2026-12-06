@@ -122,6 +122,11 @@ function authenticatedView(session) {
   const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
+  const totalGoal=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
+  const paidTotal=bills.reduce((sum,b)=>sum+(Array.isArray(b.schedule)?b.schedule.reduce((v,s)=>v+Number(s.paidAmount||0),0):0),0);
+  const progress=Math.max(0,Math.min(100,totalGoal>0?(paidTotal/totalGoal)*100:0));
+  const gaugeOffset=314.16*(1-progress/100);
+  const needleAngle=-90+(180*progress/100);
   app.innerHTML=`
     <main class="dashboard">
       <header class="dash-hero">
@@ -146,6 +151,20 @@ function authenticatedView(session) {
           <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Opção 2<br><small>Em breve</small></span></button>
           <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>Opção 3<br><small>Em breve</small></span></button>
         </div>
+        <section class="progress-gauge-card">
+          <div class="gauge-heading"><div><span class="muted-label">OBJETIVO DE PAGAMENTO</span><h3>Meu progresso</h3></div><span class="gauge-percent">${progress.toFixed(0)}%</span></div>
+          <div class="fuel-gauge">
+            <svg viewBox="0 0 240 145" role="img" aria-label="Progresso de pagamentos: ${progress.toFixed(0)} por cento">
+              <path class="gauge-track" d="M20 120 A100 100 0 0 1 220 120"/>
+              <path class="gauge-progress" d="M20 120 A100 100 0 0 1 220 120" style="stroke-dasharray:314.16;stroke-dashoffset:${gaugeOffset}"/>
+              <g class="gauge-needle" style="transform:rotate(${needleAngle}deg)"><path d="M120 120 L120 35"/></g>
+              <circle class="gauge-hub" cx="120" cy="120" r="9"/>
+              <text x="20" y="139" class="gauge-end-label">0%</text><text x="220" y="139" text-anchor="end" class="gauge-end-label">100%</text>
+            </svg>
+            <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>já pago</span></div>
+          </div>
+          <div class="gauge-values"><div><small>Valor total</small><strong>${moneyVisible?formatMoney(totalGoal):'••••••'}</strong></div><div><small>Falta pagar</small><strong>${moneyVisible?formatMoney(Math.max(0,totalGoal-paidTotal)):'••••••'}</strong></div></div>
+        </section>
         <div class="accounts-summary">
           <div class="summary-top"><div><span class="muted-label">Total de contas a pagar</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${bills.length} ${bills.length===1?'débito':'débitos'}</span></div>
           ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${Number(b.installments)||1} parcela(s)</small></span><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
