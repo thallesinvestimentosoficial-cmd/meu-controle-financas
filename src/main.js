@@ -13,7 +13,7 @@ function decodeBase64Url(value) {
 }
 async function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
-  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+  if (!serviceWorkerReady) serviceWorkerReady = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);\n  navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPEN_NOTIFICATIONS') showNotificationsPage(); });
   return serviceWorkerReady;
 }
 async function persistBills(bills) {
@@ -396,7 +396,7 @@ function showSettingsPage(){
   const sound=localStorage.getItem('mcf-sound')!=='false';
   root.innerHTML=`<div class="modal-backdrop" id="settingsBackdrop"><section class="account-modal settings-page">
     <button class="modal-close" id="closeSettings">×</button><span class="modal-kicker">PREFERÊNCIAS DO APLICATIVO</span><h2>⚙ Configurações</h2><p>Personalize os avisos e gerencie suas contas a pagar.</p>
-    <div class="settings-group"><h3>Notificações</h3><div class="setting-row"><span><strong>Receber notificações</strong><small>Ativar ou desativar os avisos do aplicativo</small></span><button class="toggle-switch ${notifications?'is-on':''}" id="notificationToggle" role="switch" aria-checked="${notifications}" aria-label="Ativar notificações"><i></i></button></div>
+    <div class="settings-group"><h3>Notificações</h3><div class="setting-row"><span><strong>Receber notificações Push</strong><small>Alertas de vencimento mesmo com o aplicativo fechado</small></span><button class="toggle-switch ${notifications?'is-on':''}" id="notificationToggle" role="switch" aria-checked="${notifications}" aria-label="Ativar notificações"><i></i></button></div>
     <div class="setting-row"><span><strong>Som</strong><small>Ativar ou desativar sons do aplicativo</small></span><button class="toggle-switch ${sound?'is-on':''}" id="soundToggle" role="switch" aria-checked="${sound}" aria-label="Ativar sons"><i></i></button></div></div>
     <div class="settings-group"><h3>Central de notificações</h3><button class="menu-option" id="openNotificationCenter"><span class="menu-option-icon">◉</span><span><strong>Ver histórico de avisos</strong><small>Consulte vencimentos e alertas recebidos</small></span><b>›</b></button></div>
     <div class="settings-group"><h3>Minhas contas</h3><button class="menu-option" id="manageBills"><span class="menu-option-icon">▤</span><span><strong>Editar minhas contas</strong><small>Alterar informações ou excluir contas cadastradas</small></span><b>›</b></button></div>
@@ -430,7 +430,7 @@ function showManageBills(){
   root.querySelectorAll('[data-delete-bill]').forEach(btn=>btn.addEventListener('click',()=>{
     if(!confirm('Tem certeza que deseja excluir esta conta e todo o histórico de pagamentos?'))return;
     const list=JSON.parse(localStorage.getItem('mcf-bills')||'[]').filter(b=>b.id!==btn.dataset.deleteBill);
-    localStorage.setItem('mcf-bills',JSON.stringify(list));showManageBills();
+    persistBills(list);showManageBills();
   }));
 }
 function showEditBill(id){
@@ -517,7 +517,7 @@ function showNewBillModal(){
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
     bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
-    localStorage.setItem('mcf-bills',JSON.stringify(bills));
+    persistBills(bills);
     root.innerHTML='';
     alert('Débito registrado com sucesso!');
   });
@@ -542,7 +542,7 @@ function showPendingBillsPage(){
   const all=bills.flatMap(b=>ensureSchedule(b).map((s,i)=>({bill:b,inst:s,index:i}))).filter(x=>x.inst.status!=='paid');
   const pending=all.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
   const overdue=all.filter(x=>new Date(x.inst.dueDate+'T23:59:59')<new Date(year,month,now.getDate()));
-  localStorage.setItem('mcf-bills',JSON.stringify(bills));
+  persistBills(bills);
   const root=document.querySelector('#modalRoot');
   const card=x=>{const remaining=Math.max(0,Number((x.inst.amount-x.inst.paidAmount).toFixed(2)));return `<article class="account-row bill-installment"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${x.inst.paidAmount? 'Pago parcialmente':'Pendente'}</small><small>Restante: ${formatMoney(remaining)}</small></span><strong class="account-value">${formatMoney(remaining)}</strong><div class="bill-actions"><button data-paid="${x.bill.id}|${x.index}" class="bill-pay">Marcar como pago</button><button data-partial="${x.bill.id}|${x.index}" class="bill-partial">Pago parcialmente</button></div></article>`;};
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billsPageBackdrop"><section class="account-modal bills-page"><button class="modal-close" id="closeBillsPage">×</button><span class="modal-kicker">CONTROLE FINANCEIRO</span><h2>Contas</h2><p>Contas pendentes do mês e relatório de atrasos.</p><div class="bill-section"><h3>Pendentes deste mês</h3><strong class="bill-total">${formatMoney(pending.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${pending.length?pending.map(card).join(''):'<p class="empty-bills">Nenhuma conta pendente neste mês.</p>'}</div><div class="bill-section overdue-section"><h3>Relatório de contas atrasadas</h3><strong class="bill-total">${formatMoney(overdue.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${overdue.length?overdue.map(card).join(''):'<p class="empty-bills">Nenhuma conta atrasada. Tudo em dia!</p>'}</div></section></div>`;
@@ -565,7 +565,7 @@ function updateInstallmentPayment(id,index,type,amount){
     if(!next){next={number:schedule.length+1,dueDate:addMonths(inst.dueDate,1),amount:0,paidAmount:0,status:'pending',payments:[]};schedule.push(next);bill.installments=schedule.length;}
     next.amount=Number((next.amount+carry).toFixed(2));
   }
-  localStorage.setItem('mcf-bills',JSON.stringify(bills));
+  persistBills(bills);
 }
 
 function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
