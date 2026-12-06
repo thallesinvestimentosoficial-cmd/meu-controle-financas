@@ -162,7 +162,7 @@ function authenticatedView(session) {
               <circle class="gauge-hub-outer" cx="150" cy="140" r="12"/><circle class="gauge-hub" cx="150" cy="140" r="6"/>
               <text x="35" y="164" class="gauge-end-label">0%</text><text x="265" y="164" text-anchor="end" class="gauge-end-label">100%</text>
             </svg>
-            <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>VALOR JÁ PAGO</span></div>
+            <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>VALOR JÁ PAGO</span><div class="gauge-remaining"><small>VALOR RESTANTE</small><b>${moneyVisible?formatMoney(Math.max(0,totalGoal-paidTotal)):'••••••'}</b></div></div>
           </div>
           <div class="gauge-values"><div><small>Valor total</small><strong>${moneyVisible?formatMoney(totalGoal):'••••••'}</strong></div><div><small>Falta pagar</small><strong>${moneyVisible?formatMoney(Math.max(0,totalGoal-paidTotal)):'••••••'}</strong></div></div>
         </section>
