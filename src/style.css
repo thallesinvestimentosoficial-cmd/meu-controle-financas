@@ -351,3 +351,11 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .gauge-remaining small{font-size:9px;font-weight:800;letter-spacing:.9px;color:#9a9faa}
 .gauge-remaining b{font-family:Manrope,sans-serif;font-size:15px;font-weight:800;color:#e96522}
 @media(max-width:600px){.gauge-remaining{padding:6px 12px}.gauge-remaining b{font-size:14px}}
+
+
+/* Saldo restante individual por conta */
+.gauge-remaining{display:none!important}
+.account-value-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:max-content}
+.account-value-wrap .account-value{display:block}
+.account-remaining{font-size:11px;font-weight:700;color:#e96522;text-align:right}
+@media(max-width:480px){.account-value-wrap{gap:4px}.account-remaining{font-size:10px}}
