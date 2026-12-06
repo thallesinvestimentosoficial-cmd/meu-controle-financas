@@ -411,3 +411,15 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .installment-count-wrap{padding:12px 13px;margin:0 0 14px;border:1px solid #f4d2bd;border-radius:14px;background:#fff8f3}
 .installment-count-wrap[hidden]{display:none!important}
 .installment-count-wrap label{margin:0!important}
+
+
+/* Central de notificações e estados de leitura */
+.notification-page{max-height:88vh!important;overflow-y:auto!important;width:min(94vw,560px)!important}
+.notification-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.notification-item{display:grid;grid-template-columns:36px 1fr auto;gap:11px;align-items:start;padding:14px;border:1px solid #f0e5df;border-radius:15px;background:#fffaf7}
+.notification-item.is-read{background:#f8f9fb;border-color:#eceef2;opacity:.75}
+.notification-item-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#ffeadc;color:#e96522;font-size:18px}
+.notification-item strong{display:block;color:#30343b;font-size:13px}
+.notification-item p{margin:5px 0;color:#69717d;font-size:12px;line-height:1.45}
+.notification-item small{color:#9aa0a9;font-size:10px}
+.notification-item>button{border:0;border-radius:9px;width:30px;height:30px;background:#eaf7ef;color:#16834d;font-weight:900}
