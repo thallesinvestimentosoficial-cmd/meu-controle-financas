@@ -175,12 +175,83 @@ function authenticatedView(session) {
 function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal menu-modal">
-    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Inclusão</h2><p>Escolha o que deseja fazer.</p>
+    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Menu</h2><p>Escolha uma opção para continuar.</p>
     <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
+    <button class="menu-option" id="openSettings"><span class="menu-option-icon">⚙</span><span><strong>Configurações</strong><small>Notificações, som e gerenciamento de contas</small></span><b>›</b></button>
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
   document.querySelector('#registerDebit').addEventListener('click',showNewBillModal);
+  document.querySelector('#openSettings').addEventListener('click',showSettingsPage);
+}
+function showSettingsPage(){
+  const root=document.querySelector('#modalRoot');
+  const notifications=localStorage.getItem('mcf-notifications')!=='false';
+  const sound=localStorage.getItem('mcf-sound')!=='false';
+  root.innerHTML=`<div class="modal-backdrop" id="settingsBackdrop"><section class="account-modal settings-page">
+    <button class="modal-close" id="closeSettings">×</button><span class="modal-kicker">PREFERÊNCIAS DO APLICATIVO</span><h2>⚙ Configurações</h2><p>Personalize os avisos e gerencie suas contas a pagar.</p>
+    <div class="settings-group"><h3>Notificações</h3><div class="setting-row"><span><strong>Receber notificações</strong><small>Ativar ou desativar os avisos do aplicativo</small></span><button class="toggle-switch ${notifications?'is-on':''}" id="notificationToggle" role="switch" aria-checked="${notifications}" aria-label="Ativar notificações"><i></i></button></div>
+    <div class="setting-row"><span><strong>Som</strong><small>Ativar ou desativar sons do aplicativo</small></span><button class="toggle-switch ${sound?'is-on':''}" id="soundToggle" role="switch" aria-checked="${sound}" aria-label="Ativar sons"><i></i></button></div></div>
+    <div class="settings-group"><h3>Minhas contas</h3><button class="menu-option" id="manageBills"><span class="menu-option-icon">▤</span><span><strong>Editar minhas contas</strong><small>Alterar informações ou excluir contas cadastradas</small></span><b>›</b></button></div>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeSettings').addEventListener('click',close);
+  document.querySelector('#settingsBackdrop').addEventListener('click',e=>{if(e.target.id==='settingsBackdrop')close();});
+  document.querySelector('#notificationToggle').addEventListener('click',async()=>{
+    const next=localStorage.getItem('mcf-notifications')==='false';
+    if(next && 'Notification' in window && Notification.permission==='default'){
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted'){alert('A permissão de notificações não foi concedida pelo aparelho/navegador.');return;}
+    }
+    localStorage.setItem('mcf-notifications',String(next));showSettingsPage();
+  });
+  document.querySelector('#soundToggle').addEventListener('click',()=>{
+    localStorage.setItem('mcf-sound',String(localStorage.getItem('mcf-sound')==='false'));showSettingsPage();
+  });
+  document.querySelector('#manageBills').addEventListener('click',showManageBills);
+}
+function showManageBills(){
+  const root=document.querySelector('#modalRoot'), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  root.innerHTML=`<div class="modal-backdrop" id="manageBackdrop"><section class="account-modal manage-page">
+    <button class="modal-close" id="closeManage">×</button><span class="modal-kicker">GERENCIAMENTO</span><h2>Editar minhas contas</h2><p>Selecione uma conta para alterar ou excluir.</p>
+    ${bills.length?bills.map(b=>`<div class="manage-bill-row"><div><strong>${escapeHtml(b.name)}</strong><small>${formatMoney(b.totalAmount)} · Vence em ${new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</small></div><button data-edit-bill="${b.id}">Editar</button><button class="delete-bill" data-delete-bill="${b.id}">Excluir</button></div>`).join(''):'<p class="empty-bills">Nenhuma conta cadastrada.</p>'}
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeManage').addEventListener('click',close);
+  document.querySelector('#manageBackdrop').addEventListener('click',e=>{if(e.target.id==='manageBackdrop')close();});
+  root.querySelectorAll('[data-edit-bill]').forEach(btn=>btn.addEventListener('click',()=>showEditBill(btn.dataset.editBill)));
+  root.querySelectorAll('[data-delete-bill]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!confirm('Tem certeza que deseja excluir esta conta e todo o histórico de pagamentos?'))return;
+    const list=JSON.parse(localStorage.getItem('mcf-bills')||'[]').filter(b=>b.id!==btn.dataset.deleteBill);
+    localStorage.setItem('mcf-bills',JSON.stringify(list));showManageBills();
+  }));
+}
+function showEditBill(id){
+  const root=document.querySelector('#modalRoot'), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]'), bill=bills.find(b=>b.id===id);
+  if(!bill)return;
+  const hasPayments=Array.isArray(bill.schedule)&&bill.schedule.some(s=>Number(s.paidAmount)>0);
+  root.innerHTML=`<div class="modal-backdrop" id="editBackdrop"><section class="account-modal">
+    <button class="modal-close" id="closeEdit">×</button><span class="modal-kicker">EDITAR CONTA A PAGAR</span><h2>Editar débito</h2>
+    <form id="editBillForm">
+      <label>Nome da conta<input name="name" value="${escapeAttr(bill.name)}" required maxlength="100"></label>
+      <label>Data de vencimento<input name="dueDate" type="date" value="${escapeAttr(bill.dueDate)}" required></label>
+      <label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" value="${Number(bill.totalAmount)}" ${hasPayments?'disabled':''} required></label>
+      ${hasPayments?'<small class="field-hint">O valor total não pode ser alterado porque já existem pagamentos registrados.</small>':''}
+      <label>Identificação para pagamento<select name="paymentType"><option value="pix" ${bill.paymentType==='pix'?'selected':''}>Chave Pix</option><option value="barcode" ${bill.paymentType==='barcode'?'selected':''}>Código de barras</option><option value="none" ${bill.paymentType==='none'?'selected':''}>Não informar agora</option></select></label>
+      <label>Chave Pix ou código<input name="paymentValue" value="${escapeAttr(bill.paymentValue||'')}" placeholder="Informação de pagamento"></label>
+      <button class="primary-button submit-button" type="submit">Salvar alterações <span>↗</span></button>
+    </form>
+  </section></div>`;
+  const close=()=>showManageBills();
+  document.querySelector('#closeEdit').addEventListener('click',close);
+  document.querySelector('#editBackdrop').addEventListener('click',e=>{if(e.target.id==='editBackdrop')close();});
+  document.querySelector('#editBillForm').addEventListener('submit',e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget);
+    bill.name=String(fd.get('name')).trim();bill.dueDate=String(fd.get('dueDate'));
+    bill.paymentType=String(fd.get('paymentType'));bill.paymentValue=String(fd.get('paymentValue')||'').trim();
+    if(!hasPayments){bill.totalAmount=Number(fd.get('amount'));bill.installmentAmount=Number((bill.totalAmount/(Number(bill.installments)||1)).toFixed(2));}
+    localStorage.setItem('mcf-bills',JSON.stringify(bills));showManageBills();
+  });
 }
 function showNewBillModal(){
   const root=document.querySelector('#modalRoot');
