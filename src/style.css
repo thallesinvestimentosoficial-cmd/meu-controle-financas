@@ -423,3 +423,43 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .notification-item p{margin:5px 0;color:#69717d;font-size:12px;line-height:1.45}
 .notification-item small{color:#9aa0a9;font-size:10px}
 .notification-item>button{border:0;border-radius:9px;width:30px;height:30px;background:#eaf7ef;color:#16834d;font-weight:900}
+
+
+/* Detalhes da conta e histórico de parcelas */
+.account-row-clickable{cursor:pointer;position:relative;padding-right:24px;transition:background .18s ease,transform .18s ease}
+.account-row-clickable:hover{background:rgba(239,107,46,.055)}
+.account-row-clickable:active{transform:scale(.995)}
+.account-row-clickable:focus-visible{outline:2px solid var(--accent,#ef6b2e);outline-offset:3px;border-radius:14px}
+.account-open-chevron{font-size:27px;color:var(--muted,#89909b);margin-left:4px;align-self:center}
+.bill-details-page{max-height:min(92vh,920px);overflow:auto}
+.detail-balance-card{display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:20px;background:linear-gradient(135deg,rgba(239,107,46,.13),rgba(239,107,46,.045));border:1px solid rgba(239,107,46,.15);margin:20px 0}
+.detail-balance-card small,.detail-current-installment>span{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#e66a2b}
+.detail-balance-card strong{font-size:clamp(27px,7vw,38px);letter-spacing:-1px}
+.detail-balance-card span{font-size:12px;color:var(--muted,#89909b)}
+.detail-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detail-stats-grid>div{padding:15px;border-radius:15px;background:var(--surface-soft,#f5f6f8);display:flex;flex-direction:column;gap:7px;min-width:0}
+.detail-stats-grid small,.detail-progress small{font-size:11px;color:var(--muted,#89909b)}
+.detail-stats-grid strong{font-size:18px;overflow-wrap:anywhere}
+.detail-progress{margin:22px 0;padding:0 2px}
+.detail-progress-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px}
+.detail-progress-heading b{color:#e66a2b}
+.detail-progress-track{height:10px;border-radius:20px;background:var(--surface-soft,#eceef1);overflow:hidden;margin-bottom:8px}
+.detail-progress-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#f5a04c,#ed5b20);transition:width .25s ease}
+.detail-current-installment{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:var(--surface-soft,#f5f6f8);margin:18px 0}
+.detail-current-installment strong{font-size:17px}
+.detail-current-installment small{font-size:12px;color:var(--muted,#89909b)}
+.detail-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}
+.detail-history-heading h3{font-size:16px;margin:0}
+.detail-history-heading small{font-size:11px;color:var(--muted,#89909b)}
+.detail-installment-list{display:flex;flex-direction:column}
+.detail-installment-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line,rgba(120,130,145,.16))}
+.detail-installment-main,.detail-installment-side{display:flex;flex-direction:column;gap:5px;min-width:0}
+.detail-installment-main strong,.detail-installment-side>strong{font-size:13px}
+.detail-installment-main small{font-size:11px;color:var(--muted,#89909b)}
+.detail-installment-side{align-items:flex-end;text-align:right}
+.installment-status{font-size:10px;font-weight:800}
+.installment-status.paid{color:#16a36a}
+.installment-status.partial{color:#d58a25}
+.installment-status.pending{color:var(--muted,#89909b)}
+.detail-pay-button{border:0;border-radius:9px;padding:8px 10px;background:rgba(239,107,46,.12);color:#df6429;font-size:10px;font-weight:800;cursor:pointer}
+@media(max-width:420px){.detail-stats-grid>div{padding:12px}.detail-stats-grid strong{font-size:16px}.detail-installment-row{gap:7px}.detail-pay-button{font-size:9px;padding:7px 8px}}
