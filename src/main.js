@@ -370,8 +370,14 @@ function showNewBillModal(){
     <form id="billForm">
       <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" required></label>
-      <label>Quantidade de parcelas<input name="installments" type="number" min="1" max="120" value="1" required></label>
-      <label>Valor total da conta (R$)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><small class="field-hint">O valor será dividido pela quantidade de parcelas informada.</small></label>
+      <div class="bill-kind-options">
+        <div class="bill-kind-row"><span><strong>Conta fixa</strong><small>Despesa recorrente ou compromisso fixo</small></span><button type="button" class="toggle-switch" id="fixedToggle" role="switch" aria-checked="false" aria-label="Conta fixa"><i></i></button></div>
+        <div class="bill-kind-row"><span><strong>Conta parcelada</strong><small>Ative para informar em quantas vezes foi dividida</small></span><button type="button" class="toggle-switch" id="installmentToggle" role="switch" aria-checked="false" aria-label="Conta parcelada"><i></i></button></div>
+      </div>
+      <div id="installmentCountWrap" class="installment-count-wrap" hidden>
+        <label>Quantidade de parcelas<input name="installments" id="installmentsInput" type="number" min="2" max="120" value="2"></label>
+      </div>
+      <label>Valor total da conta (R$)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><small class="field-hint" id="amountHint">Informe o valor total da despesa.</small></label>
       <label>Forma de identificação para pagamento<select name="paymentType" id="paymentType"><option value="pix">Chave Pix</option><option value="barcode">Código de barras</option><option value="none">Não informar agora</option></select></label>
       <label id="paymentValueLabel">Chave Pix<input name="paymentValue" id="paymentValue" placeholder="Digite a chave Pix"></label>
       <button class="primary-button submit-button" type="submit">Salvar conta <span>↗</span></button>
@@ -380,6 +386,23 @@ function showNewBillModal(){
   const close=()=>root.innerHTML='';
   document.querySelector('#closeModal').addEventListener('click',close);
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')close();});
+  const fixedToggle=document.querySelector('#fixedToggle');
+  const installmentToggle=document.querySelector('#installmentToggle');
+  const installmentWrap=document.querySelector('#installmentCountWrap');
+  const installmentInput=document.querySelector('#installmentsInput');
+  const amountHint=document.querySelector('#amountHint');
+  const setSwitch=(button,on)=>{button.classList.toggle('is-on',on);button.setAttribute('aria-checked',String(on));};
+  fixedToggle.addEventListener('click',()=>{
+    const on=fixedToggle.getAttribute('aria-checked')!=='true';
+    setSwitch(fixedToggle,on);
+    if(on){setSwitch(installmentToggle,false);installmentWrap.hidden=true;installmentInput.required=false;}
+  });
+  installmentToggle.addEventListener('click',()=>{
+    const on=installmentToggle.getAttribute('aria-checked')!=='true';
+    setSwitch(installmentToggle,on);
+    if(on){setSwitch(fixedToggle,false);installmentWrap.hidden=false;installmentInput.required=true;amountHint.textContent='O valor total será dividido pela quantidade de parcelas.';}
+    else{installmentWrap.hidden=true;installmentInput.required=false;installmentInput.value='2';amountHint.textContent='Informe o valor total da despesa.';}
+  });
   document.querySelector('#paymentType').addEventListener('change',e=>{
     const type=e.target.value, label=document.querySelector('#paymentValueLabel'), input=document.querySelector('#paymentValue');
     label.firstChild.textContent=type==='barcode'?'Código de barras':type==='pix'?'Chave Pix':'Informação de pagamento';
@@ -389,10 +412,14 @@ function showNewBillModal(){
   document.querySelector('#billForm').addEventListener('submit',e=>{
     e.preventDefault();
     const fd=new FormData(e.currentTarget), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
-    const count=Number(fd.get('installments')), total=Number(fd.get('amount')), each=Math.floor((total/count)*100)/100, remainder=Number((total-each*count).toFixed(2));
+    const isFixed=fixedToggle.getAttribute('aria-checked')==='true';
+    const isInstallment=installmentToggle.getAttribute('aria-checked')==='true';
+    const count=isInstallment?Number(fd.get('installments')):1;
+    const total=Number(fd.get('amount')), each=Math.floor((total/count)*100)/100, remainder=Number((total-each*count).toFixed(2));
+    if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){alert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     localStorage.setItem('mcf-bills',JSON.stringify(bills));
     root.innerHTML='';
     alert('Débito registrado com sucesso!');
