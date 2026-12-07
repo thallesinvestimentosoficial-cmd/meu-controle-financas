@@ -132,7 +132,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.10';
+const const APP_RELEASE_VERSION = '2026.12.07.11';;
 let cloudSyncUser = null;
 let userNotificationRealtimeChannel = null;
 let userNotificationRealtimeUserId = null;
@@ -1688,6 +1688,7 @@ function showBillDetails(id){
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billDetailsBackdrop"><section class="account-modal bill-details-page">
     <button class="modal-close" id="closeBillDetails" aria-label="Fechar">×</button>
     <span class="modal-kicker">${bill.isLoan?'DETALHES DO EMPRÉSTIMO':'DETALHES DA CONTA'}</span><h2>${escapeHtml(bill.name)}</h2>
+    <div class="bill-report-actions"><button type="button" id="shareBillReport" class="bill-report-main-button">↗ Compartilhar relatório</button><div class="bill-report-format-picker" id="billReportFormatPicker" hidden><button type="button" data-bill-report-format="pdf">📄 Compartilhar PDF</button><button type="button" data-bill-report-format="jpeg">🖼️ Compartilhar JPEG</button></div></div>
     <div class="detail-balance-card"><small>SALDO DEVEDOR</small><strong>${formatMoney(remaining)}</strong><span>${bill.isLoan?(bill.isFixed?'Pagamento mensal fixo':'Empréstimo parcelado'):bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum'} · Vencimento ${new Date(bill.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</span></div>
     <div class="detail-stats-grid">
       <div><small>Parcelas pagas</small><strong>${paid.length}</strong></div>
@@ -1703,6 +1704,9 @@ function showBillDetails(id){
   </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeBillDetails').addEventListener('click',close);
+  const reportPicker=root.querySelector('#billReportFormatPicker');
+  root.querySelector('#shareBillReport').addEventListener('click',()=>{reportPicker.hidden=!reportPicker.hidden;});
+  reportPicker.querySelectorAll('[data-bill-report-format]').forEach(button=>button.addEventListener('click',()=>shareBillReport(bill,schedule,button.dataset.billReportFormat)));
   document.querySelector('#billDetailsBackdrop').addEventListener('click',e=>{if(e.target.id==='billDetailsBackdrop')close();});
   const recurringToggle=root.querySelector('#toggleRecurringBill');
   if(recurringToggle)recurringToggle.addEventListener('click',async()=>{
@@ -1727,6 +1731,120 @@ function showBillDetails(id){
     updateInstallmentPayment(bill.id,Number(button.dataset.detailPay),'full');
     showBillDetails(bill.id);
   }));
+}
+
+
+async function shareBillReport(bill,schedule,format){
+  const button=document.querySelector('[data-bill-report-format="'+format+'"]');
+  if(button){button.disabled=true;button.textContent='Preparando relatório…';}
+  try{
+    const canvas=buildBillReportCanvas(bill,schedule);
+    const jpegBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar a imagem.')),'image/jpeg',0.94));
+    const fileName=('relatorio-'+String(bill.name||'conta').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+new Date().toISOString().slice(0,10));
+    const blob=format==='pdf'?makeImagePdf(jpegBlob,canvas.width,canvas.height):jpegBlob;
+    const mime=format==='pdf'?'application/pdf':'image/jpeg';
+    const extension=format==='pdf'?'pdf':'jpg';
+    const file=new File([blob],fileName+'.'+extension,{type:mime});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Relatório · '+bill.name,text:'Relatório completo da conta '+bill.name});
+    }else{
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download=fileName+'.'+extension;document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+      if(navigator.share) await navigator.share({title:'Relatório · '+bill.name,text:'Arquivo gerado: '+fileName+'.'+extension});
+    }
+  }catch(error){
+    if(error?.name!=='AbortError')await appAlert('Não foi possível gerar ou compartilhar o relatório. Tente novamente.','Erro ao compartilhar');
+  }finally{
+    if(button){button.disabled=false;button.textContent=format==='pdf'?'📄 Compartilhar PDF':'🖼️ Compartilhar JPEG';}
+  }
+}
+
+function buildBillReportCanvas(bill,schedule){
+  const width=1200,margin=76,rowHeight=108,headerHeight=300,statsHeight=390,historyTop=headerHeight+statsHeight+90;
+  const height=historyTop+Math.max(1,schedule.length)*rowHeight+150;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');
+  const orange='#ef6b2e',dark='#282b31',muted='#89919d',line='#e7ebef',green='#14966f',soft='#f4f6f8';
+  const money=v=>formatMoney(Number(v)||0);
+  const paid=schedule.filter(s=>Number(s.paidAmount||0)>=Number(s.amount||0)-0.009);
+  const pending=schedule.filter(s=>Number(s.paidAmount||0)<Number(s.amount||0)-0.009);
+  const paidTotal=schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0);
+  const remaining=schedule.reduce((sum,s)=>sum+Math.max(0,Number(s.amount||0)-Number(s.paidAmount||0)),0);
+  const total=schedule.reduce((sum,s)=>sum+Number(s.amount||0),0);
+  const percent=total?Math.min(100,paidTotal/total*100):0;
+  const current=pending[0]||null;
+  const date=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
+  const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}};
+  const txt=(value,x,y,size=28,color=dark,weight=500)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;ctx.fillText(String(value),x,y);};
+  const right=(value,x,y,size=28,color=dark,weight=600)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;ctx.textAlign='right';ctx.fillText(String(value),x,y);ctx.textAlign='left';};
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=orange;ctx.fillRect(0,0,width,18);
+  txt('MEU CONTROLE & FINANÇAS',margin,88,25,orange,800);
+  txt(bill.isLoan?'RELATÓRIO DO EMPRÉSTIMO':'RELATÓRIO DA CONTA',margin,139,22,muted,700);
+  txt(bill.name,margin,213,54,dark,750);
+  txt('Gerado em '+new Date().toLocaleString('pt-BR'),margin,260,21,muted,500);
+  rounded(margin,310,width-margin*2,220,30,'#fff5ef','#f8d9ca');
+  txt('SALDO DEVEDOR',margin+38,370,22,orange,800);
+  txt(money(remaining),margin+38,454,68,dark,750);
+  txt((bill.isLoan?'Empréstimo':bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum')+'  ·  Vencimento '+date(bill.dueDate),margin+38,496,23,muted,500);
+  const gap=18,cardW=(width-margin*2-gap)/2,statY=558,cardH=130;
+  const statCards=[['Parcelas pagas',paid.length],['Parcelas restantes',pending.length],['Valor já pago',money(paidTotal)],['Valor total',money(total)]];
+  statCards.forEach((item,i)=>{const x=margin+(i%2)*(cardW+gap),y=statY+Math.floor(i/2)*(cardH+16);rounded(x,y,cardW,cardH,22,soft);txt(item[0],x+28,y+45,21,muted,500);txt(item[1],x+28,y+99,34,dark,700);});
+  const progressY=statY+cardH*2+52;
+  txt('Progresso do pagamento',margin,progressY,26,dark,700);
+  right(percent.toFixed(1).replace('.',',')+'%',width-margin,progressY,26,orange,750);
+  rounded(margin,progressY+28,width-margin*2,16,10,'#e9edf1');
+  if(percent>0)rounded(margin,progressY+28,(width-margin*2)*percent/100,16,10,orange);
+  txt(paid.length+' de '+schedule.length+' parcelas quitadas',margin,progressY+88,21,muted,500);
+  const currentY=progressY+125;
+  rounded(margin,currentY,width-margin*2,138,24,soft);
+  txt(current?'PARCELA ATUAL':'STATUS',margin+30,currentY+43,19,orange,800);
+  txt(current?String(current.number||1).padStart(2,'0')+' de '+schedule.length:'Conta quitada',margin+30,currentY+91,30,dark,700);
+  txt(current?'Próximo vencimento: '+date(current.dueDate)+'  ·  '+money(Math.max(0,Number(current.amount||0)-Number(current.paidAmount||0))):'Todas as parcelas foram pagas',margin+30,currentY+122,19,muted,500);
+  const listY=currentY+210;
+  txt('Histórico de parcelas',margin,listY,32,dark,750);
+  right(schedule.length+' lançamentos',width-margin,listY,20,muted,500);
+  schedule.forEach((inst,index)=>{
+    const y=listY+45+index*rowHeight;
+    const isPaid=Number(inst.paidAmount||0)>=Number(inst.amount||0)-0.009;
+    const partial=Number(inst.paidAmount||0)>0&&!isPaid;
+    txt('Parcela '+String(inst.number||index+1).padStart(2,'0')+'/'+schedule.length,margin,y+32,24,dark,700);
+    txt('Vencimento: '+date(inst.dueDate),margin,y+68,19,muted,500);
+    if(partial)txt('Pago: '+money(inst.paidAmount)+'  ·  Falta: '+money(Math.max(0,Number(inst.amount||0)-Number(inst.paidAmount||0))),margin,y+96,17,muted,500);
+    right(money(inst.amount),width-margin,y+32,24,dark,700);
+    right(isPaid?'Paga':partial?'Parcial':'Pendente',width-margin,y+68,18,isPaid?green:partial?'#c68a2b':muted,700);
+    ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin,y+rowHeight-4);ctx.lineTo(width-margin,y+rowHeight-4);ctx.stroke();
+  });
+  const footerY=height-60;
+  txt('Relatório completo · Meu Controle & Finanças',margin,footerY,17,muted,500);
+  return canvas;
+}
+
+async function makeImagePdf(jpegBlob,imageWidth,imageHeight){
+  const bytes=new Uint8Array(await jpegBlob.arrayBuffer());
+  const pageWidth=595.28,pageHeight=841.89;
+  const scaledHeight=pageWidth*imageHeight/imageWidth;
+  const objects=[];
+  const add=value=>{objects.push(value);return objects.length;};
+  const catalogId=add('');
+  const pagesId=add('');
+  const imageId=add('<< /Type /XObject /Subtype /Image /Width '+imageWidth+' /Height '+imageHeight+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n'+String.fromCharCode(...bytes)+'\nendstream');
+  const contentId=add('<< /Length 52 >>\nstream\nq\n'+pageWidth+' 0 0 '+scaledHeight+' 0 0 cm\n/Im0 Do\nQ\nendstream');
+  const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 '+pageWidth+' '+scaledHeight+'] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>');
+  objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+  objects[pagesId-1]='<< /Type /Pages /Kids ['+pageId+' 0 R] /Count 1 >>';
+  let pdf='%PDF-1.4\n',offsets=[0];
+  for(let i=0;i<objects.length;i++){
+    offsets.push(pdf.length);
+    pdf+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';
+  }
+  const xref=pdf.length;
+  pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+  for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  const head=new TextEncoder().encode(pdf);
+  return new Blob([head],{type:'application/pdf'});
 }
 
 function showLoansPage(){
