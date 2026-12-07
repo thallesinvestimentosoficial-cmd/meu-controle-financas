@@ -457,7 +457,7 @@ function welcomeView() {
     <main class="welcome-screen">
       <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
       <header class="topbar">
-        <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Meu Controle <b>&</b> Finanças</span></div>
+        <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-name-stack"><span>Meu Controle <b>&</b> Finanças</span><small>UPCODE DIGITAL</small></span></div>
         <button class="help-button" aria-label="Ajuda" id="helpBtn">?</button>
       </header>
       <section class="welcome-content">
