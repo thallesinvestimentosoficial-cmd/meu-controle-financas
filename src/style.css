@@ -2000,3 +2000,18 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .portfolio-summary .portfolio-summary-objective{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding-top:11px;border-top:1px solid #f0ded3}
 .portfolio-summary-objective strong{color:#e76625!important}
 @media(max-width:390px){.investments-portfolio-page{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}.portfolio-summary-objective small{font-size:8px!important}.portfolio-summary-objective strong{font-size:18px!important}}
+
+
+/* Chave CLT futurística — interruptor físico com brilho de estado */
+.clt-loan-switch-row{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;min-height:82px!important;padding:17px 19px!important;border:1px solid #e4e8ef!important;border-radius:20px!important;background:linear-gradient(145deg,#fff 0%,#f5f7fb 100%)!important;box-shadow:0 8px 22px rgba(29,43,68,.055),inset 0 1px 0 #fff!important;cursor:pointer!important;transition:border-color .25s ease,box-shadow .25s ease!important}
+.clt-loan-switch-copy{display:flex!important;flex:1!important;flex-direction:column!important;gap:5px!important}
+.clt-loan-switch-copy strong{font-size:15px!important;font-weight:750!important;letter-spacing:-.2px!important;color:#202938!important}
+.clt-loan-switch-copy small{font-size:12px!important;line-height:1.4!important;color:#7c8797!important;font-weight:500!important}
+.clt-loan-switch{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;pointer-events:none!important}
+.clt-loan-switch-track{position:relative!important;display:block!important;width:62px!important;height:36px!important;flex:0 0 62px!important;border-radius:30px!important;padding:4px!important;background:linear-gradient(180deg,#cbd2dc,#b8c1ce)!important;border:1px solid #b9c2cf!important;box-shadow:inset 0 2px 5px rgba(20,32,50,.16),0 2px 3px #fff!important;transition:all .28s cubic-bezier(.2,.8,.2,1)!important}
+.clt-loan-switch-track i{position:absolute!important;left:4px!important;top:4px!important;width:26px!important;height:26px!important;border-radius:50%!important;background:linear-gradient(145deg,#fff,#e9edf3)!important;box-shadow:0 2px 6px rgba(20,32,50,.28),inset 0 1px 1px #fff!important;transition:transform .28s cubic-bezier(.2,.8,.2,1)!important}
+.clt-loan-switch:checked+.clt-loan-switch-track{background:linear-gradient(135deg,#21c58b,#07976d)!important;border-color:#0aa779!important;box-shadow:inset 0 2px 5px rgba(0,70,48,.2),0 0 0 4px rgba(20,190,130,.10),0 0 18px rgba(20,190,130,.18)!important}
+.clt-loan-switch:checked+.clt-loan-switch-track i{transform:translateX(26px)!important;background:linear-gradient(145deg,#fff,#eafff6)!important}
+.clt-loan-switch-row:has(.clt-loan-switch:checked){border-color:#9cdec6!important;box-shadow:0 8px 24px rgba(10,167,121,.09),inset 0 1px 0 #fff!important}
+.clt-loan-switch:focus-visible+.clt-loan-switch-track{outline:3px solid rgba(20,190,130,.25)!important;outline-offset:4px!important}
+@media(prefers-reduced-motion:reduce){.clt-loan-switch-track,.clt-loan-switch-track i{transition:none!important}}
