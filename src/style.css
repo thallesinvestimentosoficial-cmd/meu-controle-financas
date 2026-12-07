@@ -2411,3 +2411,15 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
   .support-hub,.support-admin-page{width:calc(100vw - 24px)!important;max-height:92vh!important;overflow:auto!important;padding:22px!important}
   .support-admin-list,.support-hub-content{grid-template-columns:1fr}
 }
+
+/* UPCODE DIGITAL product attribution */
+.login-developer{margin-top:6px;color:#ff9a61;font-size:11px;font-weight:800;letter-spacing:2.4px;line-height:1.4}
+.about-app-page{text-align:center}
+.about-app-brand{display:flex;justify-content:center;margin:18px 0}
+.about-app-page>h2{margin-bottom:8px}
+.about-app-page>p{max-width:460px;margin:0 auto 24px}
+.about-developer-card{margin:22px 0 16px;padding:22px;border:1px solid rgba(255,132,67,.24);border-radius:20px;background:linear-gradient(135deg,rgba(255,125,55,.12),rgba(255,255,255,.035));text-align:left}
+.about-developer-card>small{display:block;margin-bottom:8px;color:#ff9a61;font-size:10px;font-weight:800;letter-spacing:1.8px}
+.about-developer-card>strong{display:block;font-size:22px;letter-spacing:1px}
+.about-developer-card>p{margin:10px 0 0;line-height:1.65}
+.about-app-footer{display:block;color:var(--muted,#888);font-size:11px;margin-top:18px}
