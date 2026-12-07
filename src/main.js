@@ -1739,7 +1739,7 @@ function showBillDetails(id){
 }
 
 
-async async function shareBillReport(bill,schedule,format){
+async function shareBillReport(bill,schedule,format){
   const button=document.querySelector('[data-bill-report-format="'+format+'"]');
   if(button){button.disabled=true;button.textContent='Preparando relatório…';}
   try{
