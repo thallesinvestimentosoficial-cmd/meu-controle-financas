@@ -1992,3 +1992,11 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .clt-loan-switch:checked+.clt-loan-switch-track{background:linear-gradient(135deg,#25b981,#0b9568)!important}
 .clt-loan-switch:checked+.clt-loan-switch-track i{transform:translateX(21px)!important}
 .clt-loan-switch:focus-visible+.clt-loan-switch-track{outline:3px solid #25b98155!important;outline-offset:3px!important}
+
+
+/* Ajuste: modais ficam acima da navegação fixa e exibem todo o conteúdo */
+.modal-backdrop{z-index:100!important}
+.investments-portfolio-page{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.portfolio-summary .portfolio-summary-objective{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding-top:11px;border-top:1px solid #f0ded3}
+.portfolio-summary-objective strong{color:#e76625!important}
+@media(max-width:390px){.investments-portfolio-page{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}.portfolio-summary-objective small{font-size:8px!important}.portfolio-summary-objective strong{font-size:18px!important}}
