@@ -125,7 +125,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.03';
+const APP_RELEASE_VERSION = '2026.12.07.04';
 let cloudSyncUser = null;
 let serviceWorkerReady = null;
 let serviceWorkerMessageBound = false;
@@ -1152,7 +1152,7 @@ function showPasswordChange(){
 }
 function showPlanOptions(){
   const root=document.querySelector('#modalRoot');
-  root.innerHTML=`<div class="modal-backdrop" id="plansBackdrop"><section class="account-modal plans-page"><button class="modal-close" id="closePlans">×</button><span class="modal-kicker">PLANOS</span><h2>Escolha seu plano</h2><div class="plan-card selected"><span class="plan-tag">ATUAL</span><h3>Gratuito</h3><strong>R$ 0,00</strong><ul><li>Recursos básicos</li><li>Dados salvos somente neste dispositivo</li><li>Com anúncios</li></ul></div><div class="plan-card"><span class="plan-tag premium-tag">PREMIUM</span><h3>Plano pago</h3><strong>Sem anúncios</strong><ul><li>Sincronização e armazenamento na nuvem</li><li>Acesso aos dados em outros dispositivos</li><li>Experiência sem propaganda</li></ul><button class="primary-button submit-button" id="premiumInterest">Tenho interesse no plano pago</button><small class="plan-note">Ativação e cobrança serão disponibilizadas em breve. Seus dados não serão migrados automaticamente nesta etapa.</small></div></section></div>`;
+  root.innerHTML=`<div class="modal-backdrop" id="plansBackdrop"><section class="account-modal plans-page"><button class="modal-close" id="closePlans">×</button><span class="modal-kicker">PLANOS</span><h2>Escolha seu plano</h2><div class="plan-card selected"><span class="plan-tag">ATUAL</span><h3>Gratuito</h3><strong>R$ 0,00</strong><ul><li>Recursos básicos</li><li>Dados protegidos e vinculados à sua conta</li><li>Com anúncios</li></ul></div><div class="plan-card"><span class="plan-tag premium-tag">PREMIUM</span><h3>Plano pago</h3><strong>Sem anúncios</strong><ul><li>Dados protegidos e vinculados à sua conta</li><li>Experiência sem propaganda</li></ul><button class="primary-button submit-button" id="premiumInterest">Tenho interesse no plano pago</button><small class="plan-note">Ativação e cobrança serão disponibilizadas em breve. Seus dados permanecem vinculados à sua conta.</small></div></section></div>`;
   const close=()=>showProfileModal();document.querySelector('#closePlans').addEventListener('click',close);
   document.querySelector('#plansBackdrop').addEventListener('click',e=>{if(e.target.id==='plansBackdrop')close();});
   document.querySelector('#premiumInterest').addEventListener('click',()=>alert('O plano pago ainda está em preparação. Seu plano gratuito continua ativo.'));
