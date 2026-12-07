@@ -230,20 +230,31 @@ async function authenticatedView(session) {
   const localToday=new Date();
   const todayKey=localToday.getFullYear()+'-'+String(localToday.getMonth()+1).padStart(2,'0')+'-'+String(localToday.getDate()).padStart(2,'0');
   const currentMonthKey=todayKey.slice(0,7);
-  const pendingMonthIds=new Set();
-  const overdueIds=new Set();
+  const monthlyEntries=[];
+  const pendingMonthItems=[];
+  const overdueItems=[];
   bills.forEach(bill=>{
     ensureSchedule(bill).forEach(inst=>{
       const remaining=Number(inst.amount||0)-Number(inst.paidAmount||0);
-      if(remaining<=0.009)return;
       const due=String(inst.dueDate||bill.dueDate||'').slice(0,10);
       if(!due)return;
-      if(due<todayKey)overdueIds.add(String(bill.id));
-      else if(due.slice(0,7)===currentMonthKey)pendingMonthIds.add(String(bill.id));
+      const entry={bill,inst,due,remaining:Math.max(0,remaining)};
+      if(due.slice(0,7)===currentMonthKey){
+        monthlyEntries.push(entry);
+        if(remaining>0.009){if(due<todayKey)overdueItems.push(entry);else pendingMonthItems.push(entry);}
+      }else if(due<todayKey&&remaining>0.009){overdueItems.push(entry);}
     });
   });
+  const pendingMonthIds=new Set(pendingMonthItems.map(item=>String(item.bill.id)));
+  const overdueIds=new Set(overdueItems.map(item=>String(item.bill.id)));
   const pendingMonthCount=pendingMonthIds.size;
   const overdueCount=overdueIds.size;
+  const firstName=String(name).trim().split(/\s+/)[0]||'';
+  const statusNames=items=>items.slice(0,2).map(item=>String(item.bill.name)+' · '+new Date(item.due+'T12:00:00').toLocaleDateString('pt-BR')).join('  |  ');
+  let headerStatusType='empty',headerStatusTitle='Vamos organizar seu mês',headerStatusText='Ainda não há contas com vencimento neste mês. Cadastre seus débitos para acompanhar tudo por aqui.',headerStatusIcon='✦';
+  if(overdueItems.length){headerStatusType='overdue';headerStatusTitle=overdueItems.length===1?'Você tem uma conta vencida':'Você tem contas vencidas';headerStatusText=overdueItems.length+' pendência(s) precisam de atenção: '+statusNames(overdueItems)+(overdueItems.length>2?' e outras':'')+'.';headerStatusIcon='!';}
+  else if(pendingMonthItems.length){headerStatusType='pending';headerStatusTitle=pendingMonthItems.length+' conta(s) aguardando pagamento';headerStatusText='Fique de olho: '+statusNames(pendingMonthItems)+(pendingMonthItems.length>2?' e outras':'')+'.';headerStatusIcon='◷';}
+  else if(monthlyEntries.length){headerStatusType='paid';headerStatusTitle='Tudo em dia neste mês!';headerStatusText='Parabéns, '+firstName+'! Todas as contas previstas para este mês já foram pagas.';headerStatusIcon='✓';}
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
   const totalGoal=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
@@ -262,9 +273,9 @@ async function authenticatedView(session) {
             <button aria-label="Mensagens" class="icon-action" id="messagesBtn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v10a2.5 2.5 0 0 1-2.5 2.5H9l-5 3z"/></svg></button>
           </div>
         </div>
-        <section class="alert-card">
-          <div class="alert-heading"><span class="boleto-icon">▤</span><div><strong>Bem-vindo ao seu controle financeiro</strong><span>Seu espaço está pronto para começar</span></div></div>
-          <p>Registre suas contas e acompanhe tudo em um só lugar.</p>
+        <section class="welcome-dashboard-card status-${headerStatusType}">
+          <div class="welcome-card-heading"><div class="welcome-card-copy"><span class="welcome-card-kicker">PAINEL FINANCEIRO <i></i> VISÃO DO MÊS</span><h1>Bem-vindo, <strong>${escapeHtml(name)}</strong></h1><p>Seu dinheiro mais organizado, suas decisões mais tranquilas.</p></div><span class="welcome-card-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17.5 9 12l3.5 3.5L20 7"/><path d="M14.5 7H20v5.5"/></svg></span></div>
+          <div class="monthly-status-card"><span class="monthly-status-icon" aria-hidden="true">${headerStatusIcon}</span><div class="monthly-status-copy"><span class="monthly-status-label">STATUS DAS CONTAS · ${escapeHtml(localToday.toLocaleDateString("pt-BR",{month:"long"}).toUpperCase())}</span><strong>${escapeHtml(headerStatusTitle)}</strong><p>${escapeHtml(headerStatusText)}</p></div><span class="monthly-status-pulse" aria-hidden="true"></span></div>
         </section>
       </header>
       <section class="dash-sheet">
