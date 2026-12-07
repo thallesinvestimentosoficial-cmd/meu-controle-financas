@@ -175,28 +175,89 @@ function showSearchPage(){
   root.querySelectorAll('[data-search-term]').forEach(button=>button.addEventListener('click',()=>{input.value=button.dataset.searchTerm;run();}));
   input.focus();
 }
+function playSupportAlert(){
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(880,ctx.currentTime);osc.frequency.setValueAtTime(1174,ctx.currentTime+.12);
+    gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.42);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.44);osc.onended=()=>ctx.close();
+  }catch(error){console.info('Som de aviso indisponível neste aparelho.',error);}
+}
+let supportRealtimeChannel=null;
+async function startMasterSupportRealtime(){
+  if(!supabase)return;
+  const {data:{user}}=await supabase.auth.getUser();
+  if(String(user?.email||'').toLowerCase()!=='thallesinvestimentos.oficial@gmail.com')return;
+  if(supportRealtimeChannel)return;
+  supportRealtimeChannel=supabase.channel('master-support-inbox')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'mcf_support_messages'},payload=>{
+      playSupportAlert();
+      refreshNotificationBadge();
+      const toast=document.createElement('div');toast.className='support-live-toast';toast.innerHTML='<strong>✉ Novo pedido de suporte</strong><span>'+escapeHtml(payload.new?.subject||'Uma nova mensagem chegou')+'</span>';
+      document.body.appendChild(toast);setTimeout(()=>toast.remove(),5200);
+    }).subscribe();
+}
 async function showSupportPage(){
   const root=document.querySelector('#modalRoot');
-  root.innerHTML=`<div class="modal-backdrop" id="supportBackdrop"><section class="account-modal support-page"><button class="modal-close" id="closeSupport" aria-label="Fechar">×</button><span class="modal-kicker">UPCODE · CENTRAL DE SUPORTE</span><h2>Como podemos ajudar?</h2><p>Envie um problema encontrado no aplicativo ou compartilhe uma ideia de melhoria.</p><form id="supportForm"><label>Tipo de mensagem<select name="category" required><option value="problema">Relatar um problema</option><option value="sugestao">Sugestão de melhoria</option><option value="duvida">Dúvida sobre o aplicativo</option><option value="outro">Outro assunto</option></select></label><label>Assunto<input name="subject" maxlength="100" placeholder="Resuma o que aconteceu" required></label><label>Descreva sua mensagem<textarea name="message" rows="5" maxlength="3000" placeholder="Conte os detalhes para nossa equipe..." required></textarea></label><button class="primary-button submit-button" id="sendSupport" type="submit">Enviar mensagem <span>↗</span></button><div id="supportFeedback" class="support-feedback" role="status"></div></form><div class="support-privacy-note">Sua mensagem será registrada com sua identificação de usuário para acompanhamento.</div></section></div>`;
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){root.innerHTML='';return;}
   const close=()=>root.innerHTML='';
-  root.querySelector('#closeSupport').addEventListener('click',close);
-  root.querySelector('#supportBackdrop').addEventListener('click',e=>{if(e.target.id==='supportBackdrop')close();});
-  root.querySelector('#supportForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const form=e.currentTarget,button=root.querySelector('#sendSupport'),feedback=root.querySelector('#supportFeedback');
-    if(!supabase){feedback.textContent='Serviço de suporte indisponível no momento. Tente novamente mais tarde.';return;}
-    button.disabled=true;button.textContent='Enviando...';feedback.textContent='';
-    try{
-      const {data:{user},error:userError}=await supabase.auth.getUser();
-      if(userError||!user)throw new Error('Entre na sua conta para enviar uma mensagem.');
-      const fd=new FormData(form);
-      const {error}=await supabase.from('mcf_support_messages').insert({user_id:user.id,user_email:user.email||'',user_name:localStorage.getItem('mcf-user-name')||'',category:String(fd.get('category')),subject:String(fd.get('subject')).trim(),message:String(fd.get('message')).trim()});
-      if(error)throw error;
-      form.reset();feedback.textContent='Mensagem enviada! Obrigado por ajudar a melhorar o aplicativo.';
-      feedback.classList.add('is-success');
-    }catch(error){feedback.textContent=error.message||'Não foi possível enviar. Tente novamente.';}
-    finally{button.disabled=false;button.innerHTML='Enviar mensagem <span>↗</span>';}
-  });
+  const render=async()=>{
+    root.innerHTML=`<div class="modal-backdrop" id="supportBackdrop"><section class="account-modal support-page support-hub"><button class="modal-close" id="closeSupport" aria-label="Fechar">×</button><span class="modal-kicker">UPCODE · CENTRAL DE SUPORTE</span><h2>Como podemos ajudar?</h2><p>Acompanhe seus chamados e converse com nossa equipe.</p><div class="support-hub-tabs"><button type="button" class="support-tab is-active" id="showOpenTickets">Chamados em aberto</button><button type="button" class="support-tab" id="showNewTicket">＋ Criar novo chamado</button></div><div id="supportHubContent" class="support-hub-content"><div class="search-empty-state">Carregando seus chamados...</div></div></section></div>`;
+    root.querySelector('#closeSupport').addEventListener('click',close);
+    root.querySelector('#supportBackdrop').addEventListener('click',e=>{if(e.target.id==='supportBackdrop')close();});
+    root.querySelector('#showOpenTickets').addEventListener('click',()=>renderTickets());
+    root.querySelector('#showNewTicket').addEventListener('click',()=>renderComposer());
+    await renderTickets();
+  };
+  const content=()=>root.querySelector('#supportHubContent');
+  const setTab=(which)=>{root.querySelector('#showOpenTickets')?.classList.toggle('is-active',which==='tickets');root.querySelector('#showNewTicket')?.classList.toggle('is-active',which==='new');};
+  async function renderTickets(){
+    if(!content())return;setTab('tickets');content().innerHTML='<div class="search-empty-state">Carregando seus chamados...</div>';
+    const {data:items,error}=await supabase.from('mcf_support_messages').select('*').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(50);
+    if(error){content().textContent='Não foi possível carregar seus chamados: '+error.message;return;}
+    if(!items?.length){content().innerHTML='<div class="search-empty-state"><span>✉</span><strong>Nenhum chamado por aqui</strong><small>Quando precisar de ajuda, crie um chamado e acompanhe a resposta nesta área.</small><button type="button" class="app-update-now" id="emptyCreateTicket">Criar meu primeiro chamado</button></div>';content().querySelector('#emptyCreateTicket').addEventListener('click',renderComposer);return;}
+    const open=items.filter(x=>!['fechado','concluido','encerrado'].includes(String(x.status||'').toLowerCase()));
+    const closed=items.filter(x=>!open.includes(x));
+    content().innerHTML='<div class="support-section-label">EM ANDAMENTO · '+open.length+'</div>'+ (open.length?open.map(item=>ticketCard(item)).join(''):'<div class="search-empty-state"><strong>Nenhum chamado em aberto</strong><small>Seus chamados respondidos ou encerrados ficam no histórico.</small></div>')+(closed.length?'<details class="support-history"><summary>Histórico de chamados · '+closed.length+'</summary>'+closed.map(item=>ticketCard(item)).join('')+'</details>':'');
+    content().querySelectorAll('[data-open-ticket]').forEach(b=>b.addEventListener('click',()=>renderThread(b.dataset.openTicket)));
+  }
+  function ticketCard(item){
+    const status=String(item.status||'novo');
+    return '<article class="support-ticket user-support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">'+escapeHtml(item.category)+'</span><span class="support-ticket-status">'+escapeHtml(status==='respondido'?'Respondido':'Aguardando atendimento')+'</span></div><h3>'+escapeHtml(item.subject)+'</h3><p>'+escapeHtml(item.message)+'</p><small>Enviado em '+new Date(item.created_at).toLocaleString('pt-BR')+'</small><button type="button" class="support-open-thread" data-open-ticket="'+item.id+'">Abrir conversa <span>›</span></button></article>';
+  }
+  async function renderThread(messageId){
+    const {data:item,error}=await supabase.from('mcf_support_messages').select('*').eq('id',messageId).eq('user_id',user.id).single();
+    if(error||!item){content().textContent='Não foi possível abrir este chamado.';return;}
+    const {data:replies}=await supabase.from('mcf_support_replies').select('*').eq('message_id',messageId).order('created_at',{ascending:true});
+    content().innerHTML='<button type="button" class="support-back-link" id="backToTickets">‹ Voltar aos chamados</button><article class="support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">'+escapeHtml(item.category)+'</span><span class="support-ticket-status">'+escapeHtml(item.status==='respondido'?'Respondido':'Chamado em aberto')+'</span></div><h3>'+escapeHtml(item.subject)+'</h3><div class="support-thread"><div class="support-reply from-user"><strong>Você</strong><p>'+escapeHtml(item.message)+'</p><small>'+new Date(item.created_at).toLocaleString('pt-BR')+'</small></div>'+(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Suporte · MASTER':'Você')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')+'</div></article><form id="supportContinueForm" class="support-reply-form"><label>Continuar conversa<textarea name="reply" rows="3" maxlength="3000" placeholder="Escreva sua mensagem..." required></textarea></label><button class="primary-button submit-button" type="submit">Enviar mensagem ↗</button></form>';
+    content().querySelector('#backToTickets').addEventListener('click',renderTickets);
+    content().querySelector('#supportContinueForm').addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),message=String(new FormData(form).get('reply')||'').trim();if(!message)return;button.disabled=true;
+      const {error:replyError}=await supabase.from('mcf_support_replies').insert({message_id:messageId,author_id:user.id,is_master:false,message});
+      if(replyError){button.disabled=false;button.textContent='Erro ao enviar. Tente novamente';return;}
+      await supabase.from('mcf_support_messages').update({status:'aguardando',updated_at:new Date().toISOString()}).eq('id',messageId);
+      await renderThread(messageId);
+    });
+  }
+  function renderComposer(){
+    if(!content())return;setTab('new');
+    content().innerHTML='<form id="supportForm" class="support-composer"><label>Tipo de mensagem<select name="category" required><option value="problema">Relatar um problema</option><option value="sugestao">Sugestão de melhoria</option><option value="duvida">Dúvida sobre o aplicativo</option><option value="outro">Outro assunto</option></select></label><label>Assunto<input name="subject" maxlength="100" placeholder="Resuma o que aconteceu" required></label><label>Descreva sua mensagem<textarea name="message" rows="5" maxlength="3000" placeholder="Conte os detalhes para nossa equipe..." required></textarea></label><button class="primary-button submit-button" id="sendSupport" type="submit">Enviar mensagem <span>↗</span></button><div id="supportFeedback" class="support-feedback" role="status"></div><div class="support-privacy-note">Seu chamado fica vinculado somente à sua conta.</div></form>';
+    content().querySelector('#supportForm').addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,button=form.querySelector('#sendSupport'),feedback=form.querySelector('#supportFeedback');button.disabled=true;button.textContent='Enviando...';
+      try{
+        const fd=new FormData(form);
+        const {data:ticket,error}=await supabase.from('mcf_support_messages').insert({user_id:user.id,user_email:user.email||'',user_name:localStorage.getItem('mcf-user-name')||'',category:String(fd.get('category')),subject:String(fd.get('subject')).trim(),message:String(fd.get('message')).trim()}).select().single();
+        if(error)throw error;
+        form.innerHTML='<div class="support-send-success"><div class="support-envelope-scene"><div class="support-envelope"><span>✉</span></div><i class="support-send-trail"></i></div><h3>Mensagem enviada!</h3><p>Seu chamado chegou à nossa equipe. Você poderá acompanhar a resposta por aqui.</p><button type="button" class="primary-button submit-button" id="viewCreatedTicket">Ver meu chamado</button></div>';
+        form.querySelector('#viewCreatedTicket').addEventListener('click',()=>renderThread(ticket.id));
+        refreshNotificationBadge();
+      }catch(error){feedback.textContent=error.message||'Não foi possível enviar. Tente novamente.';button.disabled=false;button.innerHTML='Enviar mensagem <span>↗</span>';}
+    });
+  }
+  await render();
 }
 async function showNotificationsPage() {
   const root = document.querySelector('#modalRoot');
@@ -439,6 +500,7 @@ async function authenticatedView(session) {
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',showSupportPage);
   refreshNotificationBadge(session);
+  startMasterSupportRealtime();
   publishAppUpdateNotice(session);
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   document.getElementById('futureTwo')?.addEventListener('click',showMonthlyBillsSummary);
