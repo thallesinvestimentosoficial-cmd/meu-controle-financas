@@ -1739,7 +1739,7 @@ function showBillDetails(id){
 }
 
 
-async function shareBillReport(bill,schedule,format){
+async async function shareBillReport(bill,schedule,format){
   const button=document.querySelector('[data-bill-report-format="'+format+'"]');
   if(button){button.disabled=true;button.textContent='Preparando relatório…';}
   try{
@@ -1766,63 +1766,94 @@ async function shareBillReport(bill,schedule,format){
 }
 
 function buildBillReportCanvas(bill,schedule){
-  const width=1200,margin=76,rowHeight=108,headerHeight=300,statsHeight=390,historyTop=headerHeight+statsHeight+90;
-  const height=historyTop+Math.max(1,schedule.length)*rowHeight+150;
+  const width=1440,margin=88,rowHeight=112,historyTop=1080;
+  const height=historyTop+Math.max(1,schedule.length)*rowHeight+180;
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
-  const orange='#ef6b2e',dark='#282b31',muted='#89919d',line='#e7ebef',green='#14966f',soft='#f4f6f8';
+  const orange='#ff7a35',orangeDeep='#e95d22',navy='#111827',navy2='#1e293b',dark='#202938',muted='#7b8797',line='#e6eaf0',green='#0d9872',soft='#f5f7fb',white='#ffffff';
   const money=v=>formatMoney(Number(v)||0);
   const paid=schedule.filter(s=>Number(s.paidAmount||0)>=Number(s.amount||0)-0.009);
   const pending=schedule.filter(s=>Number(s.paidAmount||0)<Number(s.amount||0)-0.009);
-  const paidTotal=schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0);
+  const paidTotal=schedule.reduce((sum,s)=>sum+Math.min(Number(s.amount||0),Number(s.paidAmount||0)),0);
   const remaining=schedule.reduce((sum,s)=>sum+Math.max(0,Number(s.amount||0)-Number(s.paidAmount||0)),0);
   const total=schedule.reduce((sum,s)=>sum+Number(s.amount||0),0);
   const percent=total?Math.min(100,paidTotal/total*100):0;
   const current=pending[0]||null;
-  const date=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
+  const date=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR'):'—';
   const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}};
   const txt=(value,x,y,size=28,color=dark,weight=500)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';ctx.fillText(String(value),x,y);};
   const right=(value,x,y,size=28,color=dark,weight=600)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';ctx.textAlign='right';ctx.fillText(String(value),x,y);ctx.textAlign='left';};
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
-  ctx.fillStyle=orange;ctx.fillRect(0,0,width,18);
-  txt('MEU CONTROLE & FINANÇAS',margin,88,25,orange,800);
-  txt(bill.isLoan?'RELATÓRIO DO EMPRÉSTIMO':'RELATÓRIO DA CONTA',margin,139,22,muted,700);
-  txt(bill.name,margin,213,54,dark,750);
-  txt('Gerado em '+new Date().toLocaleString('pt-BR'),margin,260,21,muted,500);
-  rounded(margin,310,width-margin*2,220,30,'#fff5ef','#f8d9ca');
-  txt('SALDO DEVEDOR',margin+38,370,22,orange,800);
-  txt(money(remaining),margin+38,454,68,dark,750);
-  txt((bill.isLoan?'Empréstimo':bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum')+'  ·  Vencimento '+date(bill.dueDate),margin+38,496,23,muted,500);
-  const gap=18,cardW=(width-margin*2-gap)/2,statY=558,cardH=130;
-  const statCards=[['Parcelas pagas',paid.length],['Parcelas restantes',pending.length],['Valor já pago',money(paidTotal)],['Valor total',money(total)]];
-  statCards.forEach((item,i)=>{const x=margin+(i%2)*(cardW+gap),y=statY+Math.floor(i/2)*(cardH+16);rounded(x,y,cardW,cardH,22,soft);txt(item[0],x+28,y+45,21,muted,500);txt(item[1],x+28,y+99,34,dark,700);});
-  const progressY=statY+cardH*2+52;
-  txt('Progresso do pagamento',margin,progressY,26,dark,700);
-  right(percent.toFixed(1).replace('.',',')+'%',width-margin,progressY,26,orange,750);
-  rounded(margin,progressY+28,width-margin*2,16,10,'#e9edf1');
-  if(percent>0)rounded(margin,progressY+28,(width-margin*2)*percent/100,16,10,orange);
-  txt(paid.length+' de '+schedule.length+' parcelas quitadas',margin,progressY+88,21,muted,500);
-  const currentY=progressY+125;
-  rounded(margin,currentY,width-margin*2,138,24,soft);
-  txt(current?'PARCELA ATUAL':'STATUS',margin+30,currentY+43,19,orange,800);
-  txt(current?String(current.number||1).padStart(2,'0')+' de '+schedule.length:'Conta quitada',margin+30,currentY+91,30,dark,700);
-  txt(current?'Próximo vencimento: '+date(current.dueDate)+'  ·  '+money(Math.max(0,Number(current.amount||0)-Number(current.paidAmount||0))):'Todas as parcelas foram pagas',margin+30,currentY+122,19,muted,500);
-  const listY=currentY+210;
-  txt('Histórico de parcelas',margin,listY,32,dark,750);
-  right(schedule.length+' lançamentos',width-margin,listY,20,muted,500);
+  const pill=(label,x,y,w,color,bg)=>{rounded(x,y,w,42,21,bg);ctx.font='700 17px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(label,x+w/2,y+27);ctx.textAlign='left';};
+  const gradient=(x,y,w,h,a,b)=>{const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g;};
+  ctx.fillStyle='#f3f5f9';ctx.fillRect(0,0,width,height);
+  // Premium dark cover with subtle futuristic glow and fine grid.
+  ctx.fillStyle=gradient(0,0,width,510,'#101827','#25334a');ctx.fillRect(0,0,width,510);
+  const glow=ctx.createRadialGradient(1180,55,10,1180,55,570);glow.addColorStop(0,'rgba(255,122,53,.28)');glow.addColorStop(1,'rgba(255,122,53,0)');
+  ctx.fillStyle=glow;ctx.fillRect(620,0,820,510);
+  ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;
+  for(let x=0;x<=width;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,510);ctx.stroke();}
+  for(let y=0;y<=510;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();}
+  ctx.restore();
+  rounded(margin,56,58,58,18,orange);
+  txt('M',margin+17,96,34,white,850);
+  txt('MEU CONTROLE & FINANÇAS',margin+82,83,25,white,800);
+  txt('VISÃO FINANCEIRA  /  RELATÓRIO DETALHADO',margin+82,116,16,'#b8c3d2',600);
+  pill(bill.isLoan?'EMPRÉSTIMO':'CONTA',width-margin-190,67,190,'#ffd5bf','rgba(255,255,255,.12)');
+  txt('RELATÓRIO FINANCEIRO',margin,220,22,'#ffb184',800);
+  const title=String(bill.name||'Conta');
+  ctx.font='750 62px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
+  const titleWidth=width-margin*2;
+  if(ctx.measureText(title).width>titleWidth){ctx.font='750 48px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';}
+  txt(title,margin,294,ctx.font.includes('48px')?48:62,white,750);
+  txt('Acompanhamento de pagamentos e saldo em aberto',margin,342,23,'#c3ccda',500);
+  txt('Gerado em '+new Date().toLocaleString('pt-BR'),margin,405,19,'#aab6c6',500);
+  rounded(margin,455,width-margin*2,260,30,'#ffffff');
+  txt('SALDO DEVEDOR',margin+42,518,19,orangeDeep,850);
+  txt(money(remaining),margin+42,610,78,navy,800);
+  txt((bill.isLoan?'Empréstimo':bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum')+'   •   Vencimento '+date(bill.dueDate),margin+44,662,22,muted,550);
+  pill(remaining<=0?'QUITADA':'EM ABERTO',width-margin-230,500,184,remaining<=0?green:orangeDeep,remaining<=0?'#e5f7f1':'#fff0e8');
+  // Summary cards.
+  const cardY=760,gap=20,cardW=(width-margin*2-gap)/2,cardH=142;
+  const stats=[['PARCELAS PAGAS',String(paid.length).padStart(2,'0'),'#e8f7f2',green],['PARCELAS RESTANTES',String(pending.length).padStart(2,'0'),'#fff1e9',orangeDeep],['VALOR JÁ PAGO',money(paidTotal),'#eef2ff','#5265bd'],['VALOR TOTAL',money(total),'#edf2f7',navy2]];
+  stats.forEach((item,i)=>{const x=margin+(i%2)*(cardW+gap),y=cardY+Math.floor(i/2)*(cardH+18);rounded(x,y,cardW,cardH,24,white,line);rounded(x+22,y+22,8,cardH-44,4,item[2]);txt(item[0],x+52,y+48,17,muted,750);txt(item[1],x+52,y+103,36,item[3],750);});
+  const progressY=cardY+cardH*2+70;
+  rounded(margin,progressY,width-margin*2,188,26,white,line);
+  txt('PROGRESSO DO PAGAMENTO',margin+30,progressY+48,19,muted,800);
+  right(percent.toFixed(1).replace('.',',')+'%',width-margin-30,progressY+49,28,orangeDeep,800);
+  rounded(margin+30,progressY+75,width-margin*2-60,20,10,'#e9edf3');
+  if(percent>0)rounded(margin+30,progressY+75,(width-margin*2-60)*percent/100,20,10,gradient(margin,progressY,width,0,orange,orangeDeep));
+  txt(paid.length+' de '+schedule.length+' parcelas quitadas',margin+30,progressY+143,19,muted,550);
+  const currentY=progressY+218;
+  rounded(margin,currentY,width-margin*2,142,26,gradient(margin,currentY,width,142,'#172235','#263750'));
+  txt(current?'PRÓXIMA PARCELA':'STATUS DA CONTA',margin+32,currentY+45,18,'#ffb184',800);
+  txt(current?String(current.number||1).padStart(2,'0')+' / '+schedule.length:'Conta quitada',margin+32,currentY+94,34,white,750);
+  txt(current?'Vencimento '+date(current.dueDate)+'   •   '+money(Math.max(0,Number(current.amount||0)-Number(current.paidAmount||0))):'Todas as parcelas foram pagas',margin+350,currentY+88,22,'#d5deea',550);
+  const listY=currentY+220;
+  txt('Histórico de parcelas',margin,listY,34,navy,800);
+  txt('DETALHAMENTO',margin,listY+34,16,muted,700);
+  right(schedule.length+' LANÇAMENTOS',width-margin,listY,17,muted,750);
+  // History table header.
+  const tableY=listY+65;
+  rounded(margin,tableY,width-margin*2,58,16,'#e9edf4');
+  txt('PARCELA / VENCIMENTO',margin+24,tableY+37,16,'#657184',800);
+  right('VALOR',width-margin-180,tableY+37,16,'#657184',800);
+  right('SITUAÇÃO',width-margin-24,tableY+37,16,'#657184',800);
   schedule.forEach((inst,index)=>{
-    const y=listY+45+index*rowHeight;
+    const y=tableY+68+index*rowHeight;
+    if(index%2===0)rounded(margin,y,width-margin*2,rowHeight-8,14,white);
     const isPaid=Number(inst.paidAmount||0)>=Number(inst.amount||0)-0.009;
     const partial=Number(inst.paidAmount||0)>0&&!isPaid;
-    txt('Parcela '+String(inst.number||index+1).padStart(2,'0')+'/'+schedule.length,margin,y+32,24,dark,700);
-    txt('Vencimento: '+date(inst.dueDate),margin,y+68,19,muted,500);
-    if(partial)txt('Pago: '+money(inst.paidAmount)+'  ·  Falta: '+money(Math.max(0,Number(inst.amount||0)-Number(inst.paidAmount||0))),margin,y+96,17,muted,500);
-    right(money(inst.amount),width-margin,y+32,24,dark,700);
-    right(isPaid?'Paga':partial?'Parcial':'Pendente',width-margin,y+68,18,isPaid?green:partial?'#c68a2b':muted,700);
-    ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin,y+rowHeight-4);ctx.lineTo(width-margin,y+rowHeight-4);ctx.stroke();
+    txt('Parcela '+String(inst.number||index+1).padStart(2,'0')+'/'+schedule.length,margin+24,y+39,22,dark,750);
+    txt('Vencimento: '+date(inst.dueDate),margin+24,y+72,17,muted,500);
+    if(partial)txt('Pago: '+money(inst.paidAmount)+'  •  Falta: '+money(Math.max(0,Number(inst.amount||0)-Number(inst.paidAmount||0))),margin+340,y+72,16,muted,500);
+    right(money(inst.amount),width-margin-180,y+43,22,dark,750);
+    pill(isPaid?'PAGA':partial?'PARCIAL':'PENDENTE',width-margin-160,y+17,136,isPaid?green:partial?'#a66a12':'#64748b',isPaid?'#e5f7f1':partial?'#fff5df':'#eef2f6');
+    ctx.strokeStyle=line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(margin+20,y+rowHeight-5);ctx.lineTo(width-margin-20,y+rowHeight-5);ctx.stroke();
   });
-  const footerY=height-60;
-  txt('Relatório completo · Meu Controle & Finanças',margin,footerY,17,muted,500);
+  const footerY=height-72;
+  ctx.fillStyle=gradient(0,footerY-28,width,100,'#111827','#263750');ctx.fillRect(0,footerY-28,width,height-footerY+28);
+  txt('MEU CONTROLE & FINANÇAS',margin,footerY+20,18,white,750);
+  right('RELATÓRIO GERADO EM '+new Date().toLocaleDateString('pt-BR'),width-margin,footerY+20,16,'#c1cbd8',550);
   return canvas;
 }
 
