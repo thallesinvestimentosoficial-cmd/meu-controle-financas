@@ -331,7 +331,7 @@ function showInvestmentsPortfolio(){
       <div class="portfolio-accumulated"><small>VALOR ACUMULADO</small><strong>${money(item.accumulated)}</strong></div>
       <div class="portfolio-investment-details"><div><small>Aporte mensal</small><strong>${money(item.monthlyAmount)}</strong></div><div><small>Dia do aporte</small><strong>Todo dia ${String(item.dueDay||1).padStart(2,'0')}</strong></div></div>
       <div class="portfolio-goal"><div class="portfolio-goal-heading"><span>Objetivo: ${escapeHtml(item.goal||'Não informado')}</span><b>${Number(item.goalAmount)>0?progress.toFixed(0)+'%':'—'}</b></div>${Number(item.goalAmount)>0?`<div class="portfolio-goal-track"><i style="width:${progress}%"></i></div><small>${money(item.accumulated)} de ${money(item.goalAmount)}</small>`:''}</div>
-      <div class="portfolio-card-actions"><button class="portfolio-action-contribute" type="button" data-contribute="${escapeAttr(item.id)}"><span class="portfolio-action-icon" aria-hidden="true">＋</span><span class="portfolio-action-copy"><strong>Registrar aporte</strong><small>Adicionar valor investido</small></span><span class="portfolio-action-arrow" aria-hidden="true">↗</span></button><button class="portfolio-history-btn" type="button" data-history="${escapeAttr(item.id)}"><span class="portfolio-action-icon" aria-hidden="true">↻</span><span class="portfolio-action-copy"><strong>Histórico</strong><small>Ver aportes realizados</small></span><span class="portfolio-action-arrow" aria-hidden="true">›</span></button></div>
+      <div class="portfolio-card-actions"><button class="portfolio-action-contribute" type="button" data-contribute="${escapeAttr(item.id)}"><span class="portfolio-action-icon contribute-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="portfolio-action-copy"><strong>Registrar aporte</strong><small>Adicionar valor investido</small></span></button><button class="portfolio-history-btn" type="button" data-history="${escapeAttr(item.id)}"><span class="portfolio-action-icon history-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span class="portfolio-action-copy"><strong>Histórico</strong><small>Ver aportes realizados</small></span><span class="portfolio-action-arrow" aria-hidden="true"></span></button></div>
     </article>`;
   }).join('');
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="portfolioBackdrop"><section class="account-modal investments-portfolio-page">
@@ -365,18 +365,48 @@ function showInvestmentsPortfolio(){
   });
   root.querySelectorAll('[data-contribute]').forEach(btn=>btn.addEventListener('click',()=>{
     const list=load(),item=list.find(x=>x.id===btn.dataset.contribute);if(!item)return;
-    const raw=prompt('Valor do aporte realizado (R$):',String(item.monthlyAmount||'').replace('.',','));
-    if(raw===null)return;
-    const value=Number(raw.replace(',','.'));
-    if(!Number.isFinite(value)||value<=0){alert('Informe um valor válido.');return;}
-    item.accumulated=Number((Number(item.accumulated||0)+value).toFixed(2));
-    item.contributions=item.contributions||[];item.contributions.push({amount:value,date:new Date().toISOString()});
-    save(list);showInvestmentsPortfolio();
+    const overlay=document.createElement('div');
+    overlay.className='investment-action-modal-backdrop';
+    overlay.innerHTML=`<section class="investment-action-modal" role="dialog" aria-modal="true" aria-labelledby="contributionTitle">
+      <div class="investment-action-modal-head"><span class="investment-action-modal-icon">＋</span><button type="button" class="investment-action-close" aria-label="Fechar">×</button></div>
+      <span class="modal-kicker">APORTE NO INVESTIMENTO</span><h3 id="contributionTitle">Registrar aporte</h3>
+      <p>Informe quanto você adicionou ao investimento <strong>${escapeHtml(item.name)}</strong>.</p>
+      <label for="contributionAmount">Valor do aporte (R$)</label><input id="contributionAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" autofocus>
+      <div class="investment-action-modal-buttons"><button type="button" class="investment-action-cancel">Cancelar</button><button type="button" class="investment-action-confirm">Confirmar aporte</button></div>
+    </section>`;
+    root.appendChild(overlay);
+    const input=overlay.querySelector('#contributionAmount');
+    const close=()=>overlay.remove();
+    overlay.querySelector('.investment-action-close').addEventListener('click',close);
+    overlay.querySelector('.investment-action-cancel').addEventListener('click',close);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+    overlay.querySelector('.investment-action-confirm').addEventListener('click',()=>{
+      const value=Number(String(input.value).replace(',','.'));
+      if(!Number.isFinite(value)||value<=0){input.setCustomValidity('Informe um valor maior que zero.');input.reportValidity();return;}
+      item.accumulated=Number((Number(item.accumulated||0)+value).toFixed(2));
+      item.contributions=item.contributions||[];item.contributions.push({amount:value,date:new Date().toISOString()});
+      save(list);showInvestmentsPortfolio();
+    });
+    setTimeout(()=>input.focus(),80);
   }));
   root.querySelectorAll('[data-history]').forEach(btn=>btn.addEventListener('click',()=>{
     const item=load().find(x=>x.id===btn.dataset.history);if(!item)return;
     const history=(item.contributions||[]).slice().reverse();
-    alert('Histórico — '+item.name+'\\n'+(history.length?history.map(x=>new Date(x.date).toLocaleDateString('pt-BR')+' · '+money(x.amount)).join('\\n'):'Nenhum aporte registrado.'));
+    const totalContributed=history.reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const overlay=document.createElement('div');
+    overlay.className='investment-action-modal-backdrop';
+    overlay.innerHTML=`<section class="investment-action-modal history-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <div class="investment-action-modal-head"><span class="investment-action-modal-icon history-modal-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><button type="button" class="investment-action-close" aria-label="Fechar">×</button></div>
+      <span class="modal-kicker">MOVIMENTAÇÕES</span><h3 id="historyTitle">Histórico de aportes</h3><p>${escapeHtml(item.name)} · ${escapeHtml(item.bank||'Banco não informado')}</p>
+      <div class="history-modal-summary"><small>TOTAL APORTADO NO HISTÓRICO</small><strong>${money(totalContributed)}</strong><small>${history.length} lançamento(s)</small></div>
+      <div class="history-modal-list">${history.length?history.map(x=>`<div class="history-modal-row"><span class="history-modal-row-icon">↗</span><span><strong>Aporte realizado</strong><small>${new Date(x.date).toLocaleDateString('pt-BR')}</small></span><b>+${money(x.amount)}</b></div>`).join(''):'<div class="history-modal-empty">Nenhum aporte registrado ainda.</div>'}</div>
+      <button type="button" class="investment-action-confirm history-modal-done">Fechar histórico</button>
+    </section>`;
+    root.appendChild(overlay);
+    const close=()=>overlay.remove();
+    overlay.querySelector('.investment-action-close').addEventListener('click',close);
+    overlay.querySelector('.history-modal-done').addEventListener('click',close);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   }));
 }
 function showInvestmentRegistration(){
