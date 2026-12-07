@@ -722,3 +722,102 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
   .investment-page .investment-settings-button,.investment-page .modal-close{flex-basis:42px;width:42px!important;height:42px!important;min-width:42px}
   .investment-page .allocation-row{padding:15px 0 16px!important}
 }
+
+
+/* Ações dos cartões de investimento — acabamento premium */
+.portfolio-card-actions{
+  display:grid!important;
+  grid-template-columns:1fr 1fr;
+  gap:11px!important;
+  margin-top:16px!important;
+}
+.portfolio-card-actions button{
+  position:relative;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  min-width:0;
+  min-height:66px!important;
+  padding:11px 12px!important;
+  border:1px solid transparent!important;
+  border-radius:16px!important;
+  text-align:left!important;
+  cursor:pointer;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.portfolio-card-actions button:active{transform:scale(.975)}
+.portfolio-card-actions .portfolio-action-contribute{
+  color:#d95d20!important;
+  background:linear-gradient(145deg,#fff5ee,#ffeadc)!important;
+  border-color:#f8ddcd!important;
+  box-shadow:0 5px 14px rgba(222,100,43,.07);
+}
+.portfolio-card-actions .portfolio-history-btn{
+  color:#4e5b6d!important;
+  background:linear-gradient(145deg,#f8f9fb,#edf1f6)!important;
+  border-color:#e6eaf0!important;
+  box-shadow:0 5px 14px rgba(49,65,88,.05);
+}
+.portfolio-action-icon{
+  flex:0 0 34px;
+  width:34px;height:34px;
+  display:grid;place-items:center;
+  border-radius:11px;
+  font-size:21px;
+  font-weight:600;
+  line-height:1;
+}
+.portfolio-action-contribute .portfolio-action-icon{
+  color:#e66b2d;
+  background:rgba(255,255,255,.78);
+  box-shadow:inset 0 0 0 1px rgba(231,112,54,.12);
+}
+.portfolio-history-btn .portfolio-action-icon{
+  color:#66758a;
+  background:rgba(255,255,255,.85);
+  box-shadow:inset 0 0 0 1px rgba(90,108,132,.10);
+}
+.portfolio-action-copy{
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  flex-direction:column;
+  gap:4px;
+}
+.portfolio-action-copy strong{
+  font-size:clamp(10px,2.9vw,12px);
+  line-height:1.15;
+  font-weight:800;
+  white-space:nowrap;
+}
+.portfolio-action-copy small{
+  font-size:9px;
+  line-height:1.2;
+  font-weight:500;
+  color:#9299a4;
+  white-space:nowrap;
+}
+.portfolio-action-arrow{
+  flex:0 0 auto;
+  align-self:flex-start;
+  font-size:14px;
+  line-height:1;
+  opacity:.65;
+}
+.portfolio-card-actions button:hover{
+  box-shadow:0 8px 20px rgba(39,50,66,.10);
+  border-color:#e2e6ec!important;
+}
+@media(max-width:390px){
+  .portfolio-card-actions{gap:8px!important}
+  .portfolio-card-actions button{gap:7px!important;padding:9px 8px!important;min-height:62px!important;border-radius:14px!important}
+  .portfolio-action-icon{flex-basis:30px;width:30px;height:30px;border-radius:9px;font-size:19px}
+  .portfolio-action-copy strong{font-size:10px}
+  .portfolio-action-copy small{font-size:8px}
+  .portfolio-action-arrow{font-size:12px}
+}
+@media(max-width:340px){
+  .portfolio-card-actions{grid-template-columns:1fr}
+}
