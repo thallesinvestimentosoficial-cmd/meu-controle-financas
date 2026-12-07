@@ -227,7 +227,8 @@ async function authenticatedView(session) {
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
   const allBills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const bills=allBills.filter(b=>!b.isLoan);
-  const todayKey=new Date().toLocaleDateString('en-CA');
+  const localToday=new Date();
+  const todayKey=localToday.getFullYear()+'-'+String(localToday.getMonth()+1).padStart(2,'0')+'-'+String(localToday.getDate()).padStart(2,'0');
   const currentMonthKey=todayKey.slice(0,7);
   const pendingMonthIds=new Set();
   const overdueIds=new Set();
