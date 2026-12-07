@@ -238,7 +238,6 @@ async function showSupportPage(){
       e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),message=String(new FormData(form).get('reply')||'').trim();if(!message)return;button.disabled=true;
       const {error:replyError}=await supabase.from('mcf_support_replies').insert({message_id:messageId,author_id:user.id,is_master:false,message});
       if(replyError){button.disabled=false;button.textContent='Erro ao enviar. Tente novamente';return;}
-      await supabase.from('mcf_support_messages').update({status:'aguardando',updated_at:new Date().toISOString()}).eq('id',messageId);
       await renderThread(messageId);
     });
   }
