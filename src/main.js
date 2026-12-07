@@ -125,7 +125,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.02';
+const APP_RELEASE_VERSION = '2026.12.07.03';
 let cloudSyncUser = null;
 let serviceWorkerReady = null;
 let serviceWorkerMessageBound = false;
