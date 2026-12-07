@@ -1587,3 +1587,34 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 @keyframes logoutCardIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:390px){.profile-identity-card{gap:12px!important;padding:14px!important}.profile-identity-card .profile-photo-preview{width:62px!important;height:62px!important}.logout-confirm-card{padding:24px 18px 19px}.logout-confirm-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.logout-confirm-backdrop,.logout-confirm-card,.logout-spinner{animation:none!important}}
+
+
+/* Gastos diarios: formulario e painel */
+.daily-expense-modal,.daily-expenses-page{max-height:min(88dvh,900px);overflow-y:auto;overscroll-behavior:contain}
+.daily-expense-choice .menu-option-icon{background:linear-gradient(145deg,#eaf8f2,#d8f1e6);color:#22966f}
+.daily-category-field{margin:18px 0 16px}
+.daily-category-title{display:block;margin-bottom:11px;color:#394150;font-size:13px;font-weight:800}
+.daily-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.daily-category-option{position:relative;display:flex;min-height:88px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 5px;border:1px solid #e8ebf0;border-radius:15px;background:#fafbfc;color:#596373;cursor:pointer;text-align:center;transition:border-color .2s,background .2s,transform .2s}
+.daily-category-option input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.daily-category-option strong{font-size:11px;font-weight:800}
+.daily-category-icon{display:grid;width:31px;height:31px;place-items:center;border-radius:10px;background:#eef1f5;color:#687587;font-size:20px}
+.daily-category-option.selected{border-color:#f28a50;background:#fff5ef;color:#d95e23;box-shadow:0 5px 16px #e96b3014}
+.daily-category-option.selected .daily-category-icon{background:#ffe5d5;color:#e96b30}
+.daily-category-option:focus-within{outline:2px solid #f3a16f;outline-offset:2px}
+.daily-expense-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.daily-expenses-total{display:flex;flex-direction:column;gap:7px;margin:20px 0;padding:20px;border:1px solid #ffdfce;border-radius:19px;background:linear-gradient(135deg,#fff7f1,#fff)}
+.daily-expenses-total small{color:#a2a9b4;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.daily-expenses-total strong{color:#e9682c;font-size:30px;font-weight:900;letter-spacing:-1px}
+.daily-expenses-total span{color:#89919e;font-size:12px}
+.daily-expenses-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px}
+.daily-expenses-list-heading h3{margin:0;color:#333c49;font-size:16px}
+.daily-expenses-list-heading span{color:#8c95a3;font-size:11px}
+.daily-expenses-list{display:grid;gap:9px;margin-bottom:18px}
+.daily-expense-row{display:flex;align-items:center;gap:11px;padding:13px 11px;border:1px solid #edf0f4;border-radius:14px;background:#fff}
+.daily-expense-row-icon{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;border-radius:12px;background:#fff0e7;color:#e66a30;font-size:21px}
+.daily-expense-row-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.daily-expense-row-copy strong{overflow:hidden;color:#343d4a;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.daily-expense-row-copy small{color:#929aa6;font-size:10px}
+.daily-expense-row-value{color:#e66a30;font-size:12px;white-space:nowrap}
+@media(max-width:390px){.daily-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-expense-fields{grid-template-columns:1fr}.daily-category-option{min-height:76px}}
