@@ -132,7 +132,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.07';
+const APP_RELEASE_VERSION = '2026.12.07.08';
 let cloudSyncUser = null;
 let userNotificationRealtimeChannel = null;
 let userNotificationRealtimeUserId = null;
@@ -1981,8 +1981,7 @@ function renderAccountDeletionConfirmation(){
   const button=app.querySelector('#confirmPermanentDeletion');
   const status=app.querySelector('#confirmDeletionStatus');
   button.addEventListener('click',async()=>{
-    if(!window.confirm('Tem certeza que deseja excluir permanentemente todas as suas informações e dados? Esta ação não poderá ser desfeita.'))return;
-    button.disabled=true;button.textContent='CONFIRMANDO EXCLUSÃO...';status.textContent='Validando seu link com segurança...';
+    button.disabled=true;button.textContent='EXCLUINDO SUA CONTA...';status.textContent='Excluindo permanentemente sua conta e todos os seus dados...';
     try{
       const {data,error}=await supabase.functions.invoke('confirm-account-deletion',{body:{token}});
       if(error)throw error;
