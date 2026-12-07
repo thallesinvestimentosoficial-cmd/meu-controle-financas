@@ -1822,29 +1822,31 @@ function buildBillReportCanvas(bill,schedule){
 }
 
 async function makeImagePdf(jpegBlob,imageWidth,imageHeight){
-  const bytes=new Uint8Array(await jpegBlob.arrayBuffer());
-  const pageWidth=595.28,pageHeight=841.89;
-  const scaledHeight=pageWidth*imageHeight/imageWidth;
-  const objects=[];
-  const add=value=>{objects.push(value);return objects.length;};
-  const catalogId=add('');
-  const pagesId=add('');
-  const imageId=add('<< /Type /XObject /Subtype /Image /Width '+imageWidth+' /Height '+imageHeight+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n'+String.fromCharCode(...bytes)+'\nendstream');
-  const contentId=add('<< /Length 52 >>\nstream\nq\n'+pageWidth+' 0 0 '+scaledHeight+' 0 0 cm\n/Im0 Do\nQ\nendstream');
-  const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 '+pageWidth+' '+scaledHeight+'] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>');
-  objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
-  objects[pagesId-1]='<< /Type /Pages /Kids ['+pageId+' 0 R] /Count 1 >>';
-  let pdf='%PDF-1.4\n',offsets=[0];
+  const jpeg=new Uint8Array(await jpegBlob.arrayBuffer());
+  const pageWidth=595.28,pageHeight=pageWidth*imageHeight/imageWidth;
+  const enc=value=>new TextEncoder().encode(value);
+  const content='q\\n'+pageWidth+' 0 0 '+pageHeight+' 0 0 cm\\n/Im0 Do\\nQ';
+  const objects=[
+    [enc('<< /Type /Catalog /Pages 2 0 R >>')],
+    [enc('<< /Type /Pages /Kids [5 0 R] /Count 1 >>')],
+    [enc('<< /Type /XObject /Subtype /Image /Width '+imageWidth+' /Height '+imageHeight+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\\nstream\\n'),jpeg,enc('\\nendstream')],
+    [enc('<< /Length '+enc(content).length+' >>\\nstream\\n'+content+'\\nendstream')],
+    [enc('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageWidth+' '+pageHeight+'] /Resources << /XObject << /Im0 3 0 R >> >> /Contents 4 0 R >>')]
+  ];
+  const chunks=[enc('%PDF-1.4\\n')],offsets=[0];
+  let byteLength=chunks[0].length;
   for(let i=0;i<objects.length;i++){
-    offsets.push(pdf.length);
-    pdf+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';
+    offsets.push(byteLength);
+    const head=enc((i+1)+' 0 obj\\n'),tail=enc('\\nendobj\\n');
+    chunks.push(head,...objects[i],tail);
+    byteLength+=head.length+tail.length+objects[i].reduce((sum,part)=>sum+part.length,0);
   }
-  const xref=pdf.length;
-  pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
-  for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
-  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
-  const head=new TextEncoder().encode(pdf);
-  return new Blob([head],{type:'application/pdf'});
+  const xrefOffset=byteLength;
+  let xref='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';
+  for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
+  xref+='trailer\\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xrefOffset+'\\n%%EOF';
+  chunks.push(enc(xref));
+  return new Blob(chunks,{type:'application/pdf'});
 }
 
 function showLoansPage(){
