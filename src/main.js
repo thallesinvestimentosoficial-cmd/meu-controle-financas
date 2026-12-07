@@ -337,13 +337,6 @@ function showInvestmentsPortfolio(){
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="portfolioBackdrop"><section class="account-modal investments-portfolio-page">
     <button class="modal-close" id="closePortfolio">×</button><span class="modal-kicker">PATRIMÔNIO E APORTES</span><h2>Meus investimentos</h2><p>Acompanhe quanto você investe por mês, onde está aplicado e quanto já acumulou para cada objetivo.</p>
     <div class="portfolio-summary"><div><small>TOTAL ACUMULADO</small><strong>${money(total)}</strong></div><div><small>APORTES MENSAIS</small><strong>${money(monthly)}</strong></div></div>
-    <section class="budget-rule-section">
-      <div class="budget-rule-section-title"><div><span class="modal-kicker">MÉTODO 50 · 30 · 20</span><h3>Planeje sua renda</h3><p>Uma regra simples para equilibrar o presente e construir seu futuro.</p></div><span class="budget-rule-badge">50/30/20</span></div>
-      <div class="budget-income-line"><div><small>RENDA MENSAL CONSIDERADA</small><strong id="budgetIncomeDisplay">${money(planningIncome)}</strong></div><button type="button" id="editBudgetIncome">Ajustar renda</button></div>
-      <form class="budget-income-editor" id="budgetIncomeForm" hidden><label>Renda mensal (R$)<input id="budgetIncomeInput" type="number" min="0" step="0.01" value="${planningIncome||''}" placeholder="Informe sua renda mensal"></label><button class="primary-button" type="submit">Atualizar planejamento</button></form>
-      <div class="budget-rule-cards">${planningMarkup()}</div>
-      <div class="budget-rule-footer"><strong>A regra é simples, mas o impacto é gigante!</strong><span>Organize seu dinheiro hoje para viver com mais liberdade amanhã.</span></div>
-    </section>
     <button class="primary-button submit-button portfolio-add-button" id="addInvestment">＋ Cadastrar investimento</button>
     <div class="portfolio-list-heading"><h3>Seus investimentos</h3><span>${items.length} cadastrado(s)</span></div>
     ${cards||'<div class="empty-bills portfolio-empty"><strong>Nenhum investimento cadastrado</strong><p>Cadastre seu primeiro investimento para acompanhar os aportes mensais e o patrimônio acumulado.</p></div>'}
@@ -441,20 +434,19 @@ function showInvestmentPage(){
   const saved=localStorage.getItem('mcf-monthly-income')||'';
   const amount=Number(String(saved).replace(',','.'))||0;
   const defaults=[
-    {name:'Necessidades',percent:50,desc:'Despesas essenciais do dia a dia',color:'#ef6b2e'},
-    {name:'Gastos de casa',percent:15,desc:'Despesas do lar, como aluguel, água e luz',color:'#64748b'},
-    {name:'Lazer',percent:15,desc:'Passeios e gastos pessoais',color:'#9b72cf'},
-    {name:'Investimentos',percent:10,desc:'Construção do patrimônio',color:'#269b72'},
-    {name:'Gastos fixos',percent:10,desc:'Compromissos e despesas recorrentes',color:'#d6a12d'}
+    {name:'Necessidades',percent:50,desc:'Essenciais para viver',color:'#48a832',subtitle:'Essenciais para viver',goal:'Cobrir suas despesas essenciais e manter sua rotina funcionando.',tip:'Revise seus gastos fixos e elimine o que não for essencial.',items:['Moradia (aluguel ou financiamento)','Contas: água, luz, internet e gás','Alimentação','Transporte','Saúde','Seguros','Cuidados pessoais']},
+    {name:'Desejos',percent:30,desc:'O que traz prazer e qualidade de vida',color:'#e5aa16',subtitle:'O que traz prazer e qualidade de vida',goal:'Aproveitar a vida sem sair do controle financeiro.',tip:'Gaste com o que realmente te faz feliz, mas com consciência!',items:['Lazer e hobbies','Restaurantes e delivery','Viagens','Assinaturas: streaming, música e apps','Compras pessoais','Presentes']},
+    {name:'Poupança e investimentos',percent:20,desc:'O que garante seu futuro',color:'#2879bd',subtitle:'O que garante seu futuro',goal:'Construir segurança financeira e realizar seus sonhos.',tip:'Pague-se primeiro! Priorize seu futuro todos os meses.',items:['Poupança de emergência','Investimentos','Aposentadoria','Quitar dívidas','Metas de longo prazo: casa, carro e estudos']}
   ];
-  let categories=defaults;
+  let categories=defaults.map(x=>({...x}));
   try{
     const stored=JSON.parse(localStorage.getItem('mcf-investment-categories')||'null');
-    if(Array.isArray(stored)&&stored.length)categories=stored.map((cat,i)=>({...defaults[i%defaults.length],...cat,name:String(cat.name||'').slice(0,40),percent:Number(cat.percent)||0}));
+    if(Array.isArray(stored)&&stored.length===3)categories=stored.map((cat,i)=>({...defaults[i],...cat,items:defaults[i].items,name:String(cat.name||defaults[i].name).slice(0,40),percent:Number(cat.percent)||0}));
+    else localStorage.setItem('mcf-investment-categories',JSON.stringify(categories));
   }catch(_){}
   const safeName=value=>escapeHtml(String(value||''));
   const totalPercent=()=>categories.reduce((sum,cat)=>sum+Number(cat.percent||0),0);
-  const allocationMarkup=()=>categories.map((cat,i)=>`<div class="allocation-row"><div class="allocation-top"><span><i style="background:${cat.color}"></i><strong>${safeName(cat.name)}</strong></span><b>${Number(cat.percent)}%</b></div><div class="allocation-track"><div style="width:${Math.max(0,Math.min(100,Number(cat.percent)||0))}%;background:${cat.color}"></div></div><small>${safeName(cat.desc)}</small><strong class="allocation-value" data-allocation="${i}">${formatMoney(amount*Number(cat.percent||0)/100)}</strong></div>`).join('');
+  const allocationMarkup=()=>categories.map((cat,i)=>`<article class="allocation-row strategy-allocation-card" style="--strategy-color:${cat.color}"><div class="allocation-top"><span><i style="background:${cat.color}"></i><strong>${safeName(cat.name)}</strong></span><b>${Number(cat.percent)}%</b></div><div class="allocation-track"><div style="width:${Math.max(0,Math.min(100,Number(cat.percent)||0))}%;background:${cat.color}"></div></div><small>${safeName(cat.desc)}</small><strong class="allocation-value" data-allocation="${i}">${formatMoney(amount*Number(cat.percent||0)/100)}</strong><div class="strategy-detail"><strong>INCLUI</strong><ul>${cat.items.map(item=>`<li>${safeName(item)}</li>`).join('')}</ul><div class="strategy-objective"><b>OBJETIVO</b><p>${safeName(cat.goal)}</p></div><div class="strategy-tip"><b>DICA</b><p>${safeName(cat.tip)}</p></div></div></article>`).join('');
   const settingsMarkup=()=>categories.map((cat,i)=>`<div class="investment-setting-row"><div class="investment-setting-heading"><span class="investment-color-dot" style="background:${cat.color}"></span><strong>Categoria ${i+1}</strong></div><label>Nome do item<input data-category-name="${i}" maxlength="40" value="${escapeAttr(cat.name)}" placeholder="Nome da categoria"></label><label>Percentual (%)<input data-category-percent="${i}" type="number" min="0" max="100" step="0.1" value="${Number(cat.percent)}"></label></div>`).join('');
   const render=()=>{
     root.innerHTML=`<div class="modal-backdrop" id="investmentBackdrop"><section class="account-modal investment-page">
