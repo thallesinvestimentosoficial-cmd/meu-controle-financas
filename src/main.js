@@ -1776,7 +1776,7 @@ function buildBillReportCanvas(bill,schedule){
   const current=pending[0]||null;
   const date=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
   const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}};
-  const txt=(value,x,y,size=28,color=dark,weight=500)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;ctx.fillText(String(value),x,y);};
+  const txt=(value,x,y,size=28,color=dark,weight=500)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';ctx.fillText(String(value),x,y);};
   const right=(value,x,y,size=28,color=dark,weight=600)=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;ctx.textAlign='right';ctx.fillText(String(value),x,y);ctx.textAlign='left';};
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
   ctx.fillStyle=orange;ctx.fillRect(0,0,width,18);
