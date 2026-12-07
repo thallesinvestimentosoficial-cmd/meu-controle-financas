@@ -856,7 +856,7 @@ async function persistDailyExpenses(expenses){
 }
 function showDailyExpenseModal(){
   const root=document.querySelector('#modalRoot'),today=localDateValue();
-  root.innerHTML=\`<div class="modal-backdrop" id="dailyExpenseBackdrop"><section class="account-modal daily-expense-modal">
+  root.innerHTML=`<div class="modal-backdrop" id="dailyExpenseBackdrop"><section class="account-modal daily-expense-modal">
     <button class="modal-close" id="closeDailyExpense" aria-label="Fechar">×</button>
     <span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Registrar gasto diário</h2>
     <p>Registre cada compra ou despesa e classifique para acompanhar melhor seu dinheiro.</p>
@@ -876,7 +876,7 @@ function showDailyExpenseModal(){
       </div>
       <button class="primary-button submit-button" type="submit">Salvar gasto <span>↗</span></button>
     </form>
-  </section></div>\`;
+  </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeDailyExpense').addEventListener('click',close);
   document.querySelector('#dailyExpenseBackdrop').addEventListener('click',e=>{if(e.target.id==='dailyExpenseBackdrop')close();});
@@ -897,14 +897,14 @@ function showDailyExpensesPage(){
   const total=current.reduce((sum,item)=>sum+Number(item.amount||0),0);
   const labels={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
   const icons={casa:'⌂',pessoal:'♙',lazer:'✦',investimento:'↗'};
-  root.innerHTML=\`<div class="modal-backdrop page-backdrop" id="dailyExpensesPageBackdrop"><section class="account-modal daily-expenses-page">
+  root.innerHTML=`<div class="modal-backdrop page-backdrop" id="dailyExpensesPageBackdrop"><section class="account-modal daily-expenses-page">
     <button class="modal-close" id="closeDailyExpensesPage" aria-label="Fechar">×</button>
     <span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Gastos diários</h2><p>Acompanhe suas compras e despesas por categoria.</p>
     <div class="daily-expenses-total"><small>TOTAL DESTE MÊS</small><strong>\${formatMoney(total)}</strong><span>\${current.length} lançamento(s) no mês</span></div>
     <div class="daily-expenses-list-heading"><h3>Lançamentos recentes</h3><span>\${expenses.length} registro(s)</span></div>
-    <div class="daily-expenses-list">\${expenses.length?expenses.map(item=>\`<article class="daily-expense-row"><span class="daily-expense-row-icon">\${icons[item.category]||'•'}</span><div class="daily-expense-row-copy"><strong>\${escapeHtml(item.name)}</strong><small>\${labels[item.category]||'Sem categoria'} · \${new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')}</small></div><strong class="daily-expense-row-value">\${formatMoney(item.amount)}</strong></article>\`).join(''):'<p class="empty-bills">Nenhum gasto diário registrado ainda.</p>'}</div>
+    <div class="daily-expenses-list">\${expenses.length?expenses.map(item=>`<article class="daily-expense-row"><span class="daily-expense-row-icon">\${icons[item.category]||'•'}</span><div class="daily-expense-row-copy"><strong>\${escapeHtml(item.name)}</strong><small>\${labels[item.category]||'Sem categoria'} · \${new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')}</small></div><strong class="daily-expense-row-value">\${formatMoney(item.amount)}</strong></article>`).join(''):'<p class="empty-bills">Nenhum gasto diário registrado ainda.</p>'}</div>
     <button class="primary-button submit-button" id="addAnotherDailyExpense">＋ Registrar outro gasto</button>
-  </section></div>\`;
+  </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeDailyExpensesPage').addEventListener('click',close);
   document.querySelector('#dailyExpensesPageBackdrop').addEventListener('click',e=>{if(e.target.id==='dailyExpensesPageBackdrop')close();});
