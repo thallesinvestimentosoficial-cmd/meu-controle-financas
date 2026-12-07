@@ -1021,6 +1021,7 @@ function showNewBillModal(mode='bill'){
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">${isLoanMode?'CONTROLE DE EMPRÉSTIMOS':'CONTAS A PAGAR'}</span><h2>${isLoanMode?'Registrar empréstimo':'Registrar débito'}</h2><p>${isLoanMode?'Cadastre um empréstimo, acompanhe as parcelas mensais e controle quanto falta quitar.':'Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.'}</p>
     <form id="billForm">
       <label>${isLoanMode?'Nome do empréstimo':'Nome da conta a pagar'}<input name="name" placeholder="${isLoanMode?'Ex.: Empréstimo pessoal, veículo':'Ex.: Aluguel, Internet, Energia'}" required maxlength="100"></label>
+      ${isLoanMode?`<label class="clt-loan-switch-row" for="isCltLoan"><span class="clt-loan-switch-copy"><strong>Empréstimo CLT</strong><small>Não incluir este empréstimo nos gastos do mês</small></span><input type="checkbox" role="switch" name="isCltLoan" id="isCltLoan" class="clt-loan-switch"><span class="clt-loan-switch-track" aria-hidden="true"><i></i></span></label>`:''}
       <label>${isLoanMode?'Vencimento da primeira parcela':'Data de vencimento'}<input name="dueDate" type="date" required></label>
       <div class="bill-kind-selector">
         <span class="bill-kind-title">Tipo de conta</span>
@@ -1079,7 +1080,7 @@ function showNewBillModal(mode='bill'){
     if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){alert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isLoan:isLoanMode,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isLoan:isLoanMode,isCltLoan:isLoanMode&&fd.get('isCltLoan')==='on',totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     persistBills(bills);
     root.innerHTML='';
     if(isLoanMode)showLoansPage();
@@ -1209,6 +1210,7 @@ function showMonthlyBillsSummary(){
     });
 
     if(bill.isLoan){
+      if(bill.isCltLoan)return;
       const paid=installments.reduce((sum,inst)=>sum+Math.min(Number(inst.amount||0),Number(inst.paidAmount||0)),0);
       if(paid>0.009) monthItems.push({id:null,name:bill.name,amount:paid,paid,dueLabel:'Parcelas pagas no mês',kind:'Empréstimo · pagamento',type:'loan'});
       return;
