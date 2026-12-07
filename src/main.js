@@ -349,79 +349,156 @@ async function authenticatedView(session) {
 
 
 
-function showShoppingCartPage(){
+async function showShoppingCartPage(){
   const root=document.querySelector('#modalRoot');
   const catalog={
-    market:[
-      'Absorvente','Água sanitária','Álcool 70%','Amaciante','Arroz','Aveia','Azeite','Azeitona',
-      'Biscoito','Café','Canela','Cereal matinal','Chá','Chocolate','Condicionador','Creme de leite',
-      'Creme dental','Desinfetante','Detergente','Ervilha','Farinha de mandioca','Farinha de trigo',
-      'Feijão','Fermento','Fio dental','Fósforo','Gelatina','Guardanapo','Leite','Leite condensado',
-      'Macarrão','Maionese','Margarina','Milho','Molho de tomate','Mostarda','Óleo','Papel higiênico',
-      'Papel toalha','Sabão em barra','Sabão em pó','Sabonete','Sal','Shampoo','Condicionador',
-      'Suco','Tempero pronto','Vinagre'
-    ],
-    butcher:[
-      'Acém','Alcatra','Bisteca suína','Carne moída','Contra-filé','Costela bovina','Coxa de frango',
-      'Coxa e sobrecoxa','Fígado bovino','Filé de frango','Frango inteiro','Lagarto','Linguiça calabresa',
-      'Linguiça toscana','Maminha','Músculo','Paleta bovina','Patinho','Peito bovino','Peito de frango',
-      'Picanha','Pernil suíno','Bisteca bovina','Cupim'
-    ],
-    produce:[
-      'Abacate','Abacaxi','Abóbora','Abobrinha','Acelga','Agrião','Alface','Alho','Banana','Batata',
-      'Batata-doce','Berinjela','Beterraba','Brócolis','Cebola','Cenoura','Chuchu','Coentro','Couve',
-      'Couve-flor','Espinafre','Laranja','Limão','Maçã','Mamão','Manga','Maracujá','Melancia','Melão',
-      'Morango','Pepino','Pimentão','Quiabo','Repolho','Rúcula','Tomate','Uva'
-    ]
+    market:['Absorvente','Água sanitária','Álcool 70%','Amaciante','Arroz','Aveia','Azeite','Azeitona','Biscoito','Café','Canela','Cereal matinal','Chá','Chocolate','Condicionador','Creme de leite','Creme dental','Desinfetante','Detergente','Ervilha','Farinha de mandioca','Farinha de trigo','Feijão','Fermento','Fio dental','Fósforo','Gelatina','Guardanapo','Leite','Leite condensado','Macarrão','Maionese','Margarina','Milho','Molho de tomate','Mostarda','Óleo','Papel higiênico','Papel toalha','Sabão em barra','Sabão em pó','Sabonete','Sal','Shampoo','Suco','Tempero pronto','Vinagre'],
+    butcher:['Acém','Alcatra','Bisteca bovina','Bisteca suína','Carne moída','Contra-filé','Costela bovina','Coxa de frango','Coxa e sobrecoxa','Cupim','Fígado bovino','Filé de frango','Frango inteiro','Lagarto','Linguiça calabresa','Linguiça toscana','Maminha','Músculo','Paleta bovina','Patinho','Peito bovino','Peito de frango','Pernil suíno','Picanha'],
+    produce:['Abacate','Abacaxi','Abóbora','Abobrinha','Acelga','Agrião','Alface','Alho','Banana','Batata','Batata-doce','Berinjela','Beterraba','Brócolis','Cebola','Cenoura','Chuchu','Coentro','Couve','Couve-flor','Espinafre','Laranja','Limão','Maçã','Mamão','Manga','Maracujá','Melancia','Melão','Morango','Pepino','Pimentão','Quiabo','Repolho','Rúcula','Tomate','Uva']
   };
   const labels={market:'Mercado',butcher:'Açougue',produce:'Hortifruti'};
   const icons={market:'🛒',butcher:'🥩',produce:'🥬'};
   const defaultUnit={market:'un',butcher:'kg',produce:'kg'};
   const units=['un','kg','g','L','ml','pacote','caixa','dúzia','maço'];
-  let active='market',query='';
   const storageKey='mcf-shopping-cart';
-  const load=()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'[]')}catch(_){return []}};
-  let items=load();
-  const save=()=>localStorage.setItem(storageKey,JSON.stringify(items));
+  const load=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}};
+  let items=load(storageKey);
+  let priceHistory=load('mcf-shopping-price-history');
+  let active='market',query='',editorBusy=false;
   const money=v=>formatMoney(Number(v)||0);
+  const parsePrice=value=>{
+    let s=String(value||'').trim().replace(/[R$\s]/g,'');
+    if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+    const n=Number(s);return Number.isFinite(n)&&n>=0?n:0;
+  };
+  const productKey=(name,category,unit)=>category+'|'+String(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim()+'|'+unit;
+  const historyFor=(name,category,unit)=>{
+    const key=productKey(name,category,unit);
+    return priceHistory.find(p=>p.product_key===key)||null;
+  };
+  const saveLocal=()=>{
+    localStorage.setItem(storageKey,JSON.stringify(items));
+    localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+  };
+  const syncItem=async item=>{
+    if(!supabase)return;
+    try{
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user)return;
+      const {error}=await supabase.from('mcf_shopping_items').upsert({user_id:user.id,item_id:String(item.id),item_data:item,updated_at:new Date().toISOString()},{onConflict:'user_id,item_id'});
+      if(error)throw error;
+    }catch(error){console.warn('Falha ao sincronizar item da lista:',error.message);}
+  };
+  const removeCloudItem=async id=>{
+    if(!supabase)return;
+    try{
+      const {data:{user}}=await supabase.auth.getUser();
+      if(user){const {error}=await supabase.from('mcf_shopping_items').delete().eq('user_id',user.id).eq('item_id',String(id));if(error)throw error;}
+    }catch(error){console.warn('Falha ao remover item da nuvem:',error.message);}
+  };
+  const savePriceHistory=async item=>{
+    const price=Number(item.price)||0;
+    if(price<=0)return;
+    const key=productKey(item.name,item.category,item.unit||defaultUnit[item.category]||'un');
+    const row={product_key:key,product_name:item.name,category:item.category,unit:item.unit||'un',last_price:price,last_purchased_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const existing=priceHistory.findIndex(p=>p.product_key===key);
+    if(existing>=0)priceHistory[existing]=row;else priceHistory.unshift(row);
+    localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+    if(!supabase)return;
+    try{
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user)return;
+      const {error}=await supabase.from('mcf_shopping_price_history').upsert({user_id:user.id,...row},{onConflict:'user_id,product_key'});
+      if(error)throw error;
+    }catch(error){console.warn('Falha ao salvar histórico de preços:',error.message);}
+  };
+  if(supabase){
+    try{
+      const {data:{user}}=await supabase.auth.getUser();
+      if(user){
+        const [cloudItems,cloudPrices]=await Promise.all([
+          supabase.from('mcf_shopping_items').select('item_id,item_data,updated_at').eq('user_id',user.id),
+          supabase.from('mcf_shopping_price_history').select('product_key,product_name,category,unit,last_price,last_purchased_at,updated_at').eq('user_id',user.id)
+        ]);
+        if(!cloudItems.error){
+          const merged=new Map((cloudItems.data||[]).map(row=>[String(row.item_id),row.item_data]));
+          items.forEach(item=>{const cloud=merged.get(String(item.id));if(!cloud||new Date(item.updatedAt||0)>new Date(cloud.updatedAt||0))merged.set(String(item.id),item);});
+          items=[...merged.values()].filter(Boolean);
+          saveLocal();
+          if(items.length)await supabase.from('mcf_shopping_items').upsert(items.map(item=>({user_id:user.id,item_id:String(item.id),item_data:item,updated_at:new Date().toISOString()})),{onConflict:'user_id,item_id'});
+        }
+        if(!cloudPrices.error){
+          const merged=new Map((cloudPrices.data||[]).map(row=>[row.product_key,row]));
+          priceHistory.forEach(row=>{const cloud=merged.get(row.product_key);if(!cloud||new Date(row.updated_at||0)>new Date(cloud.updated_at||0))merged.set(row.product_key,row);});
+          priceHistory=[...merged.values()];
+          localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+          const rows=priceHistory.map(row=>({user_id:user.id,...row}));
+          if(rows.length)await supabase.from('mcf_shopping_price_history').upsert(rows,{onConflict:'user_id,product_key'});
+        }
+      }
+    }catch(error){console.warn('Não foi possível carregar a lista da nuvem:',error.message);}
+  }
+  const close=()=>root.innerHTML='';
   const render=()=>{
     const filtered=catalog[active].filter(n=>n.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
     const cartTotal=items.reduce((s,x)=>s+Number(x.qty||0)*Number(x.price||0),0);
     const done=items.filter(x=>x.done).length;
     const categories=Object.keys(catalog).map(k=>'<button type="button" class="shopping-category '+(active===k?'active':'')+'" data-shopping-category="'+k+'"><span>'+icons[k]+'</span><strong>'+labels[k]+'</strong><small>'+items.filter(x=>x.category===k).length+' itens</small></button>').join('');
-    const products=filtered.map(n=>'<button type="button" class="shopping-product" data-add-product="'+escapeAttr(n)+'"><span>'+escapeHtml(n)+'</span><i>+</i></button>').join('')||'<p class="shopping-empty">Nenhum produto encontrado. Você pode cadastrar um produto personalizado abaixo.</p>';
-    const cart=items.map((x,i)=>'<article class="shopping-cart-row '+(x.done?'is-done':'')+'"><button type="button" class="shopping-check" data-toggle-shopping="'+i+'" aria-label="Marcar como comprado">'+(x.done?'✓':'')+'</button><div class="shopping-cart-copy"><strong>'+escapeHtml(x.name)+'</strong><small>'+labels[x.category]+' · '+Number(x.qty||0)+' '+escapeHtml(x.unit||'un')+(Number(x.price)>0?' · '+money(x.price)+' cada':'')+'</small></div><div class="shopping-row-actions"><input type="number" min="0.01" step="0.01" value="'+Number(x.qty||0)+'" data-edit-qty="'+i+'" aria-label="Quantidade"><input type="number" min="0" step="0.01" value="'+Number(x.price||0)+'" data-edit-price="'+i+'" aria-label="Preço unitário em reais" placeholder="R$"><button type="button" data-qty-minus="'+i+'" aria-label="Diminuir">−</button><button type="button" data-qty-plus="'+i+'" aria-label="Aumentar">+</button><button type="button" data-remove-shopping="'+i+'" aria-label="Excluir">×</button></div></article>').join('')||'<p class="shopping-empty">Seu carrinho está vazio. Escolha produtos para começar.</p>';
-    root.innerHTML='<div class="modal-backdrop page-backdrop" id="shoppingBackdrop"><section class="account-modal shopping-page"><button class="modal-close" id="closeShopping" aria-label="Fechar">×</button><span class="modal-kicker">LISTA INTELIGENTE DE COMPRAS</span><h2>Meu carrinho</h2><p>Separe suas compras por setor, escolha quantidades e acompanhe o total estimado.</p><div class="shopping-summary"><div><small>ITENS NO CARRINHO</small><strong>'+items.length+'</strong></div><div><small>JÁ COMPRADOS</small><strong>'+done+'</strong></div><div><small>TOTAL ESTIMADO</small><strong>'+money(cartTotal)+'</strong></div></div><div class="shopping-category-grid">'+categories+'</div><div class="shopping-section-heading"><div><span class="shopping-section-kicker">'+icons[active]+' '+labels[active].toUpperCase()+'</span><h3>Adicionar produtos</h3></div><span class="shopping-alpha">A–Z</span></div><label class="shopping-search"><span>⌕</span><input id="shoppingSearch" type="search" placeholder="Buscar produto..." value="'+escapeAttr(query)+'"></label><div class="shopping-product-list">'+products+'</div><details class="shopping-custom"><summary>＋ Adicionar produto personalizado</summary><form id="shoppingCustomForm"><label>Nome do produto<input name="name" maxlength="70" placeholder="Ex.: detergente neutro" required></label><div class="shopping-form-grid"><label>Quantidade<input name="qty" type="number" min="0.01" step="0.01" value="1" required></label><label>Unidade<select name="unit">'+units.map(u=>'<option value="'+u+'" '+(u===defaultUnit[active]?'selected':'')+'>'+u+'</option>').join('')+'</select></label><label>Preço unitário (R$)<input name="price" inputmode="decimal" placeholder="Opcional"></label></div><button class="primary-button" type="submit">Adicionar ao carrinho <span>＋</span></button></form></details><div class="shopping-cart-heading"><div><h3>Minha lista</h3><small>'+items.length+' produto(s) · '+done+' concluído(s)</small></div><button type="button" id="clearShoppingDone" '+(done?'':'disabled')+'>Limpar comprados</button></div><div class="shopping-cart-list">'+cart+'</div><div class="shopping-footer"><span>Total estimado</span><strong>'+money(cartTotal)+'</strong></div><p class="shopping-footnote">Os preços são opcionais e servem para estimar o gasto. A lista fica salva neste aparelho. Cadastre qualquer produto que não esteja no catálogo.</p></section></div>';
-    root.querySelector('#closeShopping').addEventListener('click',()=>root.innerHTML='');
-    root.querySelector('#shoppingBackdrop').addEventListener('click',e=>{if(e.target.id==='shoppingBackdrop')root.innerHTML='';});
+    const products=filtered.map(n=>{
+      const prior=historyFor(n,active,defaultUnit[active]);
+      return '<button type="button" class="shopping-product" data-add-product="'+escapeAttr(n)+'"><span><strong>'+escapeHtml(n)+'</strong>'+(prior?'<small>Último preço: '+money(prior.last_price)+' / '+escapeHtml(prior.unit)+'</small>':'<small>Toque para adicionar quantidade e preço</small>')+'</span><i>＋</i></button>';
+    }).join('')||'<p class="shopping-empty">Nenhum produto encontrado. Você pode cadastrar um produto personalizado abaixo.</p>';
+    const cart=items.map((x,i)=>{
+      const subtotal=Number(x.qty||0)*Number(x.price||0);
+      return '<article class="shopping-cart-row '+(x.done?'is-done':'')+'"><button type="button" class="shopping-check" data-toggle-shopping="'+i+'" aria-label="Marcar como comprado">'+(x.done?'✓':'')+'</button><div class="shopping-cart-copy"><strong>'+escapeHtml(x.name)+'</strong><small>'+labels[x.category]+' · '+Number(x.qty||0)+' '+escapeHtml(x.unit||'un')+(Number(x.price)>0?' · '+money(x.price)+' cada':' · preço não informado')+'</small><b>'+(Number(x.price)>0?money(subtotal):'Adicionar preço')+'</b></div><div class="shopping-row-actions"><button type="button" data-edit-shopping="'+i+'" aria-label="Editar produto"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" data-remove-shopping="'+i+'" aria-label="Excluir produto">×</button></div></article>';
+    }).join('')||'<p class="shopping-empty">Sua lista está vazia. Escolha um produto para começar.</p>';
+    root.innerHTML='<div class="modal-backdrop page-backdrop" id="shoppingBackdrop"><section class="account-modal shopping-page shopping-page-upgraded"><button class="modal-close" id="closeShopping" aria-label="Fechar">×</button><span class="modal-kicker">LISTA INTELIGENTE DE COMPRAS</span><h2>Meu carrinho</h2><p>Adicione produtos, informe quantidade e preço e acompanhe seu orçamento.</p><div class="shopping-summary"><div><small>PRODUTOS</small><strong>'+items.length+'</strong></div><div><small>COMPRADOS</small><strong>'+done+'</strong></div><div><small>TOTAL ESTIMADO</small><strong>'+money(cartTotal)+'</strong></div></div><div class="shopping-category-grid">'+categories+'</div><div class="shopping-section-heading"><div><span class="shopping-section-kicker">'+icons[active]+' '+labels[active].toUpperCase()+'</span><h3>Escolha os produtos</h3></div><span class="shopping-alpha">A–Z</span></div><label class="shopping-search"><span>⌕</span><input id="shoppingSearch" type="search" placeholder="Buscar produto..." value="'+escapeAttr(query)+'"></label><div class="shopping-product-list">'+products+'</div><button type="button" class="shopping-custom-trigger" id="shoppingCustomTrigger"><span>＋</span><span><strong>Adicionar produto personalizado</strong><small>Cadastre um item que não está no catálogo</small></span></button><div class="shopping-cart-heading"><div><h3>Minha lista</h3><small>'+items.length+' produto(s) · '+done+' concluído(s)</small></div><button type="button" id="clearShoppingDone" '+(done?'':'disabled')+'>Limpar comprados</button></div><div class="shopping-cart-list">'+cart+'</div><div class="shopping-footer"><span>Total estimado</span><strong>'+money(cartTotal)+'</strong></div><p class="shopping-footnote">Sua lista é sincronizada com sua conta. Os últimos preços ficam guardados como referência para as próximas compras.</p></section></div>';
+    root.querySelector('#closeShopping').addEventListener('click',close);
+    root.querySelector('#shoppingBackdrop').addEventListener('click',e=>{if(e.target.id==='shoppingBackdrop')close();});
     root.querySelectorAll('[data-shopping-category]').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.shoppingCategory;query='';render();}));
     const search=root.querySelector('#shoppingSearch');
     search.addEventListener('input',()=>{const pos=search.selectionStart;query=search.value;render();const next=root.querySelector('#shoppingSearch');next.focus();next.setSelectionRange(pos,pos);});
-    root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>{
-      const name=b.dataset.addProduct;
-      const existing=items.find(x=>x.category===active&&x.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')&&!x.done);
-      if(existing)existing.qty=Number(existing.qty||0)+1;
-      else items.push({id:Date.now()+Math.random(),category:active,name,qty:1,unit:defaultUnit[active],price:0,done:false});
-      save();render();
-    }));
-    root.querySelector('#shoppingCustomForm').addEventListener('submit',e=>{
-      e.preventDefault();const d=new FormData(e.currentTarget);
-      const name=String(d.get('name')||'').trim();if(!name)return;
-      const rawPrice=String(d.get('price')||'').trim();const priceText=rawPrice.includes(',')?rawPrice.replace(/\./g,'').replace(',','.'):rawPrice;
-      items.push({id:Date.now()+Math.random(),category:active,name,qty:Number(d.get('qty')||1),unit:String(d.get('unit')||defaultUnit[active]),price:Number(priceText)||0,done:false});
-      save();query='';render();
+    root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>openProductEditor({name:b.dataset.addProduct,category:active,unit:defaultUnit[active]})));
+    root.querySelector('#shoppingCustomTrigger').addEventListener('click',()=>openProductEditor({name:'',category:active,unit:defaultUnit[active],custom:true}));
+    root.querySelectorAll('[data-toggle-shopping]').forEach(b=>b.addEventListener('click',async()=>{const x=items[Number(b.dataset.toggleShopping)];if(x){x.done=!x.done;x.updatedAt=new Date().toISOString();saveLocal();await syncItem(x);render();}}));
+    root.querySelectorAll('[data-edit-shopping]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.editShopping)];if(x)openProductEditor({...x,editing:true});}));
+    root.querySelectorAll('[data-remove-shopping]').forEach(b=>b.addEventListener('click',async()=>{const x=items[Number(b.dataset.removeShopping)];if(x){items=items.filter(y=>y!==x);saveLocal();await removeCloudItem(x.id);render();}}));
+    root.querySelector('#clearShoppingDone').addEventListener('click',async()=>{const removed=items.filter(x=>x.done);items=items.filter(x=>!x.done);saveLocal();await Promise.all(removed.map(x=>removeCloudItem(x.id)));render();});
+  };
+  const openProductEditor=({name,category,unit,qty,price,done,id,editing,custom})=>{
+    const existing=id?items.find(x=>String(x.id)===String(id)):items.find(x=>x.category===category&&x.name.toLocaleLowerCase('pt-BR')===String(name||'').toLocaleLowerCase('pt-BR')&&!x.done);
+    const saved=historyFor(name||'',category,unit||defaultUnit[category]);
+    const initialQty=qty??existing?.qty??1;
+    const initialPrice=price??existing?.price??saved?.last_price??'';
+    const unitOptions=units.map(u=>'<option value="'+u+'" '+(u===(unit||existing?.unit||defaultUnit[category])?'selected':'')+'>'+u+'</option>').join('');
+    const overlay=document.createElement('div');
+    overlay.className='shopping-editor-backdrop';
+    overlay.innerHTML='<form class="shopping-editor-card" id="shoppingProductForm"><button type="button" class="shopping-editor-close" aria-label="Fechar">×</button><span class="shopping-editor-kicker">'+(editing?'ATUALIZAR PRODUTO':'NOVO ITEM NA LISTA')+'</span><h3>'+(editing?'Editar produto':'Adicionar produto')+'</h3><p>Informe os detalhes da compra. O preço ficará salvo como referência na sua conta.</p><label>Produto<input name="name" maxlength="70" value="'+escapeAttr(name||'')+'" '+(custom||editing?'':'readonly')+' required placeholder="Nome do produto"></label><div class="shopping-editor-grid"><label>Quantidade<input name="qty" type="number" min="0.01" step="0.01" inputmode="decimal" value="'+Number(initialQty||1)+'" required></label><label>Unidade<select name="unit">'+unitOptions+'</select></label></div><label>Preço por unidade (R$)<div class="shopping-price-input"><span>R$</span><input name="price" type="text" inputmode="decimal" autocomplete="off" value="'+(initialPrice!==''?String(initialPrice).replace('.',','):'')+'" placeholder="0,00"></div></label>'+(saved?'<div class="shopping-last-price"><span>◷</span><span><small>SEU ÚLTIMO PREÇO SALVO</small><strong>'+money(saved.last_price)+' / '+escapeHtml(saved.unit)+'</strong></span></div>':'<div class="shopping-last-price no-history"><span>✦</span><span><small>BASE DE PREÇO</small><strong>O preço informado será guardado para a próxima compra.</strong></span></div>')+'<button class="primary-button shopping-editor-submit" type="submit">'+(editing?'Salvar alterações':'Adicionar à minha lista')+' <span>↗</span></button></form>';
+    root.appendChild(overlay);
+    const closeEditor=()=>overlay.remove();
+    overlay.querySelector('.shopping-editor-close').addEventListener('click',closeEditor);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)closeEditor();});
+    overlay.querySelector('#shoppingProductForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(editorBusy)return;
+      const fd=new FormData(e.currentTarget);
+      const finalName=String(fd.get('name')||'').trim();
+      const finalUnit=String(fd.get('unit')||defaultUnit[category]);
+      const finalQty=Number(fd.get('qty'));
+      const finalPrice=parsePrice(fd.get('price'));
+      if(!finalName||!(finalQty>0)){alert('Informe o nome e uma quantidade válida.');return;}
+      editorBusy=true;
+      const button=overlay.querySelector('.shopping-editor-submit');button.disabled=true;button.textContent='Salvando...';
+      let item=existing;
+      if(item){item.name=finalName;item.category=category;item.qty=finalQty;item.unit=finalUnit;item.price=finalPrice;item.updatedAt=new Date().toISOString();}
+      else{item={id:crypto.randomUUID(),category,name:finalName,qty:finalQty,unit:finalUnit,price:finalPrice,done:false,updatedAt:new Date().toISOString()};items.push(item);}
+      saveLocal();
+      await syncItem(item);
+      await savePriceHistory(item);
+      editorBusy=false;closeEditor();render();
     });
-    root.querySelectorAll('[data-toggle-shopping]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.toggleShopping)];if(x)x.done=!x.done;save();render();}));
-    root.querySelectorAll('[data-edit-qty]').forEach(input=>input.addEventListener('change',()=>{const x=items[Number(input.dataset.editQty)];const value=Number(input.value);if(x&&value>0)x.qty=value;else if(x)items=items.filter(y=>y!==x);save();render();}));
-    root.querySelectorAll('[data-edit-price]').forEach(input=>input.addEventListener('change',()=>{const x=items[Number(input.dataset.editPrice)];if(x){x.price=Math.max(0,Number(input.value)||0);save();render();}}));
-    root.querySelectorAll('[data-qty-minus]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.qtyMinus)];if(x){x.qty=Math.max(0,Number(x.qty||0)-1);if(!x.qty)items=items.filter(y=>y!==x);}save();render();}));
-    root.querySelectorAll('[data-qty-plus]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.qtyPlus)];if(x)x.qty=Number(x.qty||0)+1;save();render();}));
-    root.querySelectorAll('[data-remove-shopping]').forEach(b=>b.addEventListener('click',()=>{items.splice(Number(b.dataset.removeShopping),1);save();render();}));
-    root.querySelector('#clearShoppingDone').addEventListener('click',()=>{items=items.filter(x=>!x.done);save();render();});
   };
   render();
 }
-
 
 function showInvestmentsPortfolio(){
   const root=document.querySelector('#modalRoot');
