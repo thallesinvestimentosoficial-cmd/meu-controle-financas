@@ -1125,7 +1125,7 @@ function showProfileModal(){
   document.querySelector('#changePassword').addEventListener('click',showPasswordChange);
   document.querySelector('#updatePlan').addEventListener('click',showPlanOptions);
   document.querySelector('#deleteAccountBtn').addEventListener('click',()=>{
-    root.insertAdjacentHTML('beforeend',`<div class="logout-confirm-backdrop" id="deleteAccountBackdrop"><section class="logout-confirm-card delete-account-card" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></span><span class="modal-kicker">AÇÃO PERMANENTE</span><h3 id="deleteAccountTitle">Excluir sua conta?</h3><p>Isso apagará definitivamente seu acesso e todos os dados vinculados a esta conta no Supabase, incluindo contas, despesas, histórico, notificações e mensagens de suporte. Essa ação não pode ser desfeita.</p><label class="delete-account-confirm-label">Digite <strong>EXCLUIR</strong> para confirmar<input id="deleteAccountPhrase" type="text" autocomplete="off" placeholder="Digite EXCLUIR"></label><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="cancelDeleteAccount">Cancelar</button><button type="button" class="logout-confirm delete-account-confirm" id="confirmDeleteAccount" disabled>Excluir definitivamente</button></div><small class="logout-error" id="deleteAccountError" role="status"></small></section></div>`);
+    root.insertAdjacentHTML('beforeend',`<div class="logout-confirm-backdrop" id="deleteAccountBackdrop"><section class="logout-confirm-card delete-account-card" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></span><span class="modal-kicker">SOLICITAÇÃO DE SEGURANÇA</span><h3 id="deleteAccountTitle">Solicitar exclusão da conta?</h3><p>Sua conta continuará ativa durante 24 horas. Enviaremos um e-mail com um botão para cancelar a solicitação. Se não houver cancelamento dentro desse prazo, sua conta e os dados financeiros vinculados serão excluídos permanentemente.</p><label class="delete-account-confirm-label">Digite <strong>EXCLUIR</strong> para confirmar<input id="deleteAccountPhrase" type="text" autocomplete="off" placeholder="Digite EXCLUIR"></label><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="cancelDeleteAccount">Voltar</button><button type="button" class="logout-confirm delete-account-confirm" id="confirmDeleteAccount" disabled>Enviar solicitação</button></div><small class="logout-error" id="deleteAccountError" role="status"></small></section></div>`);
     const overlay=root.querySelector('#deleteAccountBackdrop');
     const closeDelete=()=>overlay?.remove();
     root.querySelector('#cancelDeleteAccount').addEventListener('click',closeDelete);
@@ -1135,27 +1135,18 @@ function showProfileModal(){
     phrase.addEventListener('input',()=>{confirmButton.disabled=phrase.value.trim().toUpperCase()!=='EXCLUIR';});
     confirmButton.addEventListener('click',async()=>{
       const errorBox=root.querySelector('#deleteAccountError');
-      confirmButton.disabled=true;phrase.disabled=true;confirmButton.textContent='Excluindo conta...';
+      confirmButton.disabled=true;phrase.disabled=true;confirmButton.textContent='Enviando e-mail...';
       try{
         if(!supabase)throw new Error('Serviço de conta indisponível. Tente novamente mais tarde.');
-        const userId=activeDataUserId;
-        if(!userId)throw new Error('Não foi possível identificar sua conta. Entre novamente e tente de novo.');
-        const {error}=await supabase.functions.invoke('delete-account');
+        const {data,error}=await supabase.functions.invoke('request-account-deletion',{body:{}});
         if(error)throw error;
-        for(let i=rawLocalStorage.length-1;i>=0;i--){
-          const key=rawLocalStorage.key(i);
-          if(key&&key.startsWith('mcf-user:'+userId+':'))rawLocalStorage.removeItem(key);
-        }
-        ['mcf-user-email','mcf-legacy-storage-owner-email','mcf-profile-photo'].forEach(key=>rawLocalStorage.removeItem(key));
-        for(const [key,item] of pendingUserDataWrites)if(item.userId===userId)pendingUserDataWrites.delete(key);
-        for(const [key,item] of pendingUserDataDeletes)if(item.userId===userId)pendingUserDataDeletes.delete(key);
-        activeDataUserId=null;initializedDataUserId=null;cloudSyncUser=null;
-        try{await supabase.auth.signOut({scope:'local'});}catch(_){}
-        root.innerHTML='';screen='welcome';mode='signup';notice='Sua conta e todos os dados vinculados foram excluídos.';
-        await render();
+        if(data?.error)throw new Error(data.error);
+        const deadline=data?.expiresAt?new Date(data.expiresAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'daqui a 24 horas';
+        overlay.innerHTML=`<section class="logout-confirm-card delete-account-card" role="dialog" aria-modal="true"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><span class="modal-kicker">E-MAIL ENVIADO</span><h3>Confira sua caixa de entrada</h3><p>Enviamos para <strong>${escapeHtml(localStorage.getItem('mcf-user-email')||'seu e-mail cadastrado')}</strong> um link seguro para cancelar a exclusão. Sua conta continua ativa.</p><p><strong>Prazo previsto:</strong> ${escapeHtml(deadline)}. Se você não cancelar até lá, a exclusão será processada automaticamente.</p><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="closeDeletionNotice">Entendi</button></div></section>`;
+        overlay.querySelector('#closeDeletionNotice').addEventListener('click',closeDelete);
       }catch(error){
-        errorBox.textContent=error.message||'Não foi possível excluir a conta. Tente novamente.';
-        phrase.disabled=false;confirmButton.disabled=phrase.value.trim().toUpperCase()!=='EXCLUIR';confirmButton.textContent='Excluir definitivamente';
+        errorBox.textContent=error.message||'Não foi possível enviar o e-mail. Tente novamente.';
+        phrase.disabled=false;confirmButton.disabled=phrase.value.trim().toUpperCase()!=='EXCLUIR';confirmButton.textContent='Enviar solicitação';
       }
     });
   });
@@ -1840,5 +1831,28 @@ function setupPullToRefresh(){
   document.addEventListener('touchcancel',finish,{passive:true});
 }
 
-setupPullToRefresh();
-render();
+function renderAccountDeletionCancellation(){
+  const app=document.querySelector('#app');
+  const token=new URLSearchParams(window.location.search).get('token')||'';
+  app.innerHTML=`<main style="min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0%,#29313f 0,#0b0e14 58%);color:#f5f7fb;font-family:inherit"><section style="width:min(100%,460px);padding:30px;border:1px solid #3b4656;border-radius:24px;background:rgba(20,25,35,.94);box-shadow:0 24px 80px #0008;text-align:center"><div style="font-size:12px;letter-spacing:2px;color:#f07835;font-weight:800">UPCODE DIGITAL · SEGURANÇA</div><h1 style="font-size:25px;margin:18px 0 10px">Cancelar exclusão da conta</h1><p style="color:#b9c3d1;line-height:1.6">Se você solicitou a exclusão da conta, poderá cancelar agora. Sua conta e seus dados financeiros continuarão preservados.</p><button id="confirmCancelAccountDeletion" style="width:100%;margin-top:18px;border:0;border-radius:13px;padding:16px;background:linear-gradient(135deg,#f58a3b,#e85c24);color:white;font-weight:800;font-size:15px" ${token?'':'disabled'}>CANCELAR EXCLUSÃO</button><p id="cancelDeletionStatus" role="status" style="min-height:24px;color:#b9c3d1;font-size:13px;margin-top:16px"></p></section></main>`;
+  const button=app.querySelector('#confirmCancelAccountDeletion');
+  const status=app.querySelector('#cancelDeletionStatus');
+  button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='CANCELANDO...';status.textContent='Validando seu link com segurança...';
+    try{
+      const {data,error}=await supabase.functions.invoke('cancel-account-deletion',{body:{token}});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      app.querySelector('section').innerHTML='<div style="font-size:12px;letter-spacing:2px;color:#55d69a;font-weight:800">SOLICITAÇÃO CANCELADA</div><h1 style="font-size:25px;margin:18px 0 10px">Sua conta está preservada</h1><p style="color:#b9c3d1;line-height:1.6">A solicitação de exclusão foi cancelada. Sua conta e seus dados financeiros não serão excluídos.</p><a href="/" style="display:inline-block;margin-top:18px;color:#ff9b5c;font-weight:800">Voltar ao aplicativo</a>';
+    }catch(error){
+      button.disabled=false;button.textContent='TENTAR NOVAMENTE';
+      status.textContent=error.message||'Link inválido, já utilizado ou expirado.';
+    }
+  });
+}
+if(window.location.pathname==='/cancel-account-deletion'){
+  renderAccountDeletionCancellation();
+}else{
+  setupPullToRefresh();
+  render();
+}
