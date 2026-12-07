@@ -679,8 +679,8 @@ function showNewBillModal(mode='bill'){
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal">
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">${isLoanMode?'CONTROLE DE EMPRÉSTIMOS':'CONTAS A PAGAR'}</span><h2>${isLoanMode?'Registrar empréstimo':'Registrar débito'}</h2><p>${isLoanMode?'Cadastre um empréstimo, acompanhe as parcelas mensais e controle quanto falta quitar.':'Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.'}</p>
     <form id="billForm">
-      <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
-      <label>Data de vencimento<input name="dueDate" type="date" required></label>
+      <label>${isLoanMode?'Nome do empréstimo':'Nome da conta a pagar'}<input name="name" placeholder="${isLoanMode?'Ex.: Empréstimo pessoal, veículo':'Ex.: Aluguel, Internet, Energia'}" required maxlength="100"></label>
+      <label>${isLoanMode?'Vencimento da primeira parcela':'Data de vencimento'}<input name="dueDate" type="date" required></label>
       <div class="bill-kind-selector">
         <span class="bill-kind-title">Tipo de conta</span>
         <div class="bill-kind-choice-row">
@@ -692,7 +692,7 @@ function showNewBillModal(mode='bill'){
       <div id="installmentCountWrap" class="installment-count-wrap" hidden>
         <label>Quantidade de parcelas<input name="installments" id="installmentsInput" type="number" min="2" max="120" value="2"></label>
       </div>
-      <label>Valor total da conta (R$)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><small class="field-hint" id="amountHint">Informe o valor total da despesa.</small></label>
+      <label>${isLoanMode?'Valor total do empréstimo (R$)':'Valor total da conta (R$)'}<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><small class="field-hint" id="amountHint">Informe o valor total da despesa.</small></label>
       <label>Forma de identificação para pagamento<select name="paymentType" id="paymentType"><option value="pix">Chave Pix</option><option value="barcode">Código de barras</option><option value="none">Não informar agora</option></select></label>
       <label id="paymentValueLabel">Chave Pix<input name="paymentValue" id="paymentValue" placeholder="Digite a chave Pix"></label>
       <button class="primary-button submit-button" type="submit">Salvar conta <span>↗</span></button>
