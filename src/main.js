@@ -682,15 +682,25 @@ function showProfileModal(){
   });
   document.querySelector('#changePassword').addEventListener('click',showPasswordChange);
   document.querySelector('#updatePlan').addEventListener('click',showPlanOptions);
-  document.querySelector('#logoutBtn').addEventListener('click',async()=>{
-    if(!confirm('Deseja realmente sair da sua conta?'))return;
-    const button=document.querySelector('#logoutBtn');
-    button.disabled=true;button.querySelector('span').textContent='Saindo...';
-    try{
-      if(supabase){const {error}=await supabase.auth.signOut();if(error)throw error;}
-      cloudSyncUser=null;root.innerHTML='';screen='welcome';mode='login';notice='';
-      await render();
-    }catch(error){button.disabled=false;button.querySelector('span').textContent='Sair da conta';alert(error.message||'Não foi possível sair. Tente novamente.');}
+  document.querySelector('#logoutBtn').addEventListener('click',()=>{
+    root.insertAdjacentHTML('beforeend',`<div class="logout-confirm-backdrop" id="logoutConfirmBackdrop"><section class="logout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg></span><span class="modal-kicker">SESSÃO SEGURA</span><h3 id="logoutConfirmTitle">Sair da sua conta?</h3><p>Seus lançamentos e informações financeiras continuarão salvos. Você poderá entrar novamente quando quiser.</p><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="cancelLogout">Continuar conectado</button><button type="button" class="logout-confirm" id="confirmLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg> Sair agora</button></div><small class="logout-error" id="logoutError" role="status"></small></section></div>`);
+    const overlay=root.querySelector('#logoutConfirmBackdrop');
+    const closeConfirm=()=>overlay?.remove();
+    root.querySelector('#cancelLogout').addEventListener('click',closeConfirm);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)closeConfirm();});
+    root.querySelector('#confirmLogout').addEventListener('click',async()=>{
+      const button=root.querySelector('#confirmLogout'),errorBox=root.querySelector('#logoutError');
+      button.disabled=true;button.innerHTML='<span class="logout-spinner"></span> Encerrando sessão...';
+      try{
+        if(supabase){const {error}=await supabase.auth.signOut();if(error)throw error;}
+        cloudSyncUser=null;root.innerHTML='';screen='welcome';mode='login';notice='';
+        await render();
+      }catch(error){
+        errorBox.textContent=error.message||'Não foi possível sair. Tente novamente.';
+        button.disabled=false;
+        button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg> Sair agora';
+      }
+    });
   });
 }
 function showPasswordChange(){
