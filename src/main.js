@@ -607,8 +607,13 @@ async function authenticatedView(session) {
   else if(monthlyEntries.length){headerStatusType='paid';headerStatusTitle='Tudo em dia neste mês!';headerStatusText='Parabéns, '+firstName+'! Todas as contas previstas para este mês já foram pagas.';headerStatusIcon='✓';}
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
-  const totalGoal=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
-  const paidTotal=bills.reduce((sum,b)=>sum+(Array.isArray(b.schedule)?b.schedule.reduce((v,s)=>v+Number(s.paidAmount||0),0):0),0);
+  const totalGoal=balance;
+  // Calculate each debt independently: an overpayment on one account must never
+  // offset an outstanding balance on another account.
+  const billPaidAmount=b=>Array.isArray(b.schedule)?b.schedule.reduce((v,s)=>v+Number(s.paidAmount||0),0):0;
+  const billRemainingAmount=b=>Math.max(0,Number(b.totalAmount||0)-billPaidAmount(b));
+  const remainingTotal=bills.reduce((sum,b)=>sum+billRemainingAmount(b),0);
+  const paidTotal=bills.reduce((sum,b)=>sum+Math.min(Number(b.totalAmount||0),billPaidAmount(b)),0);
   const progress=Math.max(0,Math.min(100,totalGoal>0?(paidTotal/totalGoal)*100:0));
   const gaugeOffset=314.16*(1-progress/100);
   const needleAngle=-90+(180*progress/100);
@@ -650,11 +655,11 @@ async function authenticatedView(session) {
             </svg>
             <div class="gauge-center-label"><strong>${moneyVisible?formatMoney(paidTotal):'••••••'}</strong><span>VALOR JÁ PAGO</span></div>
           </div>
-          <div class="gauge-values"><div><small>Valor total</small><strong>${moneyVisible?formatMoney(totalGoal):'••••••'}</strong></div><div><small>Falta pagar</small><strong>${moneyVisible?formatMoney(Math.max(0,totalGoal-paidTotal)):'••••••'}</strong></div></div>
+          <div class="gauge-values"><div><small>Valor total</small><strong>${moneyVisible?formatMoney(totalGoal):'••••••'}</strong></div><div><small>Falta pagar</small><strong>${moneyVisible?formatMoney(remainingTotal):'••••••'}</strong></div></div>
         </section>
         <div class="accounts-summary">
           <div class="summary-top"><div><span class="muted-label">Total de contas a pagar</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${bills.length} ${bills.length===1?'débito':'débitos'}</span></div>
-          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}">${financeTypeIcon(b,"bank-symbol")}<span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
+          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}">${financeTypeIcon(b,"bank-symbol")}<span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(billRemainingAmount(b)):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
         <div class="bottom-space"></div>
       </section>
       <nav class="bottom-nav" aria-label="Navegação principal">
