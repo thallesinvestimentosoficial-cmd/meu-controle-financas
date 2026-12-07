@@ -16,6 +16,8 @@ const pendingUserDataWrites = new Map();
 const pendingUserDataDeletes = new Map();
 let userDataFlushTimer = null;
 const globalStorageKeys = new Set(['mcf-user-email']);
+// These records already have dedicated, user-scoped synchronization in mcf_bills.
+const dedicatedCloudStorageKeys = new Set(['mcf-bills', 'mcf-daily-expenses']);
 function scopedStorageKey(key) {
   const value = String(key);
   if (!value.startsWith('mcf-') || globalStorageKeys.has(value)) return value;
@@ -55,7 +57,7 @@ const localStorage = {
   setItem(key, value) {
     const dataKey = String(key), storedValue = String(value), storageKey = scopedStorageKey(dataKey);
     rawLocalStorage.setItem(storageKey, storedValue);
-    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey)) {
+    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey) && !dedicatedCloudStorageKeys.has(dataKey)) {
       const queueKey = activeDataUserId + '|' + dataKey;
       pendingUserDataDeletes.delete(queueKey);
       pendingUserDataWrites.set(queueKey, { userId: activeDataUserId, dataKey, value: storedValue });
@@ -65,7 +67,7 @@ const localStorage = {
   removeItem(key) {
     const dataKey = String(key), storageKey = scopedStorageKey(dataKey);
     rawLocalStorage.removeItem(storageKey);
-    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey)) {
+    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey) && !dedicatedCloudStorageKeys.has(dataKey)) {
       const queueKey = activeDataUserId + '|' + dataKey;
       pendingUserDataWrites.delete(queueKey);
       pendingUserDataDeletes.set(queueKey, { userId: activeDataUserId, dataKey });
@@ -90,9 +92,13 @@ async function initializeUserStorage(session) {
   const cloudKeys = new Set();
   (cloudRows || []).forEach(row => {
     cloudKeys.add(row.data_key);
+    if (dedicatedCloudStorageKeys.has(row.data_key)) return;
     const value = typeof row.data_value === 'string' ? row.data_value : JSON.stringify(row.data_value);
     rawLocalStorage.setItem('mcf-user:' + userId + ':' + row.data_key, value);
   });
+  // Remove old generic snapshots so deleted bills cannot be resurrected on a later login.
+  const { error: staleBillsError } = await supabase.from('mcf_user_data').delete().eq('user_id', userId).in('data_key', [...dedicatedCloudStorageKeys]);
+  if (staleBillsError) console.warn('Não foi possível limpar cópias antigas de contas:', staleBillsError.message);
   const legacyOwner = (rawLocalStorage.getItem(LEGACY_STORAGE_OWNER_KEY) || '').trim().toLowerCase();
   const currentEmail = (user.email || '').trim().toLowerCase();
   if (legacyOwner && currentEmail && legacyOwner === currentEmail) {
@@ -107,7 +113,7 @@ async function initializeUserStorage(session) {
       const value = rawLocalStorage.getItem(key);
       if (value === null) return;
       rawLocalStorage.setItem('mcf-user:' + userId + ':' + key, value);
-      migratedRows.push({ user_id: userId, data_key: key, data_value: value, updated_at: new Date().toISOString() });
+      if (!dedicatedCloudStorageKeys.has(key)) migratedRows.push({ user_id: userId, data_key: key, data_value: value, updated_at: new Date().toISOString() });
     });
     let migrationSucceeded = true;
     if (migratedRows.length) {
