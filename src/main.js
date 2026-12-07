@@ -494,7 +494,7 @@ function loginView() {
       </header>
       <section class="login-panel">
         <div class="login-symbol"><span class="brand-mark large"><i></i><i></i><i></i></span></div>
-        <div class="login-heading"><div class="eyebrow">MEU CONTROLE & FINANÇAS</div><h1>${mode==='login'?'Acesse sua conta':mode==='signup'?'Crie sua conta':'Redefina sua senha'}</h1><p>${mode==='login'?'Que bom ter você por aqui novamente.':mode==='signup'?'Comece a organizar sua vida financeira.':'Informe seu e-mail para receber um link seguro e redefinir sua senha.'}</p></div>
+        <div class="login-heading"><div class="eyebrow">MEU CONTROLE & FINANÇAS</div><div class="login-developer">UPCODE DIGITAL</div><h1>${mode==='login'?'Acesse sua conta':mode==='signup'?'Crie sua conta':'Redefina sua senha'}</h1><p>${mode==='login'?'Que bom ter você por aqui novamente.':mode==='signup'?'Comece a organizar sua vida financeira.':'Informe seu e-mail para receber um link seguro e redefinir sua senha.'}</p></div>
         <form id="authForm" class="auth-form">
           ${mode==='signup'?'<label>Nome completo<input name="name" type="text" autocomplete="name" placeholder="Como podemos te chamar?" required /></label>':''}
           <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" value="${escapeAttr(savedEmail)}" required /></label>
@@ -1243,7 +1243,7 @@ async function showPlanOptions(){
   }));
 }
 
-async async function showMenuModal(){
+async function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
   const isMaster=String(user?.email||'').toLowerCase()==='thallesinvestimentos.oficial@gmail.com';
@@ -1252,6 +1252,7 @@ async async function showMenuModal(){
     <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
     <button class="menu-option" id="openSettings"><span class="menu-option-icon">⚙</span><span><strong>Configurações</strong><small>Notificações, som e gerenciamento de contas</small></span><b>›</b></button>
     <button class="menu-option" id="openHelp"><span class="menu-option-icon">✦</span><span><strong>Ajuda e guia do aplicativo</strong><small>Entenda cada área e como utilizar os recursos</small></span><b>›</b></button>
+    <button class="menu-option" id="openAboutApp"><span class="menu-option-icon">ⓘ</span><span><strong>Informações sobre o aplicativo</strong><small>Conheça o aplicativo e sua desenvolvedora</small></span><b>›</b></button>
     ${isMaster?'<button class="menu-option master-support-option" id="openSupportAdmin"><span class="menu-option-icon">✉</span><span><strong>Central de Suporte · MASTER</strong><small>Mensagens, respostas e solicitações dos usuários</small></span><b>›</b></button>':''}
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
@@ -1259,6 +1260,7 @@ async async function showMenuModal(){
   document.querySelector('#registerDebit').addEventListener('click',showRegistrationChoice);
   document.querySelector('#openSettings').addEventListener('click',showSettingsPage);
   document.querySelector('#openHelp').addEventListener('click',showHelpPage);
+  document.querySelector('#openAboutApp').addEventListener('click',showAboutAppPage);
   document.querySelector('#openSupportAdmin')?.addEventListener('click',showSupportAdminPage);
 }
 async function showSupportAdminPage(){
@@ -1299,6 +1301,21 @@ async function showSupportAdminPage(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'mcf_support_messages'},()=>{playSupportAlert();loadMessages();})
     .subscribe();
   await loadMessages();
+}
+function showAboutAppPage(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="aboutAppBackdrop"><section class="account-modal about-app-page">
+    <button class="modal-close" id="closeAboutApp" aria-label="Fechar">×</button>
+    <span class="modal-kicker">SOBRE O APLICATIVO</span>
+    <div class="about-app-brand"><span class="brand-mark large"><i></i><i></i><i></i></span></div>
+    <h2>Meu Controle &amp; Finanças</h2>
+    <p>Organização e clareza para cuidar melhor da sua vida financeira.</p>
+    <div class="about-developer-card"><small>DESENVOLVIMENTO</small><strong>UPCODE DIGITAL</strong><p>Este aplicativo foi desenvolvido pela empresa <strong>Upcode Digital</strong>.</p></div>
+    <small class="about-app-footer">Obrigado por utilizar o Meu Controle &amp; Finanças.</small>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  root.querySelector('#closeAboutApp').addEventListener('click',close);
+  root.querySelector('#aboutAppBackdrop').addEventListener('click',e=>{if(e.target.id==='aboutAppBackdrop')close();});
 }
 function showHelpPage(){
   const root=document.querySelector('#modalRoot');
