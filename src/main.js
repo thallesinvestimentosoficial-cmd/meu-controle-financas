@@ -227,6 +227,22 @@ async function authenticatedView(session) {
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
   const allBills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const bills=allBills.filter(b=>!b.isLoan);
+  const todayKey=new Date().toLocaleDateString('en-CA');
+  const currentMonthKey=todayKey.slice(0,7);
+  const pendingMonthIds=new Set();
+  const overdueIds=new Set();
+  bills.forEach(bill=>{
+    ensureSchedule(bill).forEach(inst=>{
+      const remaining=Number(inst.amount||0)-Number(inst.paidAmount||0);
+      if(remaining<=0.009)return;
+      const due=String(inst.dueDate||bill.dueDate||'').slice(0,10);
+      if(!due)return;
+      if(due<todayKey)overdueIds.add(String(bill.id));
+      else if(due.slice(0,7)===currentMonthKey)pendingMonthIds.add(String(bill.id));
+    });
+  });
+  const pendingMonthCount=pendingMonthIds.size;
+  const overdueCount=overdueIds.size;
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
   const totalGoal=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
@@ -278,12 +294,12 @@ async function authenticatedView(session) {
           ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
         <div class="bottom-space"></div>
       </section>
-      <nav class="bottom-nav">
-        <button class="nav-item active" id="navHome"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
-        <button class="nav-item" id="navAccounts"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/></svg>Contas</button>
-        <button class="nav-item" id="navLoans"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M8 12h8M12 8v8"/></svg>Empréstimos</button>
-        <button class="nav-item" id="navPayments"><svg viewBox="0 0 24 24"><path d="M4 8h15l-3-3M20 16H5l3 3"/></svg>Movimentações</button>
-        <button class="nav-item" id="navMenu"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Menu</button>
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button class="nav-item active" id="navHome" aria-label="Início"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Início</span></button>
+        <button class="nav-item nav-debts" id="navAccounts" aria-label="Débitos pendentes"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 9h10M7 13h6M7 16.5h3"/></svg>${pendingMonthCount?`<i class="nav-count nav-count-month" aria-label="${pendingMonthCount} débitos pendentes neste mês">${pendingMonthCount>99?'99+':pendingMonthCount}</i>`:''}${overdueCount?`<i class="nav-count nav-count-overdue" aria-label="${overdueCount} débitos vencidos">${overdueCount>99?'99+':overdueCount}</i>`:''}</span><span class="nav-label">Débitos pendentes</span></button>
+        <button class="nav-item" id="navLoans" aria-label="Empréstimos"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 2.8 20.5 7v10L12 21.2 3.5 17V7z"/><path d="M8 12h8M12 8v8"/></svg></span><span class="nav-label">Empréstimos</span></button>
+        <button class="nav-item" id="navPayments" aria-label="Movimentações"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M4 7h15l-3.5-3.5M20 17H5l3.5 3.5"/><path d="M19 7H4M5 17h15"/></svg></span><span class="nav-label">Movimentações</span></button>
+        <button class="nav-item" id="navMenu" aria-label="Menu"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="nav-label">Menu</span></button>
       </nav>
       <div id="modalRoot"></div>
     </main>`;
