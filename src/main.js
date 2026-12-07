@@ -1652,7 +1652,8 @@ function ensureSchedule(b){
     if(last){
       let nextDate=addMonths(last.dueDate,1);
       while(new Date(nextDate+'T12:00:00')<=monthEnd){
-        if(!schedule.some(item=>String(item.dueDate)===nextDate)){
+        const resumeDate=b.recurrenceResumeFrom?new Date(b.recurrenceResumeFrom+'T00:00:00'):null;
+        if((!resumeDate||new Date(nextDate+'T12:00:00')>=resumeDate)&&!schedule.some(item=>String(item.dueDate)===nextDate)){
           const amount=Number(b.installmentAmount||b.totalAmount||0);
           schedule.push({number:schedule.length+1,dueDate:nextDate,amount,paidAmount:0,status:'pending',payments:[]});
         }
@@ -1712,6 +1713,12 @@ function showBillDetails(id){
     if(!target)return;
     target.isActive=nextActive;
     target.isRecurring=true;
+    if(nextActive){
+      const now=new Date();
+      target.recurrenceResumeFrom=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString().slice(0,10);
+    }else{
+      target.recurrencePausedAt=new Date().toISOString();
+    }
     persistBills(latest);
     showBillDetails(bill.id);
   });
