@@ -312,7 +312,7 @@ async function authenticatedView(session) {
         </section>
         <div class="accounts-summary">
           <div class="summary-top"><div><span class="muted-label">Total de contas a pagar</span><strong class="total-balance">${moneyVisible?formatMoney(balance):'••••••'}</strong></div><span class="account-count">${bills.length} ${bills.length===1?'débito':'débitos'}</span></div>
-          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
+          ${bills.length?bills.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(b=>`<div class="account-row account-row-clickable" data-open-bill="${escapeAttr(b.id)}" role="button" tabindex="0" aria-label="Abrir detalhes de ${escapeAttr(b.name)}">${financeTypeIcon(b,"bank-symbol")}<span class="account-info"><strong>${escapeHtml(b.name)}</strong><small>Vence em ${escapeHtml(new Date(b.dueDate+'T12:00:00').toLocaleDateString('pt-BR'))} · ${b.isFixed?'Conta fixa':b.isInstallment?(`${Number(b.installments)||1} parcelas`):'Conta comum'}</small></span><div class="account-value-wrap"><strong class="account-value">${moneyVisible?formatMoney(Number(b.totalAmount||0)):'••••'}</strong><small class="account-remaining">Restante: ${moneyVisible?formatMoney(Math.max(0,Number(b.totalAmount||0)-(Array.isArray(b.schedule)?b.schedule.reduce((sum,s)=>sum+Number(s.paidAmount||0),0):0))):'••••'}</small></div><span class="account-open-chevron">›</span></div>`).join(''):'<div class="empty-accounts"><span class="empty-icon">＋</span><strong>Nenhuma conta a pagar cadastrada</strong><p>Registre seu primeiro débito para acompanhar vencimentos e parcelas.</p><button id="emptyAddBtn">Registrar primeiro débito</button></div>'}</div>
         <div class="bottom-space"></div>
       </section>
       <nav class="bottom-nav" aria-label="Navegação principal">
@@ -949,10 +949,10 @@ function showDailyExpenseModal(){
       <label>Nome do item ou gasto<input name="name" placeholder="Ex.: Padaria, pão, depósito, sabonete..." maxlength="100" required></label>
       <div class="daily-category-field"><span class="daily-category-title">Onde esse dinheiro foi gasto?</span>
         <div class="daily-category-grid">
-          <label class="daily-category-option"><input type="radio" name="category" value="casa" required><span class="daily-category-icon">⌂</span><strong>Casa</strong></label>
-          <label class="daily-category-option"><input type="radio" name="category" value="pessoal"><span class="daily-category-icon">♙</span><strong>Pessoal</strong></label>
-          <label class="daily-category-option"><input type="radio" name="category" value="lazer"><span class="daily-category-icon">✦</span><strong>Lazer</strong></label>
-          <label class="daily-category-option"><input type="radio" name="category" value="investimento"><span class="daily-category-icon">↗</span><strong>Investimento</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="casa" required>${financeTypeIcon("casa","daily-category-icon")}<strong>Casa</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="pessoal">${financeTypeIcon("pessoal","daily-category-icon")}<strong>Pessoal</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="lazer">${financeTypeIcon("lazer","daily-category-icon")}<strong>Lazer</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="investimento">${financeTypeIcon("investment","daily-category-icon")}<strong>Investimento</strong></label>
         </div><small class="field-hint">Escolha uma categoria para organizar o lançamento.</small>
       </div>
       <div class="daily-expense-fields">
@@ -981,8 +981,8 @@ function showDailyExpensesPage(){
   const current=expenses.filter(item=>{const d=new Date(item.date+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
   const total=current.reduce((sum,item)=>sum+Number(item.amount||0),0);
   const labels={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
-  const icons={casa:'⌂',pessoal:'♙',lazer:'✦',investimento:'↗'};
-  const rows=expenses.map(item=>'<article class="daily-expense-row"><span class="daily-expense-row-icon">'+(icons[item.category]||'•')+'</span><div class="daily-expense-row-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+(labels[item.category]||'Sem categoria')+' · '+new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')+'</small></div><strong class="daily-expense-row-value">'+formatMoney(item.amount)+'</strong></article>').join('');
+  const icons={casa:financeTypeIcon('casa','daily-expense-row-icon'),pessoal:financeTypeIcon('pessoal','daily-expense-row-icon'),lazer:financeTypeIcon('lazer','daily-expense-row-icon'),investimento:financeTypeIcon('investment','daily-expense-row-icon')};
+  const rows=expenses.map(item=>'<article class="daily-expense-row">'+(icons[item.category]||financeTypeIcon('bill','daily-expense-row-icon'))+'<div class="daily-expense-row-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+(labels[item.category]||'Sem categoria')+' · '+new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')+'</small></div><strong class="daily-expense-row-value">'+formatMoney(item.amount)+'</strong></article>').join('');
   root.innerHTML='<div class="modal-backdrop page-backdrop" id="dailyExpensesPageBackdrop"><section class="account-modal daily-expenses-page">'+
     '<button class="modal-close" id="closeDailyExpensesPage" aria-label="Fechar">×</button>'+
     '<span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Gastos diários</h2><p>Acompanhe suas compras e despesas por categoria.</p>'+
@@ -1147,7 +1147,7 @@ function showLoansPage(){
     const loanRemaining=schedule.reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidAmount||0)),0);
     const next=schedule.find(x=>Number(x.paidAmount||0)<Number(x.amount||0)-0.009);
     return `<article class="loan-card" data-loan-detail="${escapeAttr(b.id)}" role="button" tabindex="0">
-      <span class="loan-card-icon">R$</span><div class="loan-card-main"><strong>${escapeHtml(b.name)}</strong><small>${b.isFixed?'Pagamento mensal fixo':`${Number(b.installments)||schedule.length} parcelas`} · ${next?'Próximo vencimento '+new Date(next.dueDate+'T12:00:00').toLocaleDateString('pt-BR'):'Quitado'}</small><div class="loan-card-progress"><i style="width:${schedule.reduce((s,x)=>s+Number(x.amount||0),0)>0?Math.min(100,loanPaid/schedule.reduce((s,x)=>s+Number(x.amount||0),0)*100):100}%"></i></div><small>Pago: ${fmt(loanPaid)} · Restante: ${fmt(loanRemaining)}</small></div><strong class="loan-card-balance">${fmt(loanRemaining)}</strong><span class="loan-card-chevron">›</span>
+      ${financeTypeIcon(b,"loan-card-icon")}<div class="loan-card-main"><strong>${escapeHtml(b.name)}</strong><small>${b.isFixed?'Pagamento mensal fixo':`${Number(b.installments)||schedule.length} parcelas`} · ${next?'Próximo vencimento '+new Date(next.dueDate+'T12:00:00').toLocaleDateString('pt-BR'):'Quitado'}</small><div class="loan-card-progress"><i style="width:${schedule.reduce((s,x)=>s+Number(x.amount||0),0)>0?Math.min(100,loanPaid/schedule.reduce((s,x)=>s+Number(x.amount||0),0)*100):100}%"></i></div><small>Pago: ${fmt(loanPaid)} · Restante: ${fmt(loanRemaining)}</small></div><strong class="loan-card-balance">${fmt(loanRemaining)}</strong><span class="loan-card-chevron">›</span>
     </article>`;
   };
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="loansPageBackdrop"><section class="account-modal loans-page">
@@ -1214,7 +1214,7 @@ function showMonthlyBillsSummary(){
     const remaining=Math.max(0,item.amount-item.paid);
     const status=remaining<=0.009?'<span class="monthly-bill-status paid">Quitada</span>':item.paid>0?'<span class="monthly-bill-status partial">Parcial</span>':'<span class="monthly-bill-status pending">Pendente</span>';
     return `<article class="monthly-bill-row" data-monthly-bill="${escapeAttr(item.bill.id)}">
-      <span class="monthly-bill-icon" aria-hidden="true">R$</span>
+      ${financeTypeIcon(item.bill,"monthly-bill-icon")}
       <span class="monthly-bill-copy"><strong>${escapeHtml(item.bill.name)}</strong><small>${item.kind} · ${escapeHtml(item.dueLabel)}</small>${status}</span>
       <span class="monthly-bill-values"><strong>${fmt(item.amount)}</strong><small>Falta: ${fmt(remaining)}</small></span>
     </article>`;
@@ -1245,7 +1245,7 @@ function showPendingBillsPage(){
   const pending=all.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
   const overdue=all.filter(x=>new Date(x.inst.dueDate+'T23:59:59')<new Date(year,month,now.getDate()));
   const root=document.querySelector('#modalRoot');
-  const card=x=>{const remaining=Math.max(0,Number((x.inst.amount-x.inst.paidAmount).toFixed(2)));return `<article class="account-row bill-installment"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${x.inst.paidAmount? 'Pago parcialmente':'Pendente'}</small><small>Restante: ${formatMoney(remaining)}</small></span><strong class="account-value">${formatMoney(remaining)}</strong><div class="bill-actions"><button data-paid="${x.bill.id}|${x.index}" class="bill-pay">Marcar como pago</button><button data-partial="${x.bill.id}|${x.index}" class="bill-partial">Pago parcialmente</button></div></article>`;};
+  const card=x=>{const remaining=Math.max(0,Number((x.inst.amount-x.inst.paidAmount).toFixed(2)));return `<article class="account-row bill-installment">${financeTypeIcon(x.bill,"bank-symbol")}<span class="account-info"><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${x.inst.paidAmount? 'Pago parcialmente':'Pendente'}</small><small>Restante: ${formatMoney(remaining)}</small></span><strong class="account-value">${formatMoney(remaining)}</strong><div class="bill-actions"><button data-paid="${x.bill.id}|${x.index}" class="bill-pay">Marcar como pago</button><button data-partial="${x.bill.id}|${x.index}" class="bill-partial">Pago parcialmente</button></div></article>`;};
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billsPageBackdrop"><section class="account-modal bills-page"><button class="modal-close" id="closeBillsPage">×</button><span class="modal-kicker">CONTROLE FINANCEIRO</span><h2>Contas</h2><p>Contas pendentes do mês e relatório de atrasos.</p><div class="bill-section"><h3>Pendentes deste mês</h3><strong class="bill-total">${formatMoney(pending.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${pending.length?pending.map(card).join(''):'<p class="empty-bills">Nenhuma conta pendente neste mês.</p>'}</div><div class="bill-section overdue-section"><h3>Relatório de contas atrasadas</h3><strong class="bill-total">${formatMoney(overdue.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${overdue.length?overdue.map(card).join(''):'<p class="empty-bills">Nenhuma conta atrasada. Tudo em dia!</p>'}</div></section></div>`;
   document.querySelector('#closeBillsPage').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#billsPageBackdrop').addEventListener('click',e=>{if(e.target.id==='billsPageBackdrop')root.innerHTML='';});
@@ -1270,6 +1270,22 @@ function updateInstallmentPayment(id,index,type,amount){
 }
 
 function formatMoney(value){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value||0);}
+function financeTypeIcon(item,typeClass='finance-type-icon'){
+  const type=typeof item==='string'?item:(item?.isLoan?'loan':item?.isInvestment||item?.category==='investimento'?'investment':item?.isFixed?'fixed':item?.isInstallment?'installment':'bill');
+  const paths={
+    fixed:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.8"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h3M8 16.5h6"/>',
+    installment:'<path d="M8 4.5 20 7.5v12L8 16.5z"/><path d="M4 7.5v12l12 3M8 4.5 4 7.5M12 9.5l4 1"/>',
+    loan:'<path d="M3 10.5h18M5 10.5v7m4-7v7m6-7v7m4-7v7M3 20h18M12 3l9 5H3z"/><path d="M12 12.5v3m-1.5-1.5H13.5"/>',
+    investment:'<path d="M3.5 19.5h17M5.5 16l4.2-4.2 3.2 2.4 6.2-7"/><path d="M14.5 7.2h4.6v4.6"/>',
+    bill:'<path d="M6 3.5h12a2 2 0 0 1 2 2v15l-3-1.8-3 1.8-3-1.8-3 1.8-3-1.8v-13a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+    casa:'<path d="m3 10.5 9-7 9 7"/><path d="M5.5 9.5v11h13v-11M9.5 20.5v-6h5v6"/>',
+    pessoal:'<circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6z"/>',
+    lazer:'<path d="m12 2.8 2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9-6.9-2.2 6.9-2.3z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7z"/>'
+  };
+  const selected=paths[type]?type:'bill';
+  return '<span class="'+typeClass+' finance-type-icon finance-type-'+selected+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[selected]+'</svg></span>';
+}
+
 function showAccountModal(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal"><button class="modal-close" id="closeModal">×</button><span class="modal-kicker">NOVA CONTA</span><h2>Registrar conta</h2><p>Adicione uma conta para começar seu controle financeiro.</p><form id="accountForm"><label>Nome da conta<input name="name" placeholder="Ex.: Conta principal" required maxlength="50"></label><label>Banco ou instituição<input name="bank" placeholder="Ex.: Itaú, Nubank, Caixa"></label><label>Tipo de conta<select name="type"><option>Conta corrente</option><option>Conta poupança</option><option>Carteira digital</option><option>Dinheiro</option><option>Outro</option></select></label><label>Saldo inicial (R$)<input name="balance" type="number" step="0.01" placeholder="0,00" value="0"></label><button class="primary-button submit-button" type="submit">Salvar conta <span>↗</span></button></form></section></div>`;
