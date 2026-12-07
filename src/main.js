@@ -99,6 +99,68 @@ async function disablePushNotifications() {
   } catch (error) { console.warn('Não foi possível remover a inscrição Push:', error.message); }
   localStorage.setItem('mcf-notifications', 'false');
 }
+async function refreshNotificationBadge(session) {
+  const dot=document.querySelector('#notificationDot'), count=document.querySelector('#notificationCount');
+  if(!dot||!count)return;
+  let queryUser=session?.user?.id;
+  if(!queryUser&&supabase){const {data}=await supabase.auth.getUser();queryUser=data?.user?.id;}
+  if(!supabase||!queryUser){dot.hidden=true;count.hidden=true;return;}
+  const {count:unread,error}=await supabase.from('mcf_notification_history').select('id',{count:'exact',head:true}).eq('user_id',queryUser).is('read_at',null);
+  if(error){dot.hidden=true;count.hidden=true;return;}
+  const total=Number(unread||0);
+  dot.hidden=total===0;count.hidden=total===0;count.textContent=total>99?'99+':String(total);
+  const btn=document.querySelector('#notificationsBtn');
+  if(btn)btn.setAttribute('aria-label',total?('Notificações, '+total+' não lidas'):'Notificações');
+}
+function showSearchPage(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="searchBackdrop"><section class="account-modal search-page"><button class="modal-close" id="closeSearch" aria-label="Fechar">×</button><span class="modal-kicker">BUSCA INTELIGENTE</span><h2>Pesquisar lançamentos</h2><p>Encontre contas, gastos, empréstimos e investimentos por nome ou palavra-chave.</p><label class="smart-search-field"><span>⌕</span><input id="smartSearchInput" type="search" placeholder="Ex.: padaria, CLT, mercado..." autocomplete="off"></label><div class="search-suggestions"><span>Experimente:</span><button type="button" data-search-term="padaria">Padaria</button><button type="button" data-search-term="CLT">CLT</button><button type="button" data-search-term="mercado">Mercado</button></div><div id="smartSearchResults" class="smart-search-results"><div class="search-empty-state">Digite uma palavra para localizar seus registros.</div></div></section></div>`;
+  const close=()=>root.innerHTML='';
+  root.querySelector('#closeSearch').addEventListener('click',close);
+  root.querySelector('#searchBackdrop').addEventListener('click',e=>{if(e.target.id==='searchBackdrop')close();});
+  const input=root.querySelector('#smartSearchInput'),results=root.querySelector('#smartSearchResults');
+  const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}};
+  const moneySearch=value=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const run=()=>{
+    const term=norm(input.value.trim());
+    if(!term){results.innerHTML='<div class="search-empty-state">Digite uma palavra para localizar seus registros.</div>';return;}
+    const records=[
+      ...read('mcf-bills').map(item=>({kind:item.isLoan?'Empréstimo':'Débito',name:item.name,detail:item.isCltLoan?'Empréstimo CLT':item.isFixed?'Conta fixa':item.isInstallment?'Compra parcelada':'Conta',value:item.totalAmount,date:item.dueDate,id:item.id,source:'bill',hay:[item.name,item.category,item.isCltLoan?'CLT':'',item.isLoan?'empréstimo':'',item.paymentType].join(' ')})),
+      ...read('mcf-daily-expenses').map(item=>({kind:'Gasto diário',name:item.name||item.description||item.title||'Gasto diário',detail:item.category||'Despesa',value:item.amount||item.value,date:item.date,id:item.id,source:'daily',hay:[item.name,item.description,item.title,item.category,item.note].join(' ')})),
+      ...read('mcf-investments').map(item=>({kind:'Investimento',name:item.name,detail:item.bank||'Investimento',value:item.currentAmount||item.accumulatedAmount||item.totalAmount,date:item.createdAt,id:item.id,source:'investment',hay:[item.name,item.bank,item.goal,item.objective].join(' ')}))
+    ].filter(item=>norm(item.hay+' '+item.kind+' '+item.detail).includes(term));
+    if(!records.length){results.innerHTML='<div class="search-empty-state">Nenhum registro encontrado para <strong>'+escapeHtml(input.value.trim())+'</strong>.</div>';return;}
+    results.innerHTML='<div class="search-result-count">'+records.length+' resultado(s) encontrado(s)</div>'+records.map((item,index)=>'<button type="button" class="smart-search-result" data-search-result="'+index+'"><span class="smart-search-result-icon">'+(item.kind==='Empréstimo'?'↗':item.kind==='Investimento'?'◈':item.kind==='Gasto diário'?'◉':'▤')+'</span><span class="smart-search-result-copy"><strong>'+escapeHtml(item.name||item.kind)+'</strong><small>'+escapeHtml(item.kind+' · '+item.detail)+'</small></span><span class="smart-search-result-value">'+moneySearch(item.value)+'</span></button>').join('');
+    results.querySelectorAll('[data-search-result]').forEach(button=>button.addEventListener('click',()=>{const item=records[Number(button.dataset.searchResult)];if(item.source==='bill'){close();showBillDetails(item.id);}else{button.classList.add('is-selected');}}));
+  };
+  input.addEventListener('input',run);
+  root.querySelectorAll('[data-search-term]').forEach(button=>button.addEventListener('click',()=>{input.value=button.dataset.searchTerm;run();}));
+  input.focus();
+}
+async function showSupportPage(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="supportBackdrop"><section class="account-modal support-page"><button class="modal-close" id="closeSupport" aria-label="Fechar">×</button><span class="modal-kicker">UPCODE · CENTRAL DE SUPORTE</span><h2>Como podemos ajudar?</h2><p>Envie um problema encontrado no aplicativo ou compartilhe uma ideia de melhoria.</p><form id="supportForm"><label>Tipo de mensagem<select name="category" required><option value="problema">Relatar um problema</option><option value="sugestao">Sugestão de melhoria</option><option value="duvida">Dúvida sobre o aplicativo</option><option value="outro">Outro assunto</option></select></label><label>Assunto<input name="subject" maxlength="100" placeholder="Resuma o que aconteceu" required></label><label>Descreva sua mensagem<textarea name="message" rows="5" maxlength="3000" placeholder="Conte os detalhes para nossa equipe..." required></textarea></label><button class="primary-button submit-button" id="sendSupport" type="submit">Enviar mensagem <span>↗</span></button><div id="supportFeedback" class="support-feedback" role="status"></div></form><div class="support-privacy-note">Sua mensagem será registrada com sua identificação de usuário para acompanhamento.</div></section></div>`;
+  const close=()=>root.innerHTML='';
+  root.querySelector('#closeSupport').addEventListener('click',close);
+  root.querySelector('#supportBackdrop').addEventListener('click',e=>{if(e.target.id==='supportBackdrop')close();});
+  root.querySelector('#supportForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,button=root.querySelector('#sendSupport'),feedback=root.querySelector('#supportFeedback');
+    if(!supabase){feedback.textContent='Serviço de suporte indisponível no momento. Tente novamente mais tarde.';return;}
+    button.disabled=true;button.textContent='Enviando...';feedback.textContent='';
+    try{
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user)throw new Error('Entre na sua conta para enviar uma mensagem.');
+      const fd=new FormData(form);
+      const {error}=await supabase.from('mcf_support_messages').insert({user_id:user.id,user_email:user.email||'',user_name:localStorage.getItem('mcf-user-name')||'',category:String(fd.get('category')),subject:String(fd.get('subject')).trim(),message:String(fd.get('message')).trim()});
+      if(error)throw error;
+      form.reset();feedback.textContent='Mensagem enviada! Obrigado por ajudar a melhorar o aplicativo.';
+      feedback.classList.add('is-success');
+    }catch(error){feedback.textContent=error.message||'Não foi possível enviar. Tente novamente.';}
+    finally{button.disabled=false;button.innerHTML='Enviar mensagem <span>↗</span>';}
+  });
+}
 async function showNotificationsPage() {
   const root = document.querySelector('#modalRoot');
   root.innerHTML = `<div class="modal-backdrop" id="notificationsBackdrop"><section class="account-modal notification-page"><button class="modal-close" id="closeNotifications">×</button><span class="modal-kicker">CENTRAL DE AVISOS</span><h2>Notificações</h2><p>Vencimentos, pagamentos e alertas das suas contas.</p><div id="notificationList" class="notification-list"><p class="empty-bills">Carregando avisos...</p></div></section></div>`;
@@ -107,12 +169,14 @@ async function showNotificationsPage() {
   document.querySelector('#notificationsBackdrop').addEventListener('click', e => { if (e.target.id === 'notificationsBackdrop') close(); });
   const list = document.querySelector('#notificationList');
   if (!supabase) { list.innerHTML = '<p class="empty-bills">Conecte sua conta para consultar os avisos.</p>'; return; }
-  const { data, error } = await supabase.from('mcf_notification_history').select('*').order('created_at', { ascending: false }).limit(50);
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase.from('mcf_notification_history').select('*').eq('user_id',user?.id||'').order('created_at', { ascending: false }).limit(50);
   if (error) { list.innerHTML = '<p class="empty-bills">Não foi possível carregar as notificações.</p>'; return; }
   if (!data?.length) { list.innerHTML = '<p class="empty-bills">Você ainda não tem notificações.</p>'; return; }
   list.innerHTML = data.map(item => `<article class="notification-item ${item.read_at ? 'is-read' : ''}"><span class="notification-item-icon">◉</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString('pt-BR')}</small></div>${item.read_at ? '' : `<button data-read-notification="${item.id}" aria-label="Marcar como lida">✓</button>`}</article>`).join('');
   list.querySelectorAll('[data-read-notification]').forEach(button => button.addEventListener('click', async () => {
     await supabase.from('mcf_notification_history').update({ read_at: new Date().toISOString() }).eq('id', button.dataset.readNotification);
+    await refreshNotificationBadge();
     showNotificationsPage();
   }));
 }
@@ -277,7 +341,7 @@ async function authenticatedView(session) {
           <button class="profile-chip" id="profileBtn"><span class="avatar small-avatar" id="profileAvatar">${localStorage.getItem("mcf-profile-photo")?`<img src="${localStorage.getItem("mcf-profile-photo")}" alt="Foto do perfil">`:initials(name)}</span><span class="level-pill">◆ Nível 1</span></button>
           <div class="header-actions">
             <button aria-label="Pesquisar" class="icon-action" id="searchBtn"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-            <button aria-label="Notificações" class="icon-action notification-icon" id="notificationsBtn"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
+            <button aria-label="Notificações" class="icon-action notification-icon" id="notificationsBtn"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i id="notificationDot" hidden></i><span class="notification-count" id="notificationCount" hidden></span></button>
             <button aria-label="Mensagens" class="icon-action" id="messagesBtn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v10a2.5 2.5 0 0 1-2.5 2.5H9l-5 3z"/></svg></button>
           </div>
         </div>
@@ -333,9 +397,10 @@ async function authenticatedView(session) {
   document.querySelector('#addAccountBtn').addEventListener('click',showRegistrationChoice);
   document.querySelector('#emptyAddBtn')?.addEventListener('click',showRegistrationChoice);
   document.querySelector('#profileBtn').addEventListener('click',showProfileModal);
-  document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
+  document.querySelector('#searchBtn').addEventListener('click',showSearchPage);
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
-  document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
+  document.querySelector('#messagesBtn').addEventListener('click',showSupportPage);
+  refreshNotificationBadge(session);
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   document.getElementById('futureTwo')?.addEventListener('click',showMonthlyBillsSummary);
   document.getElementById('futureThree')?.addEventListener('click',showShoppingCartPage);
