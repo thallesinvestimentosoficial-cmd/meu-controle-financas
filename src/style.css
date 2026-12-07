@@ -544,3 +544,181 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .portfolio-empty{padding:20px;text-align:center;border:1px dashed #dfe3e8;border-radius:16px}
 .investment-register-modal{max-height:min(94vh,980px);overflow-y:auto}
 @media(max-width:380px){.portfolio-summary{padding:13px}.portfolio-investment-card{padding:13px}.portfolio-card-actions button{font-size:10px}}
+
+
+/* Refinamento visual da tela Divisão da renda */
+.investment-page.account-modal{
+  width:min(94vw,580px)!important;
+  max-height:91svh!important;
+  padding:20px 22px calc(26px + env(safe-area-inset-bottom))!important;
+  border:1px solid rgba(255,255,255,.8);
+  border-radius:30px!important;
+  background:linear-gradient(180deg,#ffffff 0%,#fcfcfd 100%);
+  box-shadow:0 26px 80px rgba(20,28,42,.22),0 2px 12px rgba(239,107,46,.07);
+}
+.investment-page .investment-header-actions{
+  position:static!important;
+  inset:auto!important;
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:12px!important;
+  width:100%;
+  height:48px;
+  margin:0 0 8px!important;
+  z-index:3;
+}
+.investment-page .investment-settings-button,
+.investment-page .modal-close{
+  position:static!important;
+  inset:auto!important;
+  flex:0 0 44px;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px;
+  border-radius:15px!important;
+  display:grid!important;
+  place-items:center!important;
+  margin:0!important;
+}
+.investment-page .investment-settings-button{
+  border:1px solid #f5d7c5!important;
+  background:linear-gradient(145deg,#fff7f1,#ffeadc)!important;
+  color:#e96522!important;
+  box-shadow:0 5px 14px rgba(233,101,34,.10);
+  font-size:0!important;
+}
+.investment-page .investment-settings-button span{
+  font-size:23px;
+  line-height:1;
+  display:block;
+  transition:transform .25s ease;
+}
+.investment-page .investment-settings-button:active span,
+.investment-page .investment-settings-button.active span{transform:rotate(45deg)}
+.investment-page .modal-close{
+  border:1px solid #e9edf2!important;
+  background:#f5f7fa!important;
+  color:#596273!important;
+  font-size:24px!important;
+  font-weight:500;
+  box-shadow:0 4px 12px rgba(30,41,59,.06);
+}
+.investment-page .modal-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:0 0 9px;
+  padding:7px 11px;
+  border:1px solid #ffe0cd;
+  border-radius:30px;
+  background:#fff7f1;
+  color:#e96522;
+  font-size:9px;
+  letter-spacing:1.8px;
+}
+.investment-page .modal-kicker:before{
+  content:"";
+  width:6px;height:6px;border-radius:50%;
+  background:#f07838;
+  box-shadow:0 0 0 4px rgba(240,120,56,.12);
+}
+.investment-page h2{
+  margin:5px 0 8px!important;
+  color:#222a35;
+  font-size:clamp(25px,6vw,32px)!important;
+  letter-spacing:-1.1px;
+  line-height:1.12;
+}
+.investment-page>p{
+  max-width:440px;
+  margin:0 0 20px!important;
+  color:#788292!important;
+  font-size:13px!important;
+  line-height:1.55;
+}
+.investment-page>label{
+  margin:18px 0!important;
+  color:#424b59!important;
+  font-size:12px!important;
+}
+.investment-page>label input{
+  min-height:56px;
+  border:1px solid #e4e9ef!important;
+  border-radius:16px!important;
+  background:linear-gradient(180deg,#fbfcfe,#f6f8fb)!important;
+  box-shadow:inset 0 1px 2px rgba(20,30,50,.025);
+  transition:border-color .2s,box-shadow .2s;
+}
+.investment-page>label input:focus{
+  outline:none;
+  border-color:#f29a68!important;
+  box-shadow:0 0 0 4px rgba(239,107,46,.10);
+}
+.investment-page .investment-total{
+  padding:17px 18px!important;
+  margin:15px 0 17px!important;
+  border:1px solid #ffdfca;
+  border-radius:18px!important;
+  background:linear-gradient(115deg,#fff2e8,#fff8f3)!important;
+  color:#d95d20!important;
+  box-shadow:0 8px 20px rgba(226,104,42,.06);
+}
+.investment-page .investment-total span{font-size:12px;font-weight:750}
+.investment-page .investment-total strong{font-size:23px;letter-spacing:-.5px}
+.investment-page .allocation-row{
+  position:relative;
+  padding:17px 0 18px!important;
+  border-bottom:1px solid #edf0f4!important;
+}
+.investment-page .allocation-top{margin-bottom:11px!important}
+.investment-page .allocation-top strong{font-size:13px!important;font-weight:750;color:#303947!important}
+.investment-page .allocation-top b{font-size:14px!important;font-weight:800;color:#303947!important}
+.investment-page .allocation-top i{
+  width:11px!important;height:11px!important;
+  box-shadow:0 0 0 4px rgba(120,130,145,.09);
+}
+.investment-page .allocation-track{
+  height:9px!important;
+  border-radius:20px!important;
+  background:#edf1f5!important;
+  box-shadow:inset 0 1px 2px rgba(30,41,59,.04);
+}
+.investment-page .allocation-track div{
+  border-radius:20px!important;
+  box-shadow:0 1px 5px rgba(30,41,59,.12);
+}
+.investment-page .allocation-row small{
+  margin-top:9px!important;
+  color:#8791a0!important;
+  font-size:10px!important;
+}
+.investment-page .allocation-value{
+  margin-top:6px!important;
+  color:#e96522!important;
+  font-size:18px!important;
+  font-weight:800;
+  letter-spacing:-.3px;
+}
+.investment-page .investment-settings-panel{
+  border:1px solid #f0d6c7!important;
+  border-radius:20px!important;
+  background:linear-gradient(180deg,#fffaf6,#fff)!important;
+  box-shadow:0 10px 25px rgba(35,45,60,.05);
+}
+.investment-page .submit-button{
+  min-height:54px;
+  border-radius:16px!important;
+  box-shadow:0 10px 24px rgba(234,99,35,.18);
+}
+.investment-page .investment-note{
+  color:#929baa!important;
+  text-align:center;
+  line-height:1.6;
+}
+@media(max-width:420px){
+  .investment-page.account-modal{padding:16px 18px calc(22px + env(safe-area-inset-bottom))!important;border-radius:27px!important}
+  .investment-page .investment-header-actions{height:46px;margin-bottom:7px!important;gap:10px!important}
+  .investment-page .investment-settings-button,.investment-page .modal-close{flex-basis:42px;width:42px!important;height:42px!important;min-width:42px}
+  .investment-page .allocation-row{padding:15px 0 16px!important}
+}
