@@ -890,3 +890,80 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
   .budget-rule-head{grid-template-columns:53px minmax(0,1fr);padding:12px}
   .budget-rule-percent{font-size:34px}
 }
+
+
+/* Ações de investimento: ícones alinhados e janelas internas modernas */
+.portfolio-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important}
+.portfolio-card-actions button{
+  position:relative!important;display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) 10px!important;
+  align-items:center!important;column-gap:11px!important;
+  min-width:0!important;min-height:76px!important;
+  padding:12px 13px!important;text-align:left!important;
+  overflow:hidden!important;
+}
+.portfolio-card-actions .portfolio-action-contribute{grid-template-columns:42px minmax(0,1fr)!important}
+.portfolio-action-icon{
+  grid-column:1;grid-row:1;flex:none!important;
+  width:42px!important;height:42px!important;min-width:42px!important;
+  display:grid!important;place-items:center!important;
+  border-radius:13px!important;font-size:0!important;
+}
+.portfolio-action-icon svg,.history-modal-icon svg{
+  width:22px;height:22px;display:block;fill:none;stroke:currentColor;
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
+}
+.portfolio-action-copy{grid-column:2;grid-row:1;min-width:0!important;display:flex!important;flex-direction:column!important;gap:5px!important}
+.portfolio-action-copy strong{display:block!important;font-size:clamp(10px,2.8vw,13px)!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere}
+.portfolio-action-copy small{display:block!important;font-size:clamp(8px,2.2vw,10px)!important;line-height:1.3!important;white-space:normal!important}
+.portfolio-action-arrow{grid-column:3;grid-row:1;align-self:center!important;width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);font-size:0!important}
+.portfolio-card-actions .portfolio-action-contribute .portfolio-action-arrow{display:none!important}
+@media(max-width:390px){
+ .portfolio-card-actions{gap:8px!important}
+ .portfolio-card-actions button{grid-template-columns:32px minmax(0,1fr) 7px!important;column-gap:7px!important;min-height:66px!important;padding:9px 8px!important}
+ .portfolio-card-actions .portfolio-action-contribute{grid-template-columns:32px minmax(0,1fr)!important}
+ .portfolio-action-icon{width:32px!important;height:32px!important;min-width:32px!important;border-radius:10px!important}
+ .portfolio-action-icon svg{width:19px;height:19px}
+ .portfolio-action-copy strong{font-size:10px!important}
+ .portfolio-action-copy small{font-size:8px!important}
+}
+@media(max-width:330px){.portfolio-card-actions{grid-template-columns:1fr!important}}
+.investment-action-modal-backdrop{
+ position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+ padding:20px;background:rgba(13,20,31,.58);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+ animation:investmentModalFade .18s ease-out;
+}
+.investment-action-modal{
+ position:relative;width:min(100%,440px);max-height:min(88svh,720px);overflow:auto;
+ padding:23px;border:1px solid rgba(255,255,255,.8);border-radius:25px;
+ background:linear-gradient(160deg,#fff 0%,#fbfcfe 100%);
+ box-shadow:0 26px 90px rgba(0,0,0,.25);
+}
+.investment-action-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.investment-action-modal-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#fff0e7;color:#e66b2d;font-size:31px;font-weight:500}
+.investment-action-modal-icon.history-modal-icon{background:#eef2f7;color:#637187}
+.investment-action-close{width:38px;height:38px;border:0;border-radius:13px;background:#f1f3f6;color:#596273;font-size:25px;line-height:1}
+.investment-action-modal>.modal-kicker{display:inline-flex;margin:0 0 9px;color:#e66b2d;font-size:9px;letter-spacing:1.5px;font-weight:850}
+.investment-action-modal h3{margin:0 0 8px;color:#242d3a;font-size:25px;letter-spacing:-.7px}
+.investment-action-modal>p{margin:0 0 20px;color:#7d8795;font-size:13px;line-height:1.5}
+.investment-action-modal>p strong{color:#3b4655}
+.investment-action-modal>label{display:block;margin:0 0 7px;color:#4b5665;font-size:12px;font-weight:800}
+.investment-action-modal>input{width:100%;min-height:54px;padding:13px 15px;border:1px solid #e1e6ed;border-radius:14px;background:#f7f9fb;color:#263244;font-size:20px;font-weight:750;outline:none}
+.investment-action-modal>input:focus{border-color:#f39a6c;box-shadow:0 0 0 4px rgba(230,107,45,.10)}
+.investment-action-modal-buttons{display:grid;grid-template-columns:.8fr 1.2fr;gap:10px;margin-top:20px}
+.investment-action-modal-buttons button,.investment-action-confirm.history-modal-done{min-height:48px;padding:11px;border:0;border-radius:13px;font-size:12px;font-weight:850}
+.investment-action-cancel{background:#f0f2f5;color:#606b7b}
+.investment-action-confirm{background:linear-gradient(105deg,#ff873d,#ed5b19);color:#fff;box-shadow:0 8px 18px rgba(237,91,25,.18)}
+.history-modal-summary{display:flex;flex-direction:column;gap:5px;margin:0 0 14px;padding:14px;border:1px solid #f2dfd3;border-radius:15px;background:#fff7f1}
+.history-modal-summary small{color:#8a929d;font-size:9px;font-weight:800;letter-spacing:.8px}
+.history-modal-summary strong{color:#df6429;font-size:24px}
+.history-modal-list{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}
+.history-modal-row{display:grid;grid-template-columns:35px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px;border:1px solid #edf0f4;border-radius:13px;background:#fff}
+.history-modal-row-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eef7f1;color:#239568;font-size:20px}
+.history-modal-row>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}
+.history-modal-row strong{color:#354052;font-size:11px}
+.history-modal-row small{color:#929aa6;font-size:10px}
+.history-modal-row>b{color:#22966c;font-size:12px;white-space:nowrap}
+.history-modal-empty{padding:22px;text-align:center;border:1px dashed #dce2e9;border-radius:13px;color:#8791a0;font-size:12px}
+.investment-action-confirm.history-modal-done{width:100%;margin-top:15px}
+@keyframes investmentModalFade{from{opacity:0}to{opacity:1}}
