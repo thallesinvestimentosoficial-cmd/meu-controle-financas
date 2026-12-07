@@ -1980,3 +1980,15 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 @media(prefers-reduced-motion:reduce){
   .quick-actions .quick-action,.quick-actions .quick-icon,.bottom-nav .nav-item{transition:none!important}
 }
+
+/* Empréstimo CLT — chave seletora no formulário */
+.clt-loan-switch-row{display:flex!important;align-items:center!important;gap:12px!important;padding:13px 14px!important;border:1px solid #e7ebf1!important;border-radius:15px!important;background:linear-gradient(135deg,#fff,#f7f9fc)!important;cursor:pointer!important}
+.clt-loan-switch-copy{display:flex!important;flex:1!important;flex-direction:column!important;gap:3px!important}
+.clt-loan-switch-copy strong{font-size:14px!important;color:#202938!important}
+.clt-loan-switch-copy small{font-size:11px!important;color:#7c8797!important;font-weight:500!important}
+.clt-loan-switch{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important}
+.clt-loan-switch-track{width:48px!important;height:27px!important;flex:0 0 48px!important;border-radius:99px!important;background:#cbd2dc!important;padding:3px!important;transition:background .2s ease!important}
+.clt-loan-switch-track i{display:block!important;width:21px!important;height:21px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 2px 5px #18223530!important;transition:transform .2s ease!important}
+.clt-loan-switch:checked+.clt-loan-switch-track{background:linear-gradient(135deg,#25b981,#0b9568)!important}
+.clt-loan-switch:checked+.clt-loan-switch-track i{transform:translateX(21px)!important}
+.clt-loan-switch:focus-visible+.clt-loan-switch-track{outline:3px solid #25b98155!important;outline-offset:3px!important}
