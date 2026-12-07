@@ -899,19 +899,49 @@ function showPlanOptions(){
   document.querySelector('#premiumInterest').addEventListener('click',()=>alert('O plano pago ainda está em preparação. Seu plano gratuito continua ativo.'));
 }
 
-function showMenuModal(){
+async function showMenuModal(){
   const root=document.querySelector('#modalRoot');
+  const {data:{user}}=await supabase.auth.getUser();
+  const isMaster=user?.app_metadata?.support_role==='master';
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal menu-modal">
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Menu</h2><p>Escolha uma opção para continuar.</p>
     <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
     <button class="menu-option" id="openSettings"><span class="menu-option-icon">⚙</span><span><strong>Configurações</strong><small>Notificações, som e gerenciamento de contas</small></span><b>›</b></button>
     <button class="menu-option" id="openHelp"><span class="menu-option-icon">✦</span><span><strong>Ajuda e guia do aplicativo</strong><small>Entenda cada área e como utilizar os recursos</small></span><b>›</b></button>
+    ${isMaster?'<button class="menu-option master-support-option" id="openSupportAdmin"><span class="menu-option-icon">✉</span><span><strong>Central de Suporte · MASTER</strong><small>Mensagens, respostas e solicitações dos usuários</small></span><b>›</b></button>':''}
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
   document.querySelector('#registerDebit').addEventListener('click',showRegistrationChoice);
   document.querySelector('#openSettings').addEventListener('click',showSettingsPage);
   document.querySelector('#openHelp').addEventListener('click',showHelpPage);
+  document.querySelector('#openSupportAdmin')?.addEventListener('click',showSupportAdminPage);
+}
+async function showSupportAdminPage(){
+  const root=document.querySelector('#modalRoot');
+  const {data:{user}}=await supabase.auth.getUser();
+  if(user?.app_metadata?.support_role!=='master'){root.innerHTML='';return;}
+  root.innerHTML=`<div class="modal-backdrop" id="supportAdminBackdrop"><section class="account-modal support-admin-page"><button class="modal-close" id="closeSupportAdmin">×</button><span class="modal-kicker">ÁREA RESTRITA · MASTER</span><h2>Central de Suporte</h2><p>Mensagens enviadas pelos usuários do aplicativo.</p><div id="supportAdminList" class="support-admin-list">Carregando mensagens...</div></section></div>`;
+  const close=()=>root.innerHTML='';
+  root.querySelector('#closeSupportAdmin').addEventListener('click',close);
+  root.querySelector('#supportAdminBackdrop').addEventListener('click',e=>{if(e.target.id==='supportAdminBackdrop')close();});
+  const list=root.querySelector('#supportAdminList');
+  const {data:messages,error}=await supabase.from('mcf_support_messages').select('*').order('created_at',{ascending:false}).limit(100);
+  if(error){list.textContent='Não foi possível carregar as mensagens: '+error.message;return;}
+  if(!messages?.length){list.innerHTML='<div class="search-empty-state">Ainda não há mensagens de usuários.</div>';return;}
+  list.innerHTML=messages.map(item=>`<article class="support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">${escapeHtml(item.category)}</span><span class="support-ticket-status">${escapeHtml(item.status||'novo')}</span></div><h3>${escapeHtml(item.subject)}</h3><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.user_name||'Usuário')} · ${escapeHtml(item.user_email||'E-mail não informado')} · ${new Date(item.created_at).toLocaleString('pt-BR')}</small><div class="support-thread" data-thread="${item.id}">Carregando conversa...</div><form class="support-reply-form" data-reply-form="${item.id}"><textarea name="reply" rows="3" maxlength="3000" placeholder="Escreva sua resposta..." required></textarea><button class="primary-button submit-button" type="submit">Responder usuário ↗</button></form></article>`).join('');
+  for(const item of messages){
+    const thread=list.querySelector('[data-thread="'+item.id+'"]');
+    const {data:replies}=await supabase.from('mcf_support_replies').select('*').eq('message_id',item.id).order('created_at',{ascending:true});
+    thread.innerHTML=(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Você · MASTER':'Usuário')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')||'<small>Sem respostas ainda.</small>';
+    list.querySelector('[data-reply-form="'+item.id+'"]').addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
+      const value=String(new FormData(form).get('reply')||'').trim();
+      const {error:replyError}=await supabase.from('mcf_support_replies').insert({message_id:item.id,author_id:user.id,is_master:true,message:value});
+      if(!replyError){await supabase.from('mcf_support_messages').update({status:'respondido',replied_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',item.id);showSupportAdminPage();}
+      else{button.disabled=false;button.textContent='Falha ao enviar: '+replyError.message;}
+    });
+  }
 }
 function showHelpPage(){
   const root=document.querySelector('#modalRoot');
