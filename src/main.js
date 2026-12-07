@@ -466,7 +466,24 @@ async function showShoppingCartPage(){
     root.querySelectorAll('[data-shopping-category]').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.shoppingCategory;query='';render();}));
     const search=root.querySelector('#shoppingSearch');
     search.addEventListener('input',()=>{const pos=search.selectionStart;query=search.value;render();const next=root.querySelector('#shoppingSearch');next.focus();next.setSelectionRange(pos,pos);});
-    root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>openProductEditor({name:b.dataset.addProduct,category:active,unit:defaultUnit[active]})));
+    root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>{
+      const name=b.dataset.addProduct;
+      const unit=defaultUnit[active];
+      let item=items.find(x=>x.category===active&&x.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')&&!x.done);
+      if(item){
+        item.qty=Number(item.qty||0)+1;
+        item.updatedAt=new Date().toISOString();
+      }else{
+        const saved=historyFor(name,active,unit);
+        item={id:globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),category:active,name,qty:1,unit,price:Number(saved?.last_price)||0,done:false,updatedAt:new Date().toISOString()};
+        items.push(item);
+      }
+      saveLocal();
+      syncItem(item);
+      render();
+      const list=root.querySelector('.shopping-cart-list');
+      if(list)list.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }));
     root.querySelector('#shoppingCustomTrigger').addEventListener('click',()=>openProductEditor({name:'',category:active,unit:defaultUnit[active],custom:true}));
     root.querySelectorAll('[data-toggle-shopping]').forEach(b=>b.addEventListener('click',async()=>{const x=items[Number(b.dataset.toggleShopping)];if(x){x.done=!x.done;x.updatedAt=new Date().toISOString();saveLocal();await syncItem(x);render();}}));
     root.querySelectorAll('[data-edit-shopping]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.editShopping)];if(x)openProductEditor({...x,editing:true});}));
