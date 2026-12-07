@@ -4,6 +4,123 @@ import './style.css';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const rawLocalStorage = window.localStorage;
+const LEGACY_STORAGE_OWNER_KEY = 'mcf-legacy-storage-owner-email';
+if (!rawLocalStorage.getItem(LEGACY_STORAGE_OWNER_KEY)) {
+  const legacyEmail = rawLocalStorage.getItem('mcf-user-email');
+  if (legacyEmail) rawLocalStorage.setItem(LEGACY_STORAGE_OWNER_KEY, legacyEmail.trim().toLowerCase());
+}
+let activeDataUserId = null;
+let initializedDataUserId = null;
+const pendingUserDataWrites = new Map();
+const pendingUserDataDeletes = new Map();
+let userDataFlushTimer = null;
+const globalStorageKeys = new Set(['mcf-user-email']);
+function scopedStorageKey(key) {
+  const value = String(key);
+  if (!value.startsWith('mcf-') || globalStorageKeys.has(value)) return value;
+  return 'mcf-user:' + (activeDataUserId || 'guest') + ':' + value;
+}
+function scheduleUserDataFlush(userId) {
+  if (!userId || !supabase) return;
+  if (userDataFlushTimer) clearTimeout(userDataFlushTimer);
+  userDataFlushTimer = setTimeout(() => { userDataFlushTimer = null; flushUserDataWrites(userId); }, 300);
+}
+async function flushUserDataWrites(userId = activeDataUserId) {
+  if (!supabase || !userId) return;
+  const writes = [...pendingUserDataWrites.entries()].filter(([, item]) => item.userId === userId);
+  const deletes = [...pendingUserDataDeletes.entries()].filter(([, item]) => item.userId === userId);
+  if (!writes.length && !deletes.length) return;
+  writes.forEach(([key]) => pendingUserDataWrites.delete(key));
+  deletes.forEach(([key]) => pendingUserDataDeletes.delete(key));
+  if (writes.length) {
+    const rows = writes.map(([, item]) => ({ user_id: userId, data_key: item.dataKey, data_value: item.value, updated_at: new Date().toISOString() }));
+    const { error } = await supabase.from('mcf_user_data').upsert(rows, { onConflict: 'user_id,data_key' });
+    if (error) {
+      writes.forEach(([key, item]) => pendingUserDataWrites.set(key, item));
+      console.warn('Falha ao sincronizar dados pessoais:', error.message);
+    }
+  }
+  if (deletes.length) {
+    const keys = deletes.map(([, item]) => item.dataKey);
+    const { error } = await supabase.from('mcf_user_data').delete().eq('user_id', userId).in('data_key', keys);
+    if (error) {
+      deletes.forEach(([key, item]) => pendingUserDataDeletes.set(key, item));
+      console.warn('Falha ao remover dados pessoais da nuvem:', error.message);
+    }
+  }
+}
+const localStorage = {
+  getItem(key) { return rawLocalStorage.getItem(scopedStorageKey(key)); },
+  setItem(key, value) {
+    const dataKey = String(key), storedValue = String(value), storageKey = scopedStorageKey(dataKey);
+    rawLocalStorage.setItem(storageKey, storedValue);
+    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey)) {
+      const queueKey = activeDataUserId + '|' + dataKey;
+      pendingUserDataDeletes.delete(queueKey);
+      pendingUserDataWrites.set(queueKey, { userId: activeDataUserId, dataKey, value: storedValue });
+      scheduleUserDataFlush(activeDataUserId);
+    }
+  },
+  removeItem(key) {
+    const dataKey = String(key), storageKey = scopedStorageKey(dataKey);
+    rawLocalStorage.removeItem(storageKey);
+    if (activeDataUserId && supabase && dataKey.startsWith('mcf-') && !globalStorageKeys.has(dataKey)) {
+      const queueKey = activeDataUserId + '|' + dataKey;
+      pendingUserDataWrites.delete(queueKey);
+      pendingUserDataDeletes.set(queueKey, { userId: activeDataUserId, dataKey });
+      scheduleUserDataFlush(activeDataUserId);
+    }
+  }
+};
+async function initializeUserStorage(session) {
+  const user = session?.user;
+  if (!user?.id || !supabase) return;
+  const userId = user.id;
+  if (initializedDataUserId === userId && activeDataUserId === userId) return;
+  if (activeDataUserId && activeDataUserId !== userId) await flushUserDataWrites(activeDataUserId);
+  activeDataUserId = userId;
+  const { data: cloudRows, error } = await supabase.from('mcf_user_data').select('data_key,data_value').eq('user_id', userId);
+  if (error) {
+    console.warn('Não foi possível restaurar os dados pessoais da nuvem:', error.message);
+    initializedDataUserId = userId;
+    rawLocalStorage.setItem('mcf-user-email', user.email || '');
+    return;
+  }
+  const cloudKeys = new Set();
+  (cloudRows || []).forEach(row => {
+    cloudKeys.add(row.data_key);
+    const value = typeof row.data_value === 'string' ? row.data_value : JSON.stringify(row.data_value);
+    rawLocalStorage.setItem('mcf-user:' + userId + ':' + row.data_key, value);
+  });
+  const legacyOwner = (rawLocalStorage.getItem(LEGACY_STORAGE_OWNER_KEY) || '').trim().toLowerCase();
+  const currentEmail = (user.email || '').trim().toLowerCase();
+  if (legacyOwner && currentEmail && legacyOwner === currentEmail) {
+    const legacyKeys = [];
+    for (let i = 0; i < rawLocalStorage.length; i++) {
+      const key = rawLocalStorage.key(i);
+      if (key && key.startsWith('mcf-') && key !== 'mcf-user-email' && key !== LEGACY_STORAGE_OWNER_KEY && !key.startsWith('mcf-user:')) legacyKeys.push(key);
+    }
+    const migratedRows = [];
+    legacyKeys.forEach(key => {
+      if (cloudKeys.has(key)) return;
+      const value = rawLocalStorage.getItem(key);
+      if (value === null) return;
+      rawLocalStorage.setItem('mcf-user:' + userId + ':' + key, value);
+      migratedRows.push({ user_id: userId, data_key: key, data_value: value, updated_at: new Date().toISOString() });
+    });
+    if (migratedRows.length) {
+      const { error: migrationError } = await supabase.from('mcf_user_data').upsert(migratedRows, { onConflict: 'user_id,data_key' });
+      if (migrationError) console.warn('Não foi possível migrar todos os dados locais:', migrationError.message);
+      else legacyKeys.forEach(key => rawLocalStorage.removeItem(key));
+    } else {
+      legacyKeys.forEach(key => rawLocalStorage.removeItem(key));
+    }
+    rawLocalStorage.removeItem(LEGACY_STORAGE_OWNER_KEY);
+  }
+  rawLocalStorage.setItem('mcf-user-email', user.email || '');
+  initializedDataUserId = userId;
+}
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
 const APP_RELEASE_VERSION = '2026.12.07.02';
 let cloudSyncUser = null;
@@ -394,24 +511,29 @@ async function handleAuth(e) {
   const data = new FormData(e.currentTarget);
   const email = String(data.get('email')||'').trim();
   const password = String(data.get('password')||'');
-  localStorage.setItem('mcf-user-email', email);
   if (!supabase) { notice='A conexão de acesso ainda não está configurada. Tente novamente mais tarde.'; render(); return; }
   busy=true; notice=''; render();
   try {
     if (mode==='login') {
       const {error}=await supabase.auth.signInWithPassword({email,password});
       if (error) throw error;
+      const {data:{user}}=await supabase.auth.getUser();
+      if(user) await initializeUserStorage({user});
+      rawLocalStorage.setItem('mcf-user-email', email);
       localStorage.setItem('mcf-user-name', email.split('@')[0]);
       notice='Login realizado com sucesso.';
     } else if (mode==='signup') {
       const name=String(data.get('name')||'').trim();
-      const {error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name}}});
+      const {data:signupData,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name}}});
       if (error) throw error;
+      if(signupData?.session&&signupData?.user) await initializeUserStorage({user:signupData.user});
+      rawLocalStorage.setItem('mcf-user-email', email);
       localStorage.setItem('mcf-user-name', name || email.split('@')[0]);
       notice='Conta criada. Verifique seu e-mail caso a confirmação esteja habilitada.';
     } else {
       const {error}=await supabase.auth.resetPasswordForEmail(email);
       if (error) throw error;
+      rawLocalStorage.setItem('mcf-user-email', email);
       notice='Enviamos as instruções de recuperação para seu e-mail.';
     }
   } catch(err) { notice=err.message || 'Não foi possível concluir. Confira os dados e tente novamente.'; }
@@ -420,14 +542,14 @@ async function handleAuth(e) {
 async function render() {
   if (supabase) {
     const {data:{session}}=await supabase.auth.getSession();
-    if (session) { await authenticatedView(session); return; }
+    if (session) { await initializeUserStorage(session); await authenticatedView(session); return; }
   }
   screen==='welcome'?welcomeView():loginView();
 }
 async function authenticatedView(session) {
   await syncBillsFromCloud(session);
   registerAppServiceWorker().catch(error => console.warn('Service worker indisponível:', error.message));
-  const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
+  const name=session.user.user_metadata?.full_name || localStorage.getItem('mcf-user-name') || session.user.email?.split('@')[0] || savedName;
   const allBills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
   const bills=allBills.filter(b=>!b.isLoan);
   const localToday=new Date();
@@ -1001,8 +1123,9 @@ function showProfileModal(){
       const button=root.querySelector('#confirmLogout'),errorBox=root.querySelector('#logoutError');
       button.disabled=true;button.innerHTML='<span class="logout-spinner"></span> Encerrando sessão...';
       try{
+        await flushUserDataWrites(activeDataUserId);
         if(supabase){const {error}=await supabase.auth.signOut();if(error)throw error;}
-        cloudSyncUser=null;root.innerHTML='';screen='welcome';mode='login';notice='';
+        activeDataUserId=null;initializedDataUserId=null;cloudSyncUser=null;root.innerHTML='';screen='welcome';mode='login';notice='';
         await render();
       }catch(error){
         errorBox.textContent=error.message||'Não foi possível sair. Tente novamente.';
