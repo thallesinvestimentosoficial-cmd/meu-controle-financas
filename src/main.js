@@ -532,6 +532,7 @@ function showInvestmentsPortfolio(){
   const items=load();
   const total=items.reduce((s,x)=>s+Number(x.accumulated||0),0);
   const monthly=items.reduce((s,x)=>s+Number(x.monthlyAmount||0),0);
+  const totalObjective=items.reduce((s,x)=>s+Number(x.goalAmount||0),0);
   const planningIncome=Number(String(localStorage.getItem('mcf-monthly-income')||'').replace(',','.'))||0;
   const money=v=>formatMoney(Number(v)||0);
   const planningGroups=[
@@ -557,7 +558,7 @@ function showInvestmentsPortfolio(){
   }).join('');
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="portfolioBackdrop"><section class="account-modal investments-portfolio-page">
     <button class="modal-close" id="closePortfolio">×</button><span class="modal-kicker">PATRIMÔNIO E APORTES</span><h2>Meus investimentos</h2><p>Acompanhe quanto você investe por mês, onde está aplicado e quanto já acumulou para cada objetivo.</p>
-    <div class="portfolio-summary"><div><small>TOTAL ACUMULADO</small><strong>${money(total)}</strong></div><div><small>APORTES MENSAIS</small><strong>${money(monthly)}</strong></div></div>
+    <div class="portfolio-summary"><div><small>TOTAL ACUMULADO</small><strong>${money(total)}</strong></div><div><small>APORTES MENSAIS</small><strong>${money(monthly)}</strong></div><div class="portfolio-summary-objective"><small>OBJETIVO TOTAL</small><strong>${money(totalObjective)}</strong></div></div>
     <button class="primary-button submit-button portfolio-add-button" id="addInvestment">＋ Cadastrar investimento</button>
     <div class="portfolio-list-heading"><h3>Seus investimentos</h3><span>${items.length} cadastrado(s)</span></div>
     ${cards||'<div class="empty-bills portfolio-empty"><strong>Nenhum investimento cadastrado</strong><p>Cadastre seu primeiro investimento para acompanhar os aportes mensais e o patrimônio acumulado.</p></div>'}
