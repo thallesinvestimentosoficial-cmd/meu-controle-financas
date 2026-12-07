@@ -991,3 +991,47 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .investment-page .strategy-objective p,.investment-page .strategy-tip p{margin:0;color:#596575;font-size:11px;line-height:1.45}
 .investment-page .strategy-objective>b,.investment-page .strategy-tip>b{margin:0}
 @media(max-width:420px){.investment-page .strategy-detail ul{grid-template-columns:1fr}.investment-page .strategy-allocation-card{padding:14px!important}}
+
+
+/* Aba dedicada de empréstimos */
+.bottom-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important;padding-left:5px!important;padding-right:5px!important}
+.bottom-nav .nav-item{min-width:0!important;width:100%!important;gap:4px!important;font-size:clamp(8px,2.25vw,10px)!important;white-space:nowrap!important}
+.bottom-nav .nav-item svg{width:22px!important;height:22px!important;flex:none!important}
+.loans-page{padding-top:34px!important}
+.loans-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 23px}
+.loans-overview-grid>div{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid #edf0f4;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fafc)}
+.loans-overview-grid>div:last-child{grid-column:1/-1;background:#fff5ee;border-color:#f7dfd0}
+.loans-overview-grid small{color:#8993a1;font-size:9px;font-weight:850;letter-spacing:.7px}
+.loans-overview-grid strong{color:#303947;font-size:clamp(16px,4.3vw,21px);overflow-wrap:anywhere}
+.loans-overview-grid>div:last-child strong{color:#e56527}
+.loans-section{margin:22px 0}
+.loans-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.loans-section-heading h3{margin:0;color:#303947;font-size:16px}
+.loans-section-heading>span{color:#8a94a1;font-size:11px}
+.loans-section-heading>strong{color:#e56527;font-size:15px}
+.loan-card{display:grid;grid-template-columns:40px minmax(0,1fr) auto 10px;align-items:center;gap:11px;margin:9px 0;padding:13px 11px;border:1px solid #e9edf2;border-radius:16px;background:#fff;box-shadow:0 5px 16px rgba(20,35,55,.04);cursor:pointer}
+.loan-card-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#fff0e7;color:#e66b2d;font-weight:850}
+.loan-card-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.loan-card-main>strong{color:#303947;font-size:13px;overflow-wrap:anywhere}
+.loan-card-main>small{color:#8993a1;font-size:10px;line-height:1.4}
+.loan-card-progress{height:5px;overflow:hidden;border-radius:99px;background:#edf0f4}
+.loan-card-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f59a55,#e75f24)}
+.loan-card-balance{color:#e56527;font-size:11px;white-space:nowrap}
+.loan-card-chevron{color:#929ba7;font-size:22px}
+.loan-installment-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid #edf0f4}
+.loan-installment-row>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.loan-installment-row>span strong{color:#394454;font-size:11px}
+.loan-installment-row>span small{color:#929ba7;font-size:10px}
+.loan-installment-row>b{color:#e56527;font-size:11px;white-space:nowrap}
+.loan-installment-row button{border:0;border-radius:9px;padding:8px 10px;background:#fff0e7;color:#d95e24;font-size:10px;font-weight:800}
+.overdue-loan-row button{background:#fff0ee;color:#c94c3e}
+.loans-add-button{margin-top:18px!important}
+@media(max-width:370px){
+ .bottom-nav .nav-item svg{width:20px!important;height:20px!important}
+ .bottom-nav .nav-item{font-size:8px!important}
+ .loan-card{grid-template-columns:34px minmax(0,1fr) auto 7px;gap:7px;padding:11px 8px}
+ .loan-card-icon{width:34px;height:34px}
+ .loan-card-balance{font-size:10px}
+ .loan-installment-row{grid-template-columns:minmax(0,1fr) auto}
+ .loan-installment-row button{grid-column:2}
+}
