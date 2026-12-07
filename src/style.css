@@ -1369,3 +1369,46 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
   .monthly-bill-icon{flex-basis:34px;height:34px}
   .monthly-bill-values>strong{font-size:12px}
 }
+
+/* Cabeçalho inteligente — saudação e situação financeira do mês */
+.dash-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#ff7a28 0%,#f45c12 48%,#d9470b 100%);padding:calc(env(safe-area-inset-top) + 14px) clamp(20px,5vw,42px) 58px}
+.dash-hero::before,.dash-hero::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(1px)}
+.dash-hero::before{width:300px;height:300px;right:-125px;top:-155px;background:radial-gradient(circle,#ffffff35 0%,#ffffff00 70%)}
+.dash-hero::after{width:260px;height:260px;left:-160px;bottom:-190px;background:radial-gradient(circle,#8e2d0b55 0%,#8e2d0b00 70%)}
+.dash-topline{position:relative;z-index:2}
+.profile-chip{gap:10px}
+.level-pill{border:1px solid #ffffff42;background:#ffffff1c;backdrop-filter:blur(14px);padding:10px 15px;box-shadow:inset 0 1px #ffffff20}
+.header-actions{gap:clamp(10px,3vw,20px)}
+.icon-action{width:34px;height:38px;opacity:.96;transition:transform .2s,background .2s}
+.icon-action:active{transform:scale(.9)}
+.welcome-dashboard-card{position:relative;max-width:900px;margin:48px auto -20px;width:100%;padding:clamp(22px,4vw,32px);border:1px solid #ffffffd9;border-radius:28px;background:linear-gradient(145deg,#ffffff 0%,#fffaf7 100%);color:#292b31;box-shadow:0 18px 46px #7e2b101c,0 2px 7px #6f2a1010;overflow:hidden}
+.welcome-dashboard-card::after{content:"";position:absolute;width:190px;height:190px;right:-90px;top:-100px;border-radius:50%;background:radial-gradient(circle,#ff8a4a20,transparent 70%);pointer-events:none}
+.welcome-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.welcome-card-copy{min-width:0}
+.welcome-card-kicker{display:flex;align-items:center;gap:9px;font-size:9px;font-weight:800;letter-spacing:1.8px;color:#ed6a2b}
+.welcome-card-kicker i{width:5px;height:5px;border-radius:50%;background:#23a477;box-shadow:0 0 0 4px #23a47718}
+.welcome-card-copy h1{font-family:Manrope,sans-serif;font-size:clamp(24px,5.3vw,34px);line-height:1.16;letter-spacing:-1.1px;font-weight:600;color:#292b31;margin:13px 0 7px;overflow-wrap:anywhere}
+.welcome-card-copy h1 strong{font-weight:800;color:#ed6424}
+.welcome-card-copy>p{font-size:12px;line-height:1.5;color:#858890;margin:0}
+.welcome-card-mark{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#fff0e6,#ffe1d0);color:#ed6a2b;box-shadow:inset 0 1px #fff}
+.welcome-card-mark svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.monthly-status-card{position:relative;display:flex;align-items:flex-start;gap:12px;margin-top:22px;padding:15px;border:1px solid #e8ecef;border-radius:18px;background:linear-gradient(110deg,#f8fafb,#fff);min-width:0}
+.monthly-status-icon{width:31px;height:31px;display:grid;place-items:center;flex:none;border-radius:11px;background:#eef3f5;color:#667789;font-size:18px;font-weight:800}
+.monthly-status-copy{min-width:0;flex:1}
+.monthly-status-label{display:block;font-size:8px;font-weight:800;letter-spacing:1.25px;color:#9299a4;margin:1px 0 5px}
+.monthly-status-copy>strong{display:block;font-family:Manrope,sans-serif;font-size:13px;line-height:1.35;color:#333943}
+.monthly-status-copy>p{font-size:11px;line-height:1.5;color:#747b86;margin:4px 0 0;overflow-wrap:anywhere}
+.monthly-status-pulse{width:7px;height:7px;flex:none;margin:4px 0 0;border-radius:50%;background:#9ba5af;box-shadow:0 0 0 4px #9ba5af18}
+.status-paid .monthly-status-card{border-color:#d9eee5;background:linear-gradient(110deg,#f1faf6,#fff)}
+.status-paid .monthly-status-icon{background:#e1f4eb;color:#16875e}
+.status-paid .monthly-status-pulse{background:#20a477;box-shadow:0 0 0 4px #20a4771c}
+.status-pending .monthly-status-card{border-color:#f7e6c7;background:linear-gradient(110deg,#fff9ed,#fff)}
+.status-pending .monthly-status-icon{background:#fff0d5;color:#bd801c}
+.status-pending .monthly-status-pulse{background:#e7a52c;box-shadow:0 0 0 4px #e7a52c20}
+.status-overdue .monthly-status-card{border-color:#f5d8d8;background:linear-gradient(110deg,#fff3f2,#fff)}
+.status-overdue .monthly-status-icon{background:#ffe3e1;color:#d84c45}
+.status-overdue .monthly-status-pulse{background:#e14f49;box-shadow:0 0 0 4px #e14f4920}
+.status-empty .monthly-status-card{border-color:#e8e9f1;background:linear-gradient(110deg,#f7f7fc,#fff)}
+.status-empty .monthly-status-icon{background:#eeeefa;color:#7774ba}
+@media(max-width:380px){.dash-hero{padding-left:16px;padding-right:16px}.welcome-dashboard-card{padding:19px;border-radius:23px}.welcome-card-mark{width:39px;height:39px;border-radius:13px}.welcome-card-copy h1{font-size:23px}.monthly-status-card{padding:12px;gap:9px}.monthly-status-copy>strong{font-size:12px}.monthly-status-copy>p{font-size:10px}}
+@media(min-width:760px){.welcome-dashboard-card{margin-top:54px}.dash-hero{padding-bottom:66px}}
