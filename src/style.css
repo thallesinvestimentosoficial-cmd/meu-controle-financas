@@ -1654,7 +1654,7 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .shopping-page-upgraded .shopping-row-actions button{width:31px;height:31px;border-radius:10px;font-size:18px}
 .shopping-page-upgraded .shopping-row-actions button:first-child{color:#168767;background:#eff9f4;border-color:#d9eee5}
 .shopping-page-upgraded .shopping-row-actions button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.shopping-editor-backdrop{position:absolute;z-index:5;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(22,29,38,.42);backdrop-filter:blur(7px);border-radius:inherit;animation:shoppingEditorFade .18s ease-out}
+.shopping-editor-backdrop{position:fixed;z-index:1000002;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,18,26,.66);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-radius:0;animation:shoppingEditorFade .18s ease-out}
 .shopping-editor-card{position:relative;width:100%;max-width:470px;max-height:90%;overflow:auto;padding:23px 19px calc(20px + env(safe-area-inset-bottom));border:1px solid #fff;border-radius:23px;background:linear-gradient(155deg,#fff 0%,#fff 75%,#f3fbf7 100%);box-shadow:0 20px 60px #16233335;animation:shoppingEditorUp .22s cubic-bezier(.2,.8,.2,1)}
 .shopping-editor-close{position:absolute;top:15px;right:15px;width:34px;height:34px;border:0;border-radius:12px;background:#f2f4f6;color:#626c79;font-size:21px}
 .shopping-editor-kicker{display:block;margin:2px 45px 8px 0;color:#168767;font-size:9px;font-weight:900;letter-spacing:1.6px}
