@@ -132,7 +132,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.08';
+const APP_RELEASE_VERSION = '2026.12.07.09';
 let cloudSyncUser = null;
 let userNotificationRealtimeChannel = null;
 let userNotificationRealtimeUserId = null;
@@ -1506,6 +1506,7 @@ function showDailyExpenseModal(){
           <label class="daily-category-option"><input type="radio" name="category" value="pessoal">${financeTypeIcon("pessoal","daily-category-icon")}<strong>Pessoal</strong></label>
           <label class="daily-category-option"><input type="radio" name="category" value="lazer">${financeTypeIcon("lazer","daily-category-icon")}<strong>Lazer</strong></label>
           <label class="daily-category-option"><input type="radio" name="category" value="investimento">${financeTypeIcon("investment","daily-category-icon")}<strong>Investimento</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="besteiras">${financeTypeIcon("besteiras","daily-category-icon")}<strong>Besteiras</strong></label>
         </div><small class="field-hint">Escolha uma categoria para organizar o lançamento.</small>
       </div>
       <div class="daily-expense-fields">
@@ -1533,13 +1534,15 @@ function showDailyExpensesPage(){
   const now=new Date(),month=now.getMonth(),year=now.getFullYear();
   const current=expenses.filter(item=>{const d=new Date(item.date+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
   const total=current.reduce((sum,item)=>sum+Number(item.amount||0),0);
-  const labels={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
-  const icons={casa:financeTypeIcon('casa','daily-expense-row-icon'),pessoal:financeTypeIcon('pessoal','daily-expense-row-icon'),lazer:financeTypeIcon('lazer','daily-expense-row-icon'),investimento:financeTypeIcon('investment','daily-expense-row-icon')};
+  const labels={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento',besteiras:'Besteiras'};
+  const icons={casa:financeTypeIcon('casa','daily-expense-row-icon'),pessoal:financeTypeIcon('pessoal','daily-expense-row-icon'),lazer:financeTypeIcon('lazer','daily-expense-row-icon'),investimento:financeTypeIcon('investment','daily-expense-row-icon'),besteiras:financeTypeIcon('besteiras','daily-expense-row-icon')};
+  const categoryTotals=Object.entries(labels).map(([key,label])=>({key,label,total:current.filter(item=>item.category===key).reduce((sum,item)=>sum+Number(item.amount||0),0)})).filter(item=>item.total>0).sort((a,b)=>b.total-a.total);
+  const categorySummary=categoryTotals.length?'<div class="daily-category-summary-heading"><h3>Onde você mais gastou</h3><small>Distribuição deste mês</small></div><div class="daily-category-summary">'+categoryTotals.map(item=>'<div class="daily-category-summary-row"><span>'+escapeHtml(item.label)+'</span><strong>'+formatMoney(item.total)+'</strong><i style="width:'+Math.max(4,total>0?item.total/total*100:0)+'%"></i></div>').join('')+'</div>':'';
   const rows=expenses.map(item=>'<article class="daily-expense-row">'+(icons[item.category]||financeTypeIcon('bill','daily-expense-row-icon'))+'<div class="daily-expense-row-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+(labels[item.category]||'Sem categoria')+' · '+new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')+'</small></div><strong class="daily-expense-row-value">'+formatMoney(item.amount)+'</strong></article>').join('');
   root.innerHTML='<div class="modal-backdrop page-backdrop" id="dailyExpensesPageBackdrop"><section class="account-modal daily-expenses-page">'+
     '<button class="modal-close" id="closeDailyExpensesPage" aria-label="Fechar">×</button>'+
     '<span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Gastos diários</h2><p>Acompanhe suas compras e despesas por categoria.</p>'+
-    '<div class="daily-expenses-total"><small>TOTAL DESTE MÊS</small><strong>'+formatMoney(total)+'</strong><span>'+current.length+' lançamento(s) no mês</span></div>'+
+    '<div class="daily-expenses-total"><small>TOTAL DESTE MÊS</small><strong>'+formatMoney(total)+'</strong><span>'+current.length+' lançamento(s) no mês</span></div>'+categorySummary+
     '<div class="daily-expenses-list-heading"><h3>Lançamentos recentes</h3><span>'+expenses.length+' registro(s)</span></div>'+
     '<div class="daily-expenses-list">'+(rows||'<p class="empty-bills">Nenhum gasto diário registrado ainda.</p>')+'</div>'+
     '<button class="primary-button submit-button" id="addAnotherDailyExpense">＋ Registrar outro gasto</button>'+
@@ -1770,7 +1773,7 @@ function showMonthlyBillsSummary(){
   });
 
   dailyExpenses.filter(item=>String(item.date||'').slice(0,7)===monthKey).forEach(item=>{
-    const categoryNames={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
+    const categoryNames={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento',besteiras:'Besteiras'};
     monthItems.push({id:null,name:item.name||'Gasto diário',amount:Number(item.amount||0),paid:Number(item.amount||0),dueLabel:new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR'),kind:'Gasto diário · '+(categoryNames[item.category]||'Outros'),type:'daily'});
   });
 
@@ -1862,7 +1865,8 @@ function financeTypeIcon(item,typeClass='finance-type-icon'){
     bill:'<path d="M6 3.5h12a2 2 0 0 1 2 2v15l-3-1.8-3 1.8-3-1.8-3 1.8-3-1.8v-13a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h8M8 16h4"/>',
     casa:'<path d="m3 10.5 9-7 9 7"/><path d="M5.5 9.5v11h13v-11M9.5 20.5v-6h5v6"/>',
     pessoal:'<circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6z"/>',
-    lazer:'<path d="m12 2.8 2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9-6.9-2.2 6.9-2.3z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7z"/>'
+    lazer:'<path d="m12 2.8 2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9-6.9-2.2 6.9-2.3z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7z"/>',
+    besteiras:'<path d="M7 3.5h10l1 3H6l1-3Z"/><path d="M6 6.5h12l1.5 13H4.5L6 6.5Z"/><path d="M9 10v5m6-5v5"/>'
   };
   const selected=paths[type]?type:'bill';
   return '<span class="'+typeClass+' finance-type-icon finance-type-'+selected+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[selected]+'</svg></span>';
