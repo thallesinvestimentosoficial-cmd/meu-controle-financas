@@ -292,7 +292,7 @@ async function authenticatedView(session) {
         <div class="quick-actions">
           <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9 12h6M9 15.5h3"/><circle cx="18.5" cy="18.5" r="4"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg></span><span>Registrar<br>débito</span></button>
           <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Divisão de renda<br><small>Planejamento financeiro</small></span></button>
-          <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h4M7 16h7"/></svg></span><span>Resumo mensal<br><small>Total das contas</small></span></button>
+          <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h4M7 16h7"/></svg></span><span>Dívidas do mês<br><small>Todos os gastos e contas</small></span></button>
           <button class="quick-action future-action shopping-action" id="futureThree"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></span><span>Carrinho de compras<br><small>Mercado • Açougue • Hortifruti</small></span></button>
         </div>
         <section class="progress-gauge-card">
@@ -1194,60 +1194,76 @@ function showLoansPage(){
 
 function showMonthlyBillsSummary(){
   const root=document.querySelector('#modalRoot');
-  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]').filter(b=>!b.isLoan);
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const dailyExpenses=JSON.parse(localStorage.getItem('mcf-daily-expenses')||'[]');
   const now=new Date(), month=now.getMonth(), year=now.getFullYear();
   const monthLabel=now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const monthKey=year+'-'+String(month+1).padStart(2,'0');
   const monthItems=[];
+
   bills.forEach(bill=>{
     const schedule=ensureSchedule(bill);
-    if(bill.isFixed){
-      const monthlyAmount=Number(bill.installmentAmount||bill.totalAmount||0);
-      if(monthlyAmount<=0)return;
-      const dueDay=String(bill.dueDate||'').slice(8,10)||'—';
-      const thisMonthInstallment=schedule.find(inst=>{
-        const date=new Date(String(inst.dueDate||'')+'T12:00:00');
-        return date.getMonth()===month&&date.getFullYear()===year;
-      });
-      const paid=thisMonthInstallment?Math.min(monthlyAmount,Number(thisMonthInstallment.paidAmount||0)):0;
-      monthItems.push({bill,amount:monthlyAmount,paid,dueLabel:dueDay==='—'?'Vencimento mensal':('Todo dia '+dueDay),kind:'Conta fixa'});
-      return;
-    }
     const installments=schedule.filter(inst=>{
       const date=new Date(String(inst.dueDate||'')+'T12:00:00');
       return !Number.isNaN(date.getTime())&&date.getMonth()===month&&date.getFullYear()===year;
     });
+
+    if(bill.isLoan){
+      const paid=installments.reduce((sum,inst)=>sum+Math.min(Number(inst.amount||0),Number(inst.paidAmount||0)),0);
+      if(paid>0.009) monthItems.push({id:null,name:bill.name,amount:paid,paid,dueLabel:'Parcelas pagas no mês',kind:'Empréstimo · pagamento',type:'loan'});
+      return;
+    }
+
+    if(bill.isFixed){
+      const amount=Number(bill.installmentAmount||bill.totalAmount||0);
+      if(amount<=0)return;
+      const currentInstallment=installments[0];
+      const paid=currentInstallment?Math.min(amount,Number(currentInstallment.paidAmount||0)):0;
+      const dueDay=String(bill.dueDate||'').slice(8,10)||'—';
+      monthItems.push({id:bill.id,bill, name:bill.name,amount,paid,dueLabel:dueDay==='—'?'Vencimento mensal':'Todo dia '+dueDay,kind:'Conta fixa',type:'bill'});
+      return;
+    }
+
     if(!installments.length)return;
     const amount=installments.reduce((sum,inst)=>sum+Number(inst.amount||0),0);
     const paid=installments.reduce((sum,inst)=>sum+Math.min(Number(inst.amount||0),Number(inst.paidAmount||0)),0);
     const dueDates=installments.map(inst=>new Date(inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')).join(', ');
-    monthItems.push({bill,amount,paid,dueLabel:dueDates,kind:'Conta parcelada'});
+    monthItems.push({id:bill.id,bill,name:bill.name,amount,paid,dueLabel:dueDates,kind:'Conta parcelada',type:'bill'});
   });
+
+  dailyExpenses.filter(item=>String(item.date||'').slice(0,7)===monthKey).forEach(item=>{
+    const categoryNames={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
+    monthItems.push({id:null,name:item.name||'Gasto diário',amount:Number(item.amount||0),paid:Number(item.amount||0),dueLabel:new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR'),kind:'Gasto diário · '+(categoryNames[item.category]||'Outros'),type:'daily'});
+  });
+
   const total=monthItems.reduce((sum,item)=>sum+item.amount,0);
-  const paid=monthItems.reduce((sum,item)=>sum+item.paid,0);
+  const paid=monthItems.reduce((sum,item)=>sum+Math.min(item.amount,item.paid),0);
   const pending=Math.max(0,total-paid);
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const fmt=value=>moneyVisible?formatMoney(value):'••••••';
-  const rows=monthItems.sort((a,b)=>String(a.bill.name).localeCompare(String(b.bill.name),'pt-BR')).map(item=>{
+  const rows=monthItems.sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')).map(item=>{
     const remaining=Math.max(0,item.amount-item.paid);
-    const status=remaining<=0.009?'<span class="monthly-bill-status paid">Quitada</span>':item.paid>0?'<span class="monthly-bill-status partial">Parcial</span>':'<span class="monthly-bill-status pending">Pendente</span>';
-    return `<article class="monthly-bill-row" data-monthly-bill="${escapeAttr(item.bill.id)}">
-      ${financeTypeIcon(item.bill,"monthly-bill-icon")}
-      <span class="monthly-bill-copy"><strong>${escapeHtml(item.bill.name)}</strong><small>${item.kind} · ${escapeHtml(item.dueLabel)}</small>${status}</span>
-      <span class="monthly-bill-values"><strong>${fmt(item.amount)}</strong><small>Falta: ${fmt(remaining)}</small></span>
+    const status=remaining<=0.009?'<span class="monthly-bill-status paid">Pago</span>':item.paid>0?'<span class="monthly-bill-status partial">Parcial</span>':'<span class="monthly-bill-status pending">Pendente</span>';
+    const icon=financeTypeIcon(item.type==='loan'?'loan':item.type==='daily'?'bill':(item.bill||'bill'),"monthly-bill-icon");
+    return `<article class="monthly-bill-row" ${item.id?'data-monthly-bill="'+escapeAttr(item.id)+'"':''}>
+      ${icon}
+      <span class="monthly-bill-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.kind)} · ${escapeHtml(item.dueLabel)}</small>${status}</span>
+      <span class="monthly-bill-values"><strong>${fmt(item.amount)}</strong><small>${remaining>0.009?'Falta: '+fmt(remaining):'Valor quitado'}</small></span>
     </article>`;
   }).join('');
+
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="monthlySummaryBackdrop"><section class="account-modal monthly-summary-page">
     <button class="modal-close" id="closeMonthlySummary" aria-label="Fechar">×</button>
-    <span class="modal-kicker">VISÃO GERAL FINANCEIRA</span><h2>Resumo mensal</h2>
-    <p>Confira o valor previsto das suas contas e quanto já foi pago em ${escapeHtml(monthLabel)}.</p>
-    <div class="monthly-summary-total"><small>TOTAL MENSAL DAS CONTAS</small><strong>${fmt(total)}</strong><span>${monthItems.length} ${monthItems.length===1?'conta incluída':'contas incluídas'}</span></div>
+    <span class="modal-kicker">CONTROLE FINANCEIRO · VISÃO COMPLETA</span><h2>Dívidas do mês</h2>
+    <p>Todos os compromissos e gastos registrados em ${escapeHtml(monthLabel)}, incluindo contas pagas, compras e despesas do dia a dia.</p>
+    <div class="monthly-summary-total"><small>TOTAL DE GASTOS E COMPROMISSOS</small><strong>${fmt(total)}</strong><span>${monthItems.length} lançamento(s) incluído(s)</span></div>
     <div class="monthly-summary-stats">
       <div><small>Já pago</small><strong>${fmt(paid)}</strong></div>
       <div><small>Pendente</small><strong>${fmt(pending)}</strong></div>
     </div>
-    <div class="monthly-summary-heading"><h3>Contas deste mês</h3><span>${monthItems.length} registro(s)</span></div>
-    <div class="monthly-bill-list">${rows||'<div class="empty-bills">Nenhuma conta cadastrada para este resumo. Registre um débito para começar.</div>'}</div>
-    <div class="monthly-summary-footnote">Contas fixas entram no total mensal. Contas parceladas entram conforme as parcelas com vencimento neste mês. Empréstimos são exibidos separadamente na aba Empréstimos.</div>
+    <div class="monthly-summary-heading"><h3>Todos os gastos deste mês</h3><span>${monthItems.length} registro(s)</span></div>
+    <div class="monthly-bill-list">${rows||'<div class="empty-bills">Nenhum gasto ou compromisso registrado neste mês.</div>'}</div>
+    <div class="monthly-summary-footnote">O total reúne contas fixas e parcelas com vencimento neste mês, gastos diários registrados e parcelas de empréstimos efetivamente pagas. Cada lançamento é contado uma única vez.</div>
   </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeMonthlySummary').addEventListener('click',close);
