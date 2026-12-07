@@ -101,7 +101,8 @@ async function initializeUserStorage(session) {
   if (staleBillsError) console.warn('Não foi possível limpar cópias antigas de contas:', staleBillsError.message);
   const legacyOwner = (rawLocalStorage.getItem(LEGACY_STORAGE_OWNER_KEY) || '').trim().toLowerCase();
   const currentEmail = (user.email || '').trim().toLowerCase();
-  if (legacyOwner && currentEmail && legacyOwner === currentEmail) {
+  const isFreshSignup = user.user_metadata?.mcf_fresh_account === true;
+  if (!isFreshSignup && legacyOwner && currentEmail && legacyOwner === currentEmail) {
     const legacyKeys = [];
     for (let i = 0; i < rawLocalStorage.length; i++) {
       const key = rawLocalStorage.key(i);
@@ -533,7 +534,7 @@ async function handleAuth(e) {
       notice='Login realizado com sucesso.';
     } else if (mode==='signup') {
       const name=String(data.get('name')||'').trim();
-      const {data:signupData,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name}}});
+      const {data:signupData,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name,mcf_fresh_account:true}}});
       if (error) throw error;
       if(signupData?.session&&signupData?.user) await initializeUserStorage({user:signupData.user});
       rawLocalStorage.setItem('mcf-user-email', email);
