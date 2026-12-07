@@ -2475,3 +2475,13 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .recurring-account-control button{flex:0 0 auto;border:1px solid #f2c9c4;border-radius:11px;padding:10px 12px;background:#fff7f6;color:#c9574d;font:600 12px inherit;cursor:pointer}
 .recurring-account-control button.recurring-reactivate{border-color:#ccebdd;background:#effaf5;color:#168c6b}
 @media(max-width:420px){.recurring-account-control{align-items:flex-start;flex-direction:column}.recurring-account-control button{width:100%}}
+
+
+/* Compartilhamento do relatório da conta */
+.bill-report-actions{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:18px 0 22px}
+.bill-report-main-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;padding:13px 18px;border:0;border-radius:14px;background:linear-gradient(100deg,#f5a04c,#ed5b20);color:#fff;font-size:15px;font-weight:800;box-shadow:0 8px 18px rgba(237,91,32,.16);cursor:pointer}
+.bill-report-main-button:active{transform:scale(.99)}
+.bill-report-format-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.bill-report-format-picker[hidden]{display:none!important}
+.bill-report-format-picker button{min-height:48px;padding:10px 8px;border:1px solid #e6e9ed;border-radius:12px;background:#f8f9fb;color:#414854;font-size:13px;font-weight:750;cursor:pointer}
+.bill-report-format-picker button:disabled{opacity:.55;cursor:wait}
