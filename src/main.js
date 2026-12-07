@@ -680,6 +680,8 @@ async function authenticatedView(session) {
 
 
 async function showShoppingCartPage(){
+  const entitlement=await getCurrentEntitlement();
+  if(!entitlement.master_override&&!['advanced','lifetime'].includes(entitlement.plan)){showPlanOptions();return;}
   const root=document.querySelector('#modalRoot');
   const catalog={
     market:['Absorvente','Água sanitária','Álcool 70%','Amaciante','Arroz','Aveia','Azeite','Azeitona','Biscoito','Café','Canela','Cereal matinal','Chá','Chocolate','Condicionador','Creme de leite','Creme dental','Desinfetante','Detergente','Ervilha','Farinha de mandioca','Farinha de trigo','Feijão','Fermento','Fio dental','Fósforo','Gelatina','Guardanapo','Leite','Leite condensado','Macarrão','Maionese','Margarina','Milho','Molho de tomate','Mostarda','Óleo','Papel higiênico','Papel toalha','Sabão em barra','Sabão em pó','Sabonete','Sal','Shampoo','Suco','Tempero pronto','Vinagre'],
@@ -1184,12 +1186,36 @@ function showPasswordChange(){
     catch(err){alert(err.message||'Não foi possível alterar a senha.');}
   });
 }
-function showPlanOptions(){
+async function getCurrentEntitlement(){
+  if(!supabase)return {plan:'free',cloud_enabled:false,ads_enabled:true,master_override:false};
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user)return {plan:'free',cloud_enabled:false,ads_enabled:true,master_override:false};
+  const {data}=await supabase.from('mcf_user_entitlements').select('plan,cloud_enabled,ads_enabled,master_override').eq('user_id',user.id).maybeSingle();
+  return data||{plan:'free',cloud_enabled:false,ads_enabled:true,master_override:false};
+}
+async function showPlanOptions(){
   const root=document.querySelector('#modalRoot');
-  root.innerHTML=`<div class="modal-backdrop" id="plansBackdrop"><section class="account-modal plans-page"><button class="modal-close" id="closePlans">×</button><span class="modal-kicker">PLANOS</span><h2>Escolha seu plano</h2><div class="plan-card selected"><span class="plan-tag">ATUAL</span><h3>Gratuito</h3><strong>R$ 0,00</strong><ul><li>Recursos básicos</li><li>Dados protegidos e vinculados à sua conta</li><li>Com anúncios</li></ul></div><div class="plan-card"><span class="plan-tag premium-tag">PREMIUM</span><h3>Plano pago</h3><strong>Sem anúncios</strong><ul><li>Dados protegidos e vinculados à sua conta</li><li>Experiência sem propaganda</li></ul><button class="primary-button submit-button" id="premiumInterest">Tenho interesse no plano pago</button><small class="plan-note">Ativação e cobrança serão disponibilizadas em breve. Seus dados permanecem vinculados à sua conta.</small></div></section></div>`;
-  const close=()=>showProfileModal();document.querySelector('#closePlans').addEventListener('click',close);
-  document.querySelector('#plansBackdrop').addEventListener('click',e=>{if(e.target.id==='plansBackdrop')close();});
-  document.querySelector('#premiumInterest').addEventListener('click',()=>alert('O plano pago ainda está em preparação. Seu plano gratuito continua ativo.'));
+  const {data:{user}}=await supabase.auth.getUser();
+  const isMaster=String(user?.email||'').toLowerCase()==='thallesinvestimentos.oficial@gmail.com';
+  const entitlement=await getCurrentEntitlement();
+  const plans=[
+    {id:'free',name:'Gratuito',price:'R$ 0',desc:'Para começar',features:['Dados no aparelho','Com anúncios','Recursos limitados','Carrinho bloqueado']},
+    {id:'basic',name:'Básico',price:'R$ 15/mês',desc:'Nuvem + anúncios',features:['Sincronização na nuvem','Com anúncios','Sem carrinho de compras']},
+    {id:'medium',name:'Médio',price:'R$ 25/mês',desc:'Mais conforto',features:['Tudo do Básico','Sem anúncios','Sem carrinho de compras']},
+    {id:'advanced',name:'Avançado',price:'R$ 40/mês',desc:'Experiência completa',features:['Todas as funções','Carrinho liberado','Sem anúncios','Nuvem incluída']},
+    {id:'lifetime',name:'Compra permanente',price:'R$ 115 único',desc:'Licença permanente',features:['Todas as funções','Sem anúncios','Nuvem opcional por R$ 10/mês']}
+  ];
+  const planLabel={free:'Gratuito',basic:'Básico',medium:'Médio',advanced:'Avançado',lifetime:'Permanente'};
+  root.innerHTML=`<div class="modal-backdrop" id="plansBackdrop"><section class="account-modal plans-page plans-page-modern"><button class="modal-close" id="closePlans">×</button><span class="modal-kicker">PLANOS · MEU CONTROLE & FINANÇAS</span><h2>Encontre seu plano</h2><p>Escolha o nível de recursos ideal para organizar sua vida financeira.</p><div class="plan-current-banner"><small>SEU PLANO ATUAL</small><strong>${planLabel[entitlement.plan]||'Gratuito'}${isMaster?' · MODO MASTER':''}</strong></div><div class="plans-grid">${plans.map(p=>`<article class="plan-card ${entitlement.plan===p.id?'selected':''} ${p.id==='advanced'?'plan-highlight':''}"><span class="plan-tag">${entitlement.plan===p.id?'PLANO ATUAL':p.id==='lifetime'?'PAGAMENTO ÚNICO':p.id.toUpperCase()}</span><h3>${p.name}</h3><strong class="plan-price">${p.price}</strong><small>${p.desc}</small><ul>${p.features.map(f=>'<li>'+f+'</li>').join('')}</ul>${isMaster?`<button class="primary-button submit-button master-plan-select" data-master-plan="${p.id}">${entitlement.plan===p.id?'Plano selecionado':'Testar este plano'}</button>`: `<button class="primary-button submit-button" disabled>${entitlement.plan===p.id?'Plano atual':'Contratação em breve'}</button>`}</article>`).join('')}</div>${isMaster?'<div class="master-test-note"><strong>Modo de teste Master</strong><p>Você pode alternar entre todos os planos sem cobrança. Essa permissão é exclusiva da sua conta.</p></div>':''}<small class="plan-note">A contratação e os pagamentos serão ativados após a integração do meio de pagamento. Nenhuma cobrança é realizada nesta tela.</small></section></div>`;
+  const close=()=>showProfileModal();root.querySelector('#closePlans').addEventListener('click',close);
+  root.querySelector('#plansBackdrop').addEventListener('click',e=>{if(e.target.id==='plansBackdrop')close();});
+  root.querySelectorAll('[data-master-plan]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='Aplicando...';
+    const {data,error}=await supabase.rpc('mcf_master_set_test_plan',{p_plan:button.dataset.masterPlan});
+    if(error){button.disabled=false;button.textContent='Tentar novamente';alert(error.message);return;}
+    localStorage.setItem('mcf-plan',data.plan);
+    await showPlanOptions();
+  }));
 }
 
 async function showMenuModal(){
