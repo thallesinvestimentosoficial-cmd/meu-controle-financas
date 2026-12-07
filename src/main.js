@@ -357,7 +357,7 @@ function showShoppingCartPage(){
       'Acém','Alcatra','Bisteca suína','Carne moída','Contra-filé','Costela bovina','Coxa de frango',
       'Coxa e sobrecoxa','Fígado bovino','Filé de frango','Frango inteiro','Lagarto','Linguiça calabresa',
       'Linguiça toscana','Maminha','Músculo','Paleta bovina','Patinho','Peito bovino','Peito de frango',
-      'Picanha','Pernil suíno',' bisteca bovina','Cupim'
+      'Picanha','Pernil suíno','Bisteca bovina','Cupim'
     ],
     produce:[
       'Abacate','Abacaxi','Abóbora','Abobrinha','Acelga','Agrião','Alface','Alho','Banana','Batata',
@@ -399,7 +399,7 @@ function showShoppingCartPage(){
     root.querySelector('#shoppingCustomForm').addEventListener('submit',e=>{
       e.preventDefault();const d=new FormData(e.currentTarget);
       const name=String(d.get('name')||'').trim();if(!name)return;
-      const priceText=String(d.get('price')||'').trim().replace(/\./g,'').replace(',','.');
+      const rawPrice=String(d.get('price')||'').trim();const priceText=rawPrice.includes(',')?rawPrice.replace(/\./g,'').replace(',','.'):rawPrice;
       items.push({id:Date.now()+Math.random(),category:active,name,qty:Number(d.get('qty')||1),unit:String(d.get('unit')||defaultUnit[active]),price:Number(priceText)||0,done:false});
       save();query='';render();
     });
