@@ -898,7 +898,7 @@ function showEditBill(id){
     <form id="editBillForm">
       <label>Nome da conta<input name="name" value="${escapeAttr(bill.name)}" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" value="${escapeAttr(bill.dueDate)}" required></label>
-      ${bill.isLoan ? '<label class="clt-loan-switch-row" for="editIsCltLoan"><span class="clt-loan-switch-copy"><strong>Empréstimo CLT</strong><small>Não incluir este empréstimo nos gastos do mês</small></span><input type="checkbox" role="switch" name="isCltLoan" id="editIsCltLoan" '+(bill.isCltLoan?'checked':'')+'><span class="clt-loan-switch-track" aria-hidden="true"></span></label>' : ''}
+      ${bill.isLoan ? '<label class="clt-loan-switch-row" for="editIsCltLoan"><span class="clt-loan-switch-copy"><strong>Empréstimo CLT</strong><small>Não incluir este empréstimo nos gastos do mês</small></span><input type="checkbox" role="switch" name="isCltLoan" id="editIsCltLoan" class="clt-loan-switch" '+(bill.isCltLoan?'checked':'')+'><span class="clt-loan-switch-track" aria-hidden="true"><i></i></span></label>' : ''}
       <label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" value="${Number(bill.totalAmount)}" ${hasPayments?'disabled':''} required></label>
       ${hasPayments?'<small class="field-hint">O valor total não pode ser alterado porque já existem pagamentos registrados.</small>':''}
       <label>Identificação para pagamento<select name="paymentType"><option value="pix" ${bill.paymentType==='pix'?'selected':''}>Chave Pix</option><option value="barcode" ${bill.paymentType==='barcode'?'selected':''}>Código de barras</option><option value="none" ${bill.paymentType==='none'?'selected':''}>Não informar agora</option></select></label>
