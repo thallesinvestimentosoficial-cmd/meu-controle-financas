@@ -307,35 +307,107 @@ function showInvestmentPage(){
   const root=document.querySelector('#modalRoot');
   const saved=localStorage.getItem('mcf-monthly-income')||'';
   const amount=Number(String(saved).replace(',','.'))||0;
-  const categories=[
+  const defaults=[
     {name:'Necessidades',percent:50,desc:'Despesas essenciais do dia a dia',color:'#ef6b2e'},
     {name:'Gastos de casa',percent:15,desc:'Despesas do lar, como aluguel, água e luz',color:'#64748b'},
     {name:'Lazer',percent:15,desc:'Passeios e gastos pessoais',color:'#9b72cf'},
     {name:'Investimentos',percent:10,desc:'Construção do patrimônio',color:'#269b72'},
     {name:'Gastos fixos',percent:10,desc:'Compromissos e despesas recorrentes',color:'#d6a12d'}
   ];
-  root.innerHTML=`<div class="modal-backdrop" id="investmentBackdrop"><section class="account-modal investment-page">
-    <button class="modal-close" id="closeInvestment">×</button><span class="modal-kicker">PLANEJAMENTO FINANCEIRO</span><h2>Divisão da renda</h2><p>Informe sua renda mensal para distribuir o dinheiro conforme os percentuais definidos.</p>
-    <label>Renda mensal (R$)<input id="investmentIncome" type="number" min="0" step="0.01" placeholder="Ex.: 3000,00" value="${saved}"></label>
-    <div class="investment-total"><span>Distribuição total</span><strong>100%</strong></div>
-    <div id="investmentAllocations">${categories.map((cat,i)=>`<div class="allocation-row"><div class="allocation-top"><span><i style="background:${cat.color}"></i><strong>${cat.name}</strong></span><b>${cat.percent}%</b></div><div class="allocation-track"><div style="width:${cat.percent}%;background:${cat.color}"></div></div><small>${cat.desc}</small><strong class="allocation-value" data-allocation="${i}">${formatMoney(amount*cat.percent/100)}</strong></div>`).join('')}</div>
-    <button class="primary-button submit-button" id="saveInvestment">Salvar renda mensal <span>↗</span></button>
-    <small class="investment-note">Os valores são uma sugestão de organização. Você pode ajustar sua renda mensal quando precisar.</small>
-  </section></div>`;
-  const close=()=>root.innerHTML='';
-  document.querySelector('#closeInvestment').addEventListener('click',close);
-  document.querySelector('#investmentBackdrop').addEventListener('click',e=>{if(e.target.id==='investmentBackdrop')close();});
-  const input=document.querySelector('#investmentIncome');
-  const update=()=>{
-    const value=Math.max(0,Number(input.value)||0);
-    categories.forEach((cat,i)=>{const el=document.querySelector('[data-allocation="'+i+'"]');if(el)el.textContent=formatMoney(value*cat.percent/100);});
+  let categories=defaults;
+  try{
+    const stored=JSON.parse(localStorage.getItem('mcf-investment-categories')||'null');
+    if(Array.isArray(stored)&&stored.length)categories=stored.map((cat,i)=>({...defaults[i%defaults.length],...cat,name:String(cat.name||'').slice(0,40),percent:Number(cat.percent)||0}));
+  }catch(_){}
+  const safeName=value=>escapeHtml(String(value||''));
+  const totalPercent=()=>categories.reduce((sum,cat)=>sum+Number(cat.percent||0),0);
+  const allocationMarkup=()=>categories.map((cat,i)=>`<div class="allocation-row"><div class="allocation-top"><span><i style="background:${cat.color}"></i><strong>${safeName(cat.name)}</strong></span><b>${Number(cat.percent)}%</b></div><div class="allocation-track"><div style="width:${Math.max(0,Math.min(100,Number(cat.percent)||0))}%;background:${cat.color}"></div></div><small>${safeName(cat.desc)}</small><strong class="allocation-value" data-allocation="${i}">${formatMoney(amount*Number(cat.percent||0)/100)}</strong></div>`).join('');
+  const settingsMarkup=()=>categories.map((cat,i)=>`<div class="investment-setting-row"><div class="investment-setting-heading"><span class="investment-color-dot" style="background:${cat.color}"></span><strong>Categoria ${i+1}</strong></div><label>Nome do item<input data-category-name="${i}" maxlength="40" value="${escapeAttr(cat.name)}" placeholder="Nome da categoria"></label><label>Percentual (%)<input data-category-percent="${i}" type="number" min="0" max="100" step="0.1" value="${Number(cat.percent)}"></label></div>`).join('');
+  const render=()=>{
+    root.innerHTML=`<div class="modal-backdrop" id="investmentBackdrop"><section class="account-modal investment-page">
+      <div class="investment-header-actions"><button class="investment-settings-button" id="investmentSettings" aria-label="Configurar categorias" title="Configurar categorias">⚙</button><button class="modal-close" id="closeInvestment">×</button></div>
+      <span class="modal-kicker">PLANEJAMENTO FINANCEIRO</span><h2>Divisão da renda</h2><p>Informe sua renda mensal para distribuir o dinheiro conforme os percentuais definidos.</p>
+      <label>Renda mensal (R$)<input id="investmentIncome" type="number" min="0" step="0.01" placeholder="Ex.: 3000,00" value="${escapeAttr(saved)}"></label>
+      <div class="investment-total"><span>Distribuição total</span><strong id="investmentTotalPercent">${totalPercent().toLocaleString('pt-BR',{maximumFractionDigits:1})}%</strong></div>
+      <div id="investmentAllocations">${allocationMarkup()}</div>
+      <section class="investment-settings-panel" id="investmentSettingsPanel" hidden>
+        <div class="investment-settings-title"><div><strong>Configurar categorias</strong><small>Personalize o nome e o percentual de cada item</small></div><button type="button" id="closeInvestmentSettings">Fechar</button></div>
+        <div id="investmentSettingsRows">${settingsMarkup()}</div>
+        <div class="investment-settings-total"><span>Total configurado</span><strong id="settingsPercentTotal">${totalPercent().toLocaleString('pt-BR',{maximumFractionDigits:1})}%</strong></div>
+        <small class="investment-settings-hint" id="investmentSettingsHint">A soma dos percentuais precisa ser exatamente 100% para salvar.</small>
+        <button type="button" class="primary-button submit-button" id="saveInvestmentSettings">Salvar configurações</button>
+      </section>
+      <button class="primary-button submit-button" id="saveInvestment">Salvar renda mensal <span>↗</span></button>
+      <small class="investment-note">Os valores são calculados automaticamente com base na renda e nos percentuais configurados.</small>
+    </section></div>`;
+    document.querySelector('#closeInvestment').addEventListener('click',()=>root.innerHTML='');
+    document.querySelector('#investmentBackdrop').addEventListener('click',e=>{if(e.target.id==='investmentBackdrop')root.innerHTML='';});
+    document.querySelector('#investmentSettings').addEventListener('click',()=>{
+      const panel=document.querySelector('#investmentSettingsPanel');
+      panel.hidden=false;
+      document.querySelector('#investmentSettings').classList.add('active');
+      panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+    document.querySelector('#closeInvestmentSettings').addEventListener('click',()=>{
+      document.querySelector('#investmentSettingsPanel').hidden=true;
+      document.querySelector('#investmentSettings').classList.remove('active');
+    });
+    const income=document.querySelector('#investmentIncome');
+    income.addEventListener('input',updateAllocations);
+    document.querySelectorAll('[data-category-name],[data-category-percent]').forEach(input=>input.addEventListener('input',()=>{
+      const index=Number(input.dataset.categoryName??input.dataset.categoryPercent);
+      if(input.hasAttribute('data-category-name'))categories[index].name=input.value;
+      else categories[index].percent=Math.max(0,Number(input.value)||0);
+      updateAllocations();
+      const rows=document.querySelector('#investmentSettingsRows');
+      rows.querySelectorAll('.investment-setting-row').forEach((row,i)=>{
+        const title=row.querySelector('.investment-setting-heading strong');
+        if(title)title.textContent=categories[i].name.trim()||'Categoria '+(i+1);
+      });
+    }));
+    document.querySelector('#saveInvestmentSettings').addEventListener('click',()=>{
+      const total=totalPercent();
+      const validNames=categories.every(cat=>String(cat.name||'').trim());
+      const hint=document.querySelector('#investmentSettingsHint');
+      if(!validNames){hint.textContent='Preencha o nome de todos os itens.';hint.classList.add('error');return;}
+      if(Math.abs(total-100)>0.001){hint.textContent='A soma atual é '+total.toLocaleString('pt-BR')+'%. Ajuste para chegar a 100%.';hint.classList.add('error');return;}
+      localStorage.setItem('mcf-investment-categories',JSON.stringify(categories.map(cat=>({...cat,name:String(cat.name).trim(),percent:Number(cat.percent)}))));
+      hint.textContent='Configurações salvas com sucesso!';hint.classList.remove('error');
+      updateAllocations();
+      alert('Categorias e percentuais atualizados!');
+    });
+    document.querySelector('#saveInvestment').addEventListener('click',()=>{
+      const value=Math.max(0,Number(income.value)||0);
+      localStorage.setItem('mcf-monthly-income',String(value));
+      updateAllocations();
+      alert('Renda mensal salva e distribuição atualizada.');
+    });
+    updateAllocations();
   };
-  input.addEventListener('input',update);
-  document.querySelector('#saveInvestment').addEventListener('click',()=>{
-    const value=Math.max(0,Number(input.value)||0);
-    localStorage.setItem('mcf-monthly-income',String(value));
-    alert('Renda mensal salva e distribuição atualizada.');close();
-  });
+  function updateAllocations(){
+    const value=Math.max(0,Number(document.querySelector('#investmentIncome')?.value)||0);
+    categories.forEach((cat,i)=>{
+      const row=document.querySelectorAll('.allocation-row')[i];
+      if(row){
+        const title=row.querySelector('.allocation-top strong'),percent=row.querySelector('.allocation-top b');
+        const bar=row.querySelector('.allocation-track div'),desc=row.querySelector('.allocation-row small'),money=row.querySelector('[data-allocation]');
+        if(title)title.textContent=cat.name;
+        if(percent)percent.textContent=Number(cat.percent)+'%';
+        if(bar){bar.style.width=Math.max(0,Math.min(100,Number(cat.percent)||0))+'%';bar.style.background=cat.color;}
+        if(desc)desc.textContent=cat.desc;
+        if(money)money.textContent=formatMoney(value*Number(cat.percent||0)/100);
+      }
+    });
+    const total=totalPercent();
+    const label=total.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+    const totalEl=document.querySelector('#investmentTotalPercent');
+    const settingsTotal=document.querySelector('#settingsPercentTotal');
+    if(totalEl)totalEl.textContent=label;
+    if(settingsTotal)settingsTotal.textContent=label;
+    totalEl?.classList.toggle('invalid',Math.abs(total-100)>0.001);
+    settingsTotal?.classList.toggle('invalid',Math.abs(total-100)>0.001);
+  }
+  render();
 }
 
 function showProfileModal(){
