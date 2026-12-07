@@ -319,7 +319,7 @@ async function authenticatedView(session) {
         <button class="nav-item active" id="navHome" aria-label="Início"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Início</span></button>
         <button class="nav-item nav-debts" id="navAccounts" aria-label="Débitos pendentes"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 9h10M7 13h6M7 16.5h3"/></svg>${pendingMonthCount?`<i class="nav-count nav-count-month" aria-label="${pendingMonthCount} débitos pendentes neste mês">${pendingMonthCount>99?'99+':pendingMonthCount}</i>`:''}${overdueCount?`<i class="nav-count nav-count-overdue" aria-label="${overdueCount} débitos vencidos">${overdueCount>99?'99+':overdueCount}</i>`:''}</span><span class="nav-label">Débitos</span></button>
         <button class="nav-item" id="navLoans" aria-label="Empréstimos"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 17.5c2.2-2.2 4.3-3.3 6.5-3.3h2.2a2 2 0 0 1 0 4H9.5"/><path d="m12 16 2.2-1.8a3 3 0 0 1 3.7 0l2.6 2.1-4.8 4H8.5L4 17.5"/><circle cx="16" cy="7" r="4"/><path d="M16 5v4M14.5 6.5h3"/></svg></span><span class="nav-label">Empréstimos</span></button>
-        <button class="nav-item" id="navPayments" aria-label="Movimentações"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3.5-3.5M20 7l-3.5 3.5"/><path d="M17 17H4l3.5 3.5M4 17l3.5-3.5"/></svg></span><span class="nav-label">Movim.</span></button>
+        <button class="nav-item" id="navPayments" aria-label="Movimentações"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3.5-3.5M20 7l-3.5 3.5"/><path d="M17 17H4l3.5 3.5M4 17l3.5-3.5"/></svg></span><span class="nav-label">Meus investimentos</span></button>
         <button class="nav-item" id="navMenu" aria-label="Menu"><span class="nav-icon-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="nav-label">Menu</span></button>
       </nav>
       <div id="modalRoot"></div>
@@ -840,11 +840,32 @@ function showMenuModal(){
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Menu</h2><p>Escolha uma opção para continuar.</p>
     <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
     <button class="menu-option" id="openSettings"><span class="menu-option-icon">⚙</span><span><strong>Configurações</strong><small>Notificações, som e gerenciamento de contas</small></span><b>›</b></button>
+    <button class="menu-option" id="openHelp"><span class="menu-option-icon">✦</span><span><strong>Ajuda e guia do aplicativo</strong><small>Entenda cada área e como utilizar os recursos</small></span><b>›</b></button>
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
   document.querySelector('#registerDebit').addEventListener('click',showRegistrationChoice);
   document.querySelector('#openSettings').addEventListener('click',showSettingsPage);
+  document.querySelector('#openHelp').addEventListener('click',showHelpPage);
+}
+function showHelpPage(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="helpBackdrop"><section class="account-modal help-page">
+    <button class="modal-close" id="closeHelp" aria-label="Fechar">×</button>
+    <span class="modal-kicker">CENTRAL DE AJUDA</span><h2>Como usar o aplicativo</h2>
+    <p>Um guia rápido para encontrar cada recurso e manter sua vida financeira organizada.</p>
+    <div class="help-section"><h3>⌂ Início</h3><p>Veja o resumo financeiro do mês, o status das contas, valores pagos e o que ainda falta pagar.</p></div>
+    <div class="help-section"><h3>▤ Débitos</h3><p>Cadastre contas fixas, despesas, compras parceladas e acompanhe vencimentos. Abra um lançamento para consultar detalhes, pagamentos e informações cadastradas.</p></div>
+    <div class="help-section"><h3>♧ Empréstimos</h3><p>Registre empréstimos, valor contratado, parcelas, pagamentos e saldo devedor. Em empréstimos CLT, use o interruptor CLT para mantê-los fora do resumo de gastos mensais.</p></div>
+    <div class="help-section"><h3>◈ Meus investimentos</h3><p>Cadastre onde investe, valor acumulado, aporte mensal, dia do aporte e objetivo total. Registre novos aportes e consulte o histórico para acompanhar o progresso.</p></div>
+    <div class="help-section"><h3>＋ Registrar débito</h3><p>Use esta opção para adicionar uma nova conta ou despesa. Escolha o tipo de lançamento para abrir o formulário correspondente.</p></div>
+    <div class="help-section"><h3>⚙ Configurações</h3><p>Gerencie suas contas cadastradas, preferências de notificações e sons do aplicativo.</p></div>
+    <div class="help-section"><h3>⌕ Busca, notificações e suporte</h3><p>A busca ajuda a localizar lançamentos por nome ou palavra-chave. As notificações reúnem avisos importantes e vencimentos. O suporte é o canal para relatar problemas e enviar sugestões.</p></div>
+    <div class="help-tip"><strong>Dica:</strong> mantenha os lançamentos atualizados e registre os pagamentos para que os resumos e saldos reflitam melhor sua situação financeira.</div>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeHelp').addEventListener('click',close);
+  document.querySelector('#helpBackdrop').addEventListener('click',e=>{if(e.target.id==='helpBackdrop')close();});
 }
 function showSettingsPage(){
   const root=document.querySelector('#modalRoot');
