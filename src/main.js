@@ -1304,7 +1304,7 @@ async function showSupportAdminPage(){
       await loadMessages();
     }));
     for(const item of messages){
-      const thread=list.querySelector('[data-thread="'+item.id+'"]);
+      const thread=list.querySelector(`[data-thread="${item.id}"]`);
       const {data:replies,error:repliesError}=await supabase.from('mcf_support_replies').select('*').eq('message_id',item.id).order('created_at',{ascending:true});
       if(repliesError){thread.textContent='Não foi possível carregar as respostas.';continue;}
       thread.innerHTML=(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Você · MASTER':'Usuário')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')||'<small>Sem respostas ainda.</small>';
