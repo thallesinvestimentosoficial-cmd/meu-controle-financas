@@ -109,14 +109,17 @@ async function initializeUserStorage(session) {
       rawLocalStorage.setItem('mcf-user:' + userId + ':' + key, value);
       migratedRows.push({ user_id: userId, data_key: key, data_value: value, updated_at: new Date().toISOString() });
     });
+    let migrationSucceeded = true;
     if (migratedRows.length) {
       const { error: migrationError } = await supabase.from('mcf_user_data').upsert(migratedRows, { onConflict: 'user_id,data_key' });
-      if (migrationError) console.warn('Não foi possível migrar todos os dados locais:', migrationError.message);
-      else legacyKeys.forEach(key => rawLocalStorage.removeItem(key));
+      if (migrationError) {
+        migrationSucceeded = false;
+        console.warn('Não foi possível migrar todos os dados locais:', migrationError.message);
+      } else legacyKeys.forEach(key => rawLocalStorage.removeItem(key));
     } else {
       legacyKeys.forEach(key => rawLocalStorage.removeItem(key));
     }
-    rawLocalStorage.removeItem(LEGACY_STORAGE_OWNER_KEY);
+    if (migrationSucceeded) rawLocalStorage.removeItem(LEGACY_STORAGE_OWNER_KEY);
   }
   rawLocalStorage.setItem('mcf-user-email', user.email || '');
   initializedDataUserId = userId;
