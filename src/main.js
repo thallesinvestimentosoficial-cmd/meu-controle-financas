@@ -1243,7 +1243,7 @@ async function showPlanOptions(){
   }));
 }
 
-async function showMenuModal(){
+async async function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
   const isMaster=String(user?.email||'').toLowerCase()==='thallesinvestimentos.oficial@gmail.com';
@@ -1265,27 +1265,40 @@ async function showSupportAdminPage(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
   if(String(user?.email||'').toLowerCase()!=='thallesinvestimentos.oficial@gmail.com'){root.innerHTML='';return;}
-  root.innerHTML=`<div class="modal-backdrop" id="supportAdminBackdrop"><section class="account-modal support-admin-page"><button class="modal-close" id="closeSupportAdmin">×</button><span class="modal-kicker">ÁREA RESTRITA · MASTER</span><h2>Central de Suporte</h2><p>Mensagens enviadas pelos usuários do aplicativo.</p><div id="supportAdminList" class="support-admin-list">Carregando mensagens...</div></section></div>`;
-  const close=()=>root.innerHTML='';
+  let inboxChannel=null;
+  const close=()=>{if(inboxChannel)supabase.removeChannel(inboxChannel);root.innerHTML='';};
+  root.innerHTML=`<div class="modal-backdrop" id="supportAdminBackdrop"><section class="account-modal support-admin-page"><button class="modal-close" id="closeSupportAdmin">×</button><span class="modal-kicker">ÁREA RESTRITA · MASTER</span><h2>Central de Suporte</h2><p>Mensagens enviadas pelos usuários do aplicativo. As novas solicitações aparecem aqui.</p><div class="support-admin-toolbar"><span id="supportAdminCount">Carregando solicitações...</span><button type="button" class="app-update-now" id="refreshSupportAdmin">Atualizar mensagens ↻</button></div><div id="supportAdminList" class="support-admin-list">Carregando mensagens...</div></section></div>`;
   root.querySelector('#closeSupportAdmin').addEventListener('click',close);
   root.querySelector('#supportAdminBackdrop').addEventListener('click',e=>{if(e.target.id==='supportAdminBackdrop')close();});
   const list=root.querySelector('#supportAdminList');
-  const {data:messages,error}=await supabase.from('mcf_support_messages').select('*').order('created_at',{ascending:false}).limit(100);
-  if(error){list.textContent='Não foi possível carregar as mensagens: '+error.message;return;}
-  if(!messages?.length){list.innerHTML='<div class="search-empty-state">Ainda não há mensagens de usuários.</div>';return;}
-  list.innerHTML=messages.map(item=>`<article class="support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">${escapeHtml(item.category)}</span><span class="support-ticket-status">${escapeHtml(item.status||'novo')}</span></div><h3>${escapeHtml(item.subject)}</h3><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.user_name||'Usuário')} · ${escapeHtml(item.user_email||'E-mail não informado')} · ${new Date(item.created_at).toLocaleString('pt-BR')}</small><div class="support-thread" data-thread="${item.id}">Carregando conversa...</div><form class="support-reply-form" data-reply-form="${item.id}"><textarea name="reply" rows="3" maxlength="3000" placeholder="Escreva sua resposta..." required></textarea><button class="primary-button submit-button" type="submit">Responder usuário ↗</button></form></article>`).join('');
-  for(const item of messages){
-    const thread=list.querySelector('[data-thread="'+item.id+'"]');
-    const {data:replies}=await supabase.from('mcf_support_replies').select('*').eq('message_id',item.id).order('created_at',{ascending:true});
-    thread.innerHTML=(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Você · MASTER':'Usuário')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')||'<small>Sem respostas ainda.</small>';
-    list.querySelector('[data-reply-form="'+item.id+'"]').addEventListener('submit',async e=>{
-      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
-      const value=String(new FormData(form).get('reply')||'').trim();
-      const {error:replyError}=await supabase.from('mcf_support_replies').insert({message_id:item.id,author_id:user.id,is_master:true,message:value});
-      if(!replyError){await supabase.from('mcf_support_messages').update({status:'respondido',replied_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',item.id);showSupportAdminPage();}
-      else{button.disabled=false;button.textContent='Falha ao enviar: '+replyError.message;}
-    });
+  const count=root.querySelector('#supportAdminCount');
+  async function loadMessages(){
+    list.innerHTML='<div class="search-empty-state">Carregando mensagens...</div>';
+    const {data:messages,error}=await supabase.from('mcf_support_messages').select('*').order('created_at',{ascending:false}).limit(100);
+    if(error){list.textContent='Não foi possível carregar as mensagens: '+error.message;count.textContent='Falha ao carregar';return;}
+    count.textContent=(messages?.length||0)+' solicitação(ões) recebida(s)';
+    if(!messages?.length){list.innerHTML='<div class="search-empty-state">Ainda não há mensagens de usuários.</div>';return;}
+    list.innerHTML=messages.map(item=>`<article class="support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">${escapeHtml(item.category)}</span><span class="support-ticket-status">${escapeHtml(item.status||'novo')}</span></div><h3>${escapeHtml(item.subject)}</h3><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.user_name||'Usuário')} · ${escapeHtml(item.user_email||'E-mail não informado')} · ${new Date(item.created_at).toLocaleString('pt-BR')}</small><div class="support-thread" data-thread="${item.id}">Carregando conversa...</div><form class="support-reply-form" data-reply-form="${item.id}"><textarea name="reply" rows="3" maxlength="3000" placeholder="Escreva sua resposta para o usuário..." required></textarea><button class="primary-button submit-button" type="submit">Responder usuário ↗</button></form></article>`).join('');
+    for(const item of messages){
+      const thread=list.querySelector('[data-thread="'+item.id+'"]');
+      const {data:replies,error:repliesError}=await supabase.from('mcf_support_replies').select('*').eq('message_id',item.id).order('created_at',{ascending:true});
+      if(repliesError){thread.textContent='Não foi possível carregar as respostas.';continue;}
+      thread.innerHTML=(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Você · MASTER':'Usuário')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')||'<small>Sem respostas ainda.</small>';
+      list.querySelector('[data-reply-form="'+item.id+'"]').addEventListener('submit',async e=>{
+        e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),value=String(new FormData(form).get('reply')||'').trim();if(!value)return;button.disabled=true;button.textContent='Enviando resposta...';
+        const {error:replyError}=await supabase.from('mcf_support_replies').insert({message_id:item.id,author_id:user.id,is_master:true,message:value});
+        if(replyError){button.disabled=false;button.textContent='Falha ao enviar. Tente novamente';return;}
+        const {error:updateError}=await supabase.from('mcf_support_messages').update({status:'respondido',replied_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',item.id);
+        if(updateError)console.warn('Resposta enviada, mas o status não foi atualizado:',updateError.message);
+        await loadMessages();
+      });
+    }
   }
+  root.querySelector('#refreshSupportAdmin').addEventListener('click',loadMessages);
+  inboxChannel=supabase.channel('master-support-admin-inbox')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'mcf_support_messages'},()=>{playSupportAlert();loadMessages();})
+    .subscribe();
+  await loadMessages();
 }
 function showHelpPage(){
   const root=document.querySelector('#modalRoot');
