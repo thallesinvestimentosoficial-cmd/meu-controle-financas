@@ -5,6 +5,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
+const APP_RELEASE_VERSION = '2026.12.07.02';
 let cloudSyncUser = null;
 let serviceWorkerReady = null;
 let serviceWorkerMessageBound = false;
@@ -20,6 +21,42 @@ async function registerAppServiceWorker() {
     serviceWorkerMessageBound = true;
   }
   return serviceWorkerReady;
+}
+async function publishAppUpdateNotice(session){
+  const user=session?.user;
+  if(!supabase||!user?.id)return;
+  const key='mcf-seen-app-release-'+user.id;
+  if(localStorage.getItem(key)===APP_RELEASE_VERSION)return;
+  const title='Nova atualização pra você';
+  const body='O aplicativo foi atualizado para a versão '+APP_RELEASE_VERSION+'. Toque em “Atualizar agora” para carregar as novidades.';
+  const {error}=await supabase.from('mcf_notification_history').insert({user_id:user.id,title,body});
+  if(!error){
+    localStorage.setItem(key,APP_RELEASE_VERSION);
+    await refreshNotificationBadge(session);
+  }else console.warn('Não foi possível registrar o aviso de atualização:',error.message);
+}
+async function applyAppUpdate(button){
+  if(button){button.disabled=true;button.textContent='Atualizando...';}
+  try{
+    if('serviceWorker' in navigator){
+      const registration=await registerAppServiceWorker();
+      if(registration){
+        await registration.update();
+        const worker=registration.installing||registration.waiting;
+        if(worker&&worker.state!=='activated'){
+          await new Promise(resolve=>{
+            const done=()=>{if(worker.state==='activated'||worker.state==='redundant'){worker.removeEventListener('statechange',done);resolve();}};
+            worker.addEventListener('statechange',done);
+            setTimeout(resolve,5000);
+          });
+        }
+      }
+    }
+    window.location.reload();
+  }catch(error){
+    console.warn('Falha ao atualizar o aplicativo:',error);
+    window.location.reload();
+  }
 }
 async function persistBills(bills) {
   localStorage.setItem('mcf-bills', JSON.stringify(bills));
@@ -173,7 +210,8 @@ async function showNotificationsPage() {
   const { data, error } = await supabase.from('mcf_notification_history').select('*').eq('user_id',user?.id||'').order('created_at', { ascending: false }).limit(50);
   if (error) { list.innerHTML = '<p class="empty-bills">Não foi possível carregar as notificações.</p>'; return; }
   if (!data?.length) { list.innerHTML = '<p class="empty-bills">Você ainda não tem notificações.</p>'; return; }
-  list.innerHTML = data.map(item => `<article class="notification-item ${item.read_at ? 'is-read' : ''}"><span class="notification-item-icon">◉</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString('pt-BR')}</small></div>${item.read_at ? '' : `<button data-read-notification="${item.id}" aria-label="Marcar como lida">✓</button>`}</article>`).join('');
+  list.innerHTML = data.map(item => {const isUpdate=String(item.title||'').toLowerCase().includes('nova atualização');return `<article class="notification-item ${item.read_at ? 'is-read' : ''} ${isUpdate?'app-update-notification':''}"><span class="notification-item-icon">${isUpdate?'↻':'◉'}</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString('pt-BR')}</small>${isUpdate?'<button type="button" class="app-update-now" data-apply-app-update>Atualizar agora <span>↗</span></button>':''}</div>${item.read_at ? '' : `<button data-read-notification="${item.id}" aria-label="Marcar como lida">✓</button>`}</article>`;}).join('');
+  list.querySelectorAll('[data-apply-app-update]').forEach(button=>button.addEventListener('click',()=>applyAppUpdate(button)));
   list.querySelectorAll('[data-read-notification]').forEach(button => button.addEventListener('click', async () => {
     await supabase.from('mcf_notification_history').update({ read_at: new Date().toISOString() }).eq('id', button.dataset.readNotification);
     await refreshNotificationBadge();
@@ -400,7 +438,7 @@ async function authenticatedView(session) {
   document.querySelector('#searchBtn').addEventListener('click',showSearchPage);
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',showSupportPage);
-  refreshNotificationBadge(session);
+  refreshNotificationBadge(session);\n  publishAppUpdateNotice(session);
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   document.getElementById('futureTwo')?.addEventListener('click',showMonthlyBillsSummary);
   document.getElementById('futureThree')?.addEventListener('click',showShoppingCartPage);
