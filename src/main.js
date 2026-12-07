@@ -285,7 +285,7 @@ async function authenticatedView(session) {
           <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar<br>débito</span></button>
           <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Divisão de renda<br><small>Planejamento financeiro</small></span></button>
           <button class="quick-action future-action" id="futureTwo"><span class="quick-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h4M7 16h7"/></svg></span><span>Resumo mensal<br><small>Total das contas</small></span></button>
-          <button class="quick-action future-action" id="futureThree"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="10" cy="17" r="1"/></svg></span><span>Opção 4<br><small>Em breve</small></span></button>
+          <button class="quick-action future-action shopping-action" id="futureThree"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></span><span>Carrinho de compras<br><small>Mercado • Açougue • Hortifruti</small></span></button>
         </div>
         <section class="progress-gauge-card">
           <div class="gauge-heading"><div><span class="muted-label">OBJETIVO DE PAGAMENTO</span><h3>Meu progresso</h3></div><span class="gauge-percent">${progress.toFixed(0)}%</span></div>
@@ -330,7 +330,7 @@ async function authenticatedView(session) {
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   document.getElementById('futureTwo')?.addEventListener('click',showMonthlyBillsSummary);
-  document.getElementById('futureThree')?.addEventListener('click',()=>alert('A Opção 4 ficará reservada para uma próxima funcionalidade.'));
+  document.getElementById('futureThree')?.addEventListener('click',showShoppingCartPage);
   document.getElementById('navPayments')?.addEventListener('click',showInvestmentsPortfolio);
   document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
   document.querySelector('#navLoans').addEventListener('click',showLoansPage);
@@ -338,6 +338,79 @@ async function authenticatedView(session) {
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
 }
 
+
+
+
+function showShoppingCartPage(){
+  const root=document.querySelector('#modalRoot');
+  const catalog={
+    market:[
+      'Absorvente','Água sanitária','Álcool 70%','Amaciante','Arroz','Aveia','Azeite','Azeitona',
+      'Biscoito','Café','Canela','Cereal matinal','Chá','Chocolate','Condicionador','Creme de leite',
+      'Creme dental','Desinfetante','Detergente','Ervilha','Farinha de mandioca','Farinha de trigo',
+      'Feijão','Fermento','Fio dental','Fósforo','Gelatina','Guardanapo','Leite','Leite condensado',
+      'Macarrão','Maionese','Margarina','Milho','Molho de tomate','Mostarda','Óleo','Papel higiênico',
+      'Papel toalha','Sabão em barra','Sabão em pó','Sabonete','Sal','Shampoo','Condicionador',
+      'Suco','Tempero pronto','Vinagre'
+    ],
+    butcher:[
+      'Acém','Alcatra','Bisteca suína','Carne moída','Contra-filé','Costela bovina','Coxa de frango',
+      'Coxa e sobrecoxa','Fígado bovino','Filé de frango','Frango inteiro','Lagarto','Linguiça calabresa',
+      'Linguiça toscana','Maminha','Músculo','Paleta bovina','Patinho','Peito bovino','Peito de frango',
+      'Picanha','Pernil suíno',' bisteca bovina','Cupim'
+    ],
+    produce:[
+      'Abacate','Abacaxi','Abóbora','Abobrinha','Acelga','Agrião','Alface','Alho','Banana','Batata',
+      'Batata-doce','Berinjela','Beterraba','Brócolis','Cebola','Cenoura','Chuchu','Coentro','Couve',
+      'Couve-flor','Espinafre','Laranja','Limão','Maçã','Mamão','Manga','Maracujá','Melancia','Melão',
+      'Morango','Pepino','Pimentão','Quiabo','Repolho','Rúcula','Tomate','Uva'
+    ]
+  };
+  const labels={market:'Mercado',butcher:'Açougue',produce:'Hortifruti'};
+  const icons={market:'🛒',butcher:'🥩',produce:'🥬'};
+  const defaultUnit={market:'un',butcher:'kg',produce:'kg'};
+  const units=['un','kg','g','L','ml','pacote','caixa','dúzia','maço'];
+  let active='market',query='';
+  const storageKey='mcf-shopping-cart';
+  const load=()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'[]')}catch(_){return []}};
+  let items=load();
+  const save=()=>localStorage.setItem(storageKey,JSON.stringify(items));
+  const money=v=>formatMoney(Number(v)||0);
+  const render=()=>{
+    const filtered=catalog[active].filter(n=>n.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const cartTotal=items.reduce((s,x)=>s+Number(x.qty||0)*Number(x.price||0),0);
+    const done=items.filter(x=>x.done).length;
+    const categories=Object.keys(catalog).map(k=>'<button type="button" class="shopping-category '+(active===k?'active':'')+'" data-shopping-category="'+k+'"><span>'+icons[k]+'</span><strong>'+labels[k]+'</strong><small>'+items.filter(x=>x.category===k).length+' itens</small></button>').join('');
+    const products=filtered.map(n=>'<button type="button" class="shopping-product" data-add-product="'+escapeAttr(n)+'"><span>'+escapeHtml(n)+'</span><i>+</i></button>').join('')||'<p class="shopping-empty">Nenhum produto encontrado. Você pode cadastrar um produto personalizado abaixo.</p>';
+    const cart=items.map((x,i)=>'<article class="shopping-cart-row '+(x.done?'is-done':'')+'"><button type="button" class="shopping-check" data-toggle-shopping="'+i+'" aria-label="Marcar como comprado">'+(x.done?'✓':'')+'</button><div class="shopping-cart-copy"><strong>'+escapeHtml(x.name)+'</strong><small>'+labels[x.category]+' · '+Number(x.qty||0)+' '+escapeHtml(x.unit||'un')+(Number(x.price)>0?' · '+money(x.price)+' cada':'')+'</small></div><div class="shopping-row-actions"><button type="button" data-qty-minus="'+i+'" aria-label="Diminuir">−</button><button type="button" data-qty-plus="'+i+'" aria-label="Aumentar">+</button><button type="button" data-remove-shopping="'+i+'" aria-label="Excluir">×</button></div></article>').join('')||'<p class="shopping-empty">Seu carrinho está vazio. Escolha produtos para começar.</p>';
+    root.innerHTML='<div class="modal-backdrop page-backdrop" id="shoppingBackdrop"><section class="account-modal shopping-page"><button class="modal-close" id="closeShopping" aria-label="Fechar">×</button><span class="modal-kicker">LISTA INTELIGENTE DE COMPRAS</span><h2>Meu carrinho</h2><p>Separe suas compras por setor, escolha quantidades e acompanhe o total estimado.</p><div class="shopping-summary"><div><small>ITENS NO CARRINHO</small><strong>'+items.length+'</strong></div><div><small>JÁ COMPRADOS</small><strong>'+done+'</strong></div><div><small>TOTAL ESTIMADO</small><strong>'+money(cartTotal)+'</strong></div></div><div class="shopping-category-grid">'+categories+'</div><div class="shopping-section-heading"><div><span class="shopping-section-kicker">'+icons[active]+' '+labels[active].toUpperCase()+'</span><h3>Adicionar produtos</h3></div><span class="shopping-alpha">A–Z</span></div><label class="shopping-search"><span>⌕</span><input id="shoppingSearch" type="search" placeholder="Buscar produto..." value="'+escapeAttr(query)+'"></label><div class="shopping-product-list">'+products+'</div><details class="shopping-custom"><summary>＋ Adicionar produto personalizado</summary><form id="shoppingCustomForm"><label>Nome do produto<input name="name" maxlength="70" placeholder="Ex.: detergente neutro" required></label><div class="shopping-form-grid"><label>Quantidade<input name="qty" type="number" min="0.01" step="0.01" value="1" required></label><label>Unidade<select name="unit">'+units.map(u=>'<option value="'+u+'" '+(u===defaultUnit[active]?'selected':'')+'>'+u+'</option>').join('')+'</select></label><label>Preço unitário (R$)<input name="price" inputmode="decimal" placeholder="Opcional"></label></div><button class="primary-button" type="submit">Adicionar ao carrinho <span>＋</span></button></form></details><div class="shopping-cart-heading"><div><h3>Minha lista</h3><small>'+items.length+' produto(s) · '+done+' concluído(s)</small></div><button type="button" id="clearShoppingDone" '+(done?'':'disabled')+'>Limpar comprados</button></div><div class="shopping-cart-list">'+cart+'</div><div class="shopping-footer"><span>Total estimado</span><strong>'+money(cartTotal)+'</strong></div><p class="shopping-footnote">Os preços são opcionais e servem para estimar o gasto. A lista fica salva neste aparelho. Cadastre qualquer produto que não esteja no catálogo.</p></section></div>';
+    root.querySelector('#closeShopping').addEventListener('click',()=>root.innerHTML='');
+    root.querySelector('#shoppingBackdrop').addEventListener('click',e=>{if(e.target.id==='shoppingBackdrop')root.innerHTML='';});
+    root.querySelectorAll('[data-shopping-category]').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.shoppingCategory;query='';render();}));
+    const search=root.querySelector('#shoppingSearch');
+    search.addEventListener('input',()=>{const pos=search.selectionStart;query=search.value;render();const next=root.querySelector('#shoppingSearch');next.focus();next.setSelectionRange(pos,pos);});
+    root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>{
+      const name=b.dataset.addProduct;
+      const existing=items.find(x=>x.category===active&&x.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')&&!x.done);
+      if(existing)existing.qty=Number(existing.qty||0)+1;
+      else items.push({id:Date.now()+Math.random(),category:active,name,qty:1,unit:defaultUnit[active],price:0,done:false});
+      save();render();
+    }));
+    root.querySelector('#shoppingCustomForm').addEventListener('submit',e=>{
+      e.preventDefault();const d=new FormData(e.currentTarget);
+      const name=String(d.get('name')||'').trim();if(!name)return;
+      const priceText=String(d.get('price')||'').trim().replace(/\./g,'').replace(',','.');
+      items.push({id:Date.now()+Math.random(),category:active,name,qty:Number(d.get('qty')||1),unit:String(d.get('unit')||defaultUnit[active]),price:Number(priceText)||0,done:false});
+      save();query='';render();
+    });
+    root.querySelectorAll('[data-toggle-shopping]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.toggleShopping)];if(x)x.done=!x.done;save();render();}));
+    root.querySelectorAll('[data-qty-minus]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.qtyMinus)];if(x){x.qty=Math.max(0,Number(x.qty||0)-1);if(!x.qty)items=items.filter(y=>y!==x);}save();render();}));
+    root.querySelectorAll('[data-qty-plus]').forEach(b=>b.addEventListener('click',()=>{const x=items[Number(b.dataset.qtyPlus)];if(x)x.qty=Number(x.qty||0)+1;save();render();}));
+    root.querySelectorAll('[data-remove-shopping]').forEach(b=>b.addEventListener('click',()=>{items.splice(Number(b.dataset.removeShopping),1);save();render();}));
+    root.querySelector('#clearShoppingDone').addEventListener('click',()=>{items=items.filter(x=>!x.done);save();render();});
+  };
+  render();
+}
 
 
 function showInvestmentsPortfolio(){
