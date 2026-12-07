@@ -901,7 +901,7 @@ function setupPullToRefresh(){
   const indicator=document.createElement('div');
   indicator.id='pullRefreshIndicator';
   indicator.className='pull-refresh-indicator';
-  indicator.innerHTML='<span class="pull-refresh-icon">↓</span><span class="pull-refresh-label">Puxe para baixo para atualizar</span>';
+  indicator.innerHTML='<span class="pull-refresh-spinner" aria-hidden="true"></span><span class="pull-refresh-label">Puxe para baixo para atualizar</span>';
   document.body.appendChild(indicator);
   let startY=0,startX=0,pulling=false,ready=false;
   const threshold=88;
@@ -933,8 +933,8 @@ function setupPullToRefresh(){
     pulling=false;
     if(ready){
       indicator.classList.add('is-loading');
-      indicator.querySelector('.pull-refresh-label').textContent='Atualizando...';
-      window.location.reload();
+      indicator.querySelector('.pull-refresh-label').textContent='Atualizando seus dados...';
+      window.setTimeout(()=>window.location.reload(),650);
     }else{
       indicator.classList.remove('is-visible','is-ready');
       indicator.querySelector('.pull-refresh-label').textContent='Puxe para baixo para atualizar';
