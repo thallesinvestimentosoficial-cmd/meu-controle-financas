@@ -894,10 +894,11 @@ function showEditBill(id){
   if(!bill)return;
   const hasPayments=Array.isArray(bill.schedule)&&bill.schedule.some(s=>Number(s.paidAmount)>0);
   root.innerHTML=`<div class="modal-backdrop" id="editBackdrop"><section class="account-modal">
-    <button class="modal-close" id="closeEdit">×</button><span class="modal-kicker">EDITAR CONTA A PAGAR</span><h2>Editar débito</h2>
+    <button class="modal-close" id="closeEdit">×</button><span class="modal-kicker">${bill.isLoan?'CONTROLE DE EMPRÉSTIMOS':'EDITAR CONTA A PAGAR'}</span><h2>${bill.isLoan?'Editar empréstimo':'Editar débito'}</h2>
     <form id="editBillForm">
       <label>Nome da conta<input name="name" value="${escapeAttr(bill.name)}" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" value="${escapeAttr(bill.dueDate)}" required></label>
+      ${bill.isLoan ? '<label class="clt-loan-switch-row" for="editIsCltLoan"><span class="clt-loan-switch-copy"><strong>Empréstimo CLT</strong><small>Não incluir este empréstimo nos gastos do mês</small></span><input type="checkbox" role="switch" name="isCltLoan" id="editIsCltLoan" '+(bill.isCltLoan?'checked':'')+'><span class="clt-loan-switch-track" aria-hidden="true"></span></label>' : ''}
       <label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" value="${Number(bill.totalAmount)}" ${hasPayments?'disabled':''} required></label>
       ${hasPayments?'<small class="field-hint">O valor total não pode ser alterado porque já existem pagamentos registrados.</small>':''}
       <label>Identificação para pagamento<select name="paymentType"><option value="pix" ${bill.paymentType==='pix'?'selected':''}>Chave Pix</option><option value="barcode" ${bill.paymentType==='barcode'?'selected':''}>Código de barras</option><option value="none" ${bill.paymentType==='none'?'selected':''}>Não informar agora</option></select></label>
@@ -911,6 +912,7 @@ function showEditBill(id){
   document.querySelector('#editBillForm').addEventListener('submit',e=>{
     e.preventDefault();const fd=new FormData(e.currentTarget);
     bill.name=String(fd.get('name')).trim();bill.dueDate=String(fd.get('dueDate'));
+    if(bill.isLoan)bill.isCltLoan=fd.get('isCltLoan')==='on';
     bill.paymentType=String(fd.get('paymentType'));bill.paymentValue=String(fd.get('paymentValue')||'').trim();
     if(!hasPayments){bill.totalAmount=Number(fd.get('amount'));bill.installmentAmount=Number((bill.totalAmount/(Number(bill.installments)||1)).toFixed(2));}
     persistBills(bills);showManageBills();
