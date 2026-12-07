@@ -699,13 +699,13 @@ function showRegistrationChoice(){
     <span class="modal-kicker">NOVO LANÇAMENTO</span>
     <h2>O que você deseja registrar?</h2>
     <p>Escolha o tipo de compromisso financeiro para abrir o formulário correto.</p>
-    <button class="menu-option registration-choice-option" id="chooseDebit">
-      <span class="menu-option-icon">＋</span>
-      <span><strong>Registrar débito</strong><small>Contas fixas, despesas e compras parceladas</small></span><b>›</b>
+    <button class="menu-option registration-choice-option debit-choice" id="chooseDebit" aria-label="Registrar débito">
+      <span class="menu-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.75h9.5L19 7.3v12.95H6a2 2 0 0 1-2-2V5.75a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 3.9v4h4M8 12h8M8 15.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="registration-choice-copy"><strong>Registrar débito</strong><small>Contas fixas, despesas do mês e compras parceladas</small></span><span class="registration-choice-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
-    <button class="menu-option registration-choice-option" id="chooseLoan">
-      <span class="menu-option-icon">▣</span>
-      <span><strong>Registrar empréstimo</strong><small>Valor contratado, parcelas e saldo devedor</small></span><b>›</b>
+    <button class="menu-option registration-choice-option loan-choice" id="chooseLoan" aria-label="Registrar empréstimo">
+      <span class="menu-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 9.5h17M5.5 9.5v9m4-9v9m5-9v9m4-9v9M3 20.5h18M12 3l9 5H3l9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="registration-choice-copy"><strong>Registrar empréstimo</strong><small>Valor contratado, parcelas, pagamentos e saldo devedor</small></span><span class="registration-choice-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
   </section></div>`;
   const close=()=>root.innerHTML='';
