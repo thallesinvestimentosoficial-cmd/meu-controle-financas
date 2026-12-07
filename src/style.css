@@ -2465,3 +2465,13 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .daily-category-summary-row strong{color:#e66a30;font-size:12px;white-space:nowrap}
 .daily-category-summary-row i{position:absolute;left:0;bottom:0;height:3px;max-width:100%;border-radius:8px;background:linear-gradient(90deg,#ffad72,#e96522)}
 @media(max-width:390px){.daily-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Controles de recorrência das contas fixas */
+.recurring-account-control{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0;padding:16px;border:1px solid #dcefe7;border-radius:16px;background:#f5fbf8}
+.recurring-account-control>div{display:grid;gap:5px;min-width:0}
+.recurring-account-control strong{color:#168c6b;font-size:14px}
+.recurring-account-control small{color:#77858a;font-size:12px;line-height:1.45}
+.recurring-account-control button{flex:0 0 auto;border:1px solid #f2c9c4;border-radius:11px;padding:10px 12px;background:#fff7f6;color:#c9574d;font:600 12px inherit;cursor:pointer}
+.recurring-account-control button.recurring-reactivate{border-color:#ccebdd;background:#effaf5;color:#168c6b}
+@media(max-width:420px){.recurring-account-control{align-items:flex-start;flex-direction:column}.recurring-account-control button{width:100%}}
