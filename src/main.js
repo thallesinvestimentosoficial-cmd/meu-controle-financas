@@ -782,8 +782,8 @@ function showBillDetails(id){
   }).join('');
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billDetailsBackdrop"><section class="account-modal bill-details-page">
     <button class="modal-close" id="closeBillDetails" aria-label="Fechar">×</button>
-    <span class="modal-kicker">DETALHES DA CONTA</span><h2>${escapeHtml(bill.name)}</h2>
-    <div class="detail-balance-card"><small>SALDO DEVEDOR</small><strong>${formatMoney(remaining)}</strong><span>${bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum'} · Vencimento ${new Date(bill.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</span></div>
+    <span class="modal-kicker">${bill.isLoan?'DETALHES DO EMPRÉSTIMO':'DETALHES DA CONTA'}</span><h2>${escapeHtml(bill.name)}</h2>
+    <div class="detail-balance-card"><small>SALDO DEVEDOR</small><strong>${formatMoney(remaining)}</strong><span>${bill.isLoan?(bill.isFixed?'Pagamento mensal fixo':'Empréstimo parcelado'):bill.isFixed?'Conta fixa':bill.isInstallment?'Conta parcelada':'Conta comum'} · Vencimento ${new Date(bill.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</span></div>
     <div class="detail-stats-grid">
       <div><small>Parcelas pagas</small><strong>${paid.length}</strong></div>
       <div><small>Parcelas restantes</small><strong>${pending.length}</strong></div>
