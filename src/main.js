@@ -494,7 +494,7 @@ function loginView() {
       </header>
       <section class="login-panel">
         <div class="login-symbol"><span class="brand-mark large"><i></i><i></i><i></i></span></div>
-        <div class="login-heading"><div class="eyebrow">MEU CONTROLE & FINANÇAS</div><h1>${mode==='login'?'Acesse sua conta':'Crie sua conta'}</h1><p>${mode==='login'?'Que bom ter você por aqui novamente.':'Comece a organizar sua vida financeira.'}</p></div>
+        <div class="login-heading"><div class="eyebrow">MEU CONTROLE & FINANÇAS</div><h1>${mode==='login'?'Acesse sua conta':mode==='signup'?'Crie sua conta':'Redefina sua senha'}</h1><p>${mode==='login'?'Que bom ter você por aqui novamente.':mode==='signup'?'Comece a organizar sua vida financeira.':'Informe seu e-mail para receber um link seguro e redefinir sua senha.'}</p></div>
         <form id="authForm" class="auth-form">
           ${mode==='signup'?'<label>Nome completo<input name="name" type="text" autocomplete="name" placeholder="Como podemos te chamar?" required /></label>':''}
           <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" value="${escapeAttr(savedEmail)}" required /></label>
@@ -539,12 +539,12 @@ async function handleAuth(e) {
       if(signupData?.session&&signupData?.user) await initializeUserStorage({user:signupData.user});
       rawLocalStorage.setItem('mcf-user-email', email);
       localStorage.setItem('mcf-user-name', name || email.split('@')[0]);
-      notice='Conta criada. Verifique seu e-mail caso a confirmação esteja habilitada.';
+      notice='E-mail enviado! Verifique sua caixa de entrada para confirmar seu cadastro. Se não encontrar, confira também o spam.';
     } else {
       const {error}=await supabase.auth.resetPasswordForEmail(email);
       if (error) throw error;
       rawLocalStorage.setItem('mcf-user-email', email);
-      notice='Enviamos as instruções de recuperação para seu e-mail.';
+      notice='E-mail enviado! Enviamos um link seguro para redefinir sua senha. Confira sua caixa de entrada e também o spam.';
     }
   } catch(err) { notice=err.message || 'Não foi possível concluir. Confira os dados e tente novamente.'; }
   busy=false; render();
