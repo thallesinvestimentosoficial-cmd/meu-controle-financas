@@ -1711,6 +1711,7 @@ function showBillDetails(id){
     const latest=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
     const target=latest.find(item=>String(item.id)===String(bill.id));
     if(!target)return;
+    target.schedule=schedule;
     target.isActive=nextActive;
     target.isRecurring=true;
     if(nextActive){
