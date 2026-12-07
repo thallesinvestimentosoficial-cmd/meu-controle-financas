@@ -109,7 +109,7 @@ async function initializeUserStorage(session) {
     }
     const migratedRows = [];
     legacyKeys.forEach(key => {
-      if (cloudKeys.has(key)) return;
+      if (cloudKeys.has(key) && !dedicatedCloudStorageKeys.has(key)) return;
       const value = rawLocalStorage.getItem(key);
       if (value === null) return;
       rawLocalStorage.setItem('mcf-user:' + userId + ':' + key, value);
