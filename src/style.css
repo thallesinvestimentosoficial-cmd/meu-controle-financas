@@ -2079,3 +2079,13 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
  .search-backdrop{align-items:flex-start!important;padding:8px!important}
  .search-page{max-height:calc(100dvh - 16px)!important}
 }
+
+
+/* Aviso de nova versão e ação de atualização */
+.app-update-notification{border:1px solid #ffd9c3!important;background:linear-gradient(135deg,#fff8f3,#fff)!important;box-shadow:0 8px 24px rgba(224,102,47,.08)}
+.app-update-notification .notification-item-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#ff8b4b,#ed5a1d);color:#fff;font-size:21px;box-shadow:0 7px 16px rgba(237,90,29,.2)}
+.app-update-notification strong{color:#282d37}
+.app-update-notification p{line-height:1.5}
+.app-update-now{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;min-height:42px;padding:0 17px;border:0;border-radius:13px;background:linear-gradient(100deg,#ff873e,#ed5a1d);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 18px rgba(237,90,29,.2)}
+.app-update-now:disabled{opacity:.65}
+.app-update-now span{font-size:17px}
