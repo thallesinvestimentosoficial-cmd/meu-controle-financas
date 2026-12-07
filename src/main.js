@@ -1974,8 +1974,30 @@ function renderAccountDeletionCancellation(){
     }
   });
 }
+function renderAccountDeletionConfirmation(){
+  const app=document.querySelector('#app');
+  const token=new URLSearchParams(window.location.search).get('token')||'';
+  app.innerHTML=`<main style="min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f3f5f9;color:#292d35;font-family:inherit"><section style="width:min(100%,480px);padding:32px;border:1px solid #e2e6ee;border-radius:24px;background:#fff;box-shadow:0 24px 70px #18243a18;text-align:center"><img src="/icon.svg" alt="Meu Controle &amp; Finanças" style="width:72px;height:72px;border-radius:18px"><div style="margin-top:14px;font-size:12px;letter-spacing:2px;color:#e76a2b;font-weight:800">MEU CONTROLE &amp; FINANÇAS</div><div style="font-size:11px;letter-spacing:2px;color:#e76a2b;font-weight:800;margin-top:24px">UPCODE DIGITAL · SEGURANÇA</div><h1 style="font-size:25px;line-height:1.25;margin:16px 0 12px">Confirmar exclusão permanente</h1><p style="color:#626b78;line-height:1.7">Tem certeza que deseja excluir permanentemente todas as suas informações e dados?</p><p style="color:#b42318;font-size:14px;font-weight:700;line-height:1.6">Essa ação não poderá ser desfeita. Seus dados financeiros e sua conta serão excluídos.</p><button id="confirmPermanentDeletion" style="width:100%;margin-top:18px;border:0;border-radius:13px;padding:17px 16px;background:#c62828;color:#fff;font-weight:800;font-size:15px" ${token?'':'disabled'}>SIM, EXCLUIR PERMANENTEMENTE</button><a href="/cancel-account-deletion?token=${encodeURIComponent(token)}" style="display:block;margin-top:16px;color:#df702e;font-weight:800;text-decoration:none">Não, quero cancelar a exclusão</a><p id="confirmDeletionStatus" role="status" style="min-height:24px;color:#626b78;font-size:13px;margin-top:16px"></p></section></main>`;
+  const button=app.querySelector('#confirmPermanentDeletion');
+  const status=app.querySelector('#confirmDeletionStatus');
+  button.addEventListener('click',async()=>{
+    if(!window.confirm('Tem certeza que deseja excluir permanentemente todas as suas informações e dados? Esta ação não poderá ser desfeita.'))return;
+    button.disabled=true;button.textContent='CONFIRMANDO EXCLUSÃO...';status.textContent='Validando seu link com segurança...';
+    try{
+      const {data,error}=await supabase.functions.invoke('confirm-account-deletion',{body:{token}});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      app.querySelector('section').innerHTML='<div style="font-size:12px;letter-spacing:2px;color:#c62828;font-weight:800">EXCLUSÃO CONFIRMADA</div><h1 style="font-size:25px;margin:18px 0 10px">Sua solicitação foi confirmada</h1><p style="color:#626b78;line-height:1.7">A exclusão permanente da conta e dos dados foi autorizada e será processada em instantes. Você já pode fechar esta página.</p>';
+    }catch(error){
+      button.disabled=false;button.textContent='TENTAR NOVAMENTE';
+      status.textContent=error.message||'Link inválido, já utilizado ou expirado.';
+    }
+  });
+}
 if(window.location.pathname==='/cancel-account-deletion'){
   renderAccountDeletionCancellation();
+}else if(window.location.pathname==='/confirm-account-deletion'){
+  renderAccountDeletionConfirmation();
 }else{
   setupPullToRefresh();
   render();
