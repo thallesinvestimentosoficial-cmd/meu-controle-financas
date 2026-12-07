@@ -132,7 +132,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.04';
+const APP_RELEASE_VERSION = '2026.12.07.05';
 let cloudSyncUser = null;
 let serviceWorkerReady = null;
 let serviceWorkerMessageBound = false;
@@ -1318,12 +1318,32 @@ function showAboutAppPage(){
   const root=document.querySelector('#modalRoot');
   root.innerHTML=`<div class="modal-backdrop" id="aboutAppBackdrop"><section class="account-modal about-app-page">
     <button class="modal-close" id="closeAboutApp" aria-label="Fechar">×</button>
-    <span class="modal-kicker">SOBRE O APLICATIVO</span>
+    <span class="modal-kicker">INFORMAÇÕES DO APLICATIVO</span>
     <div class="about-app-brand"><span class="brand-mark large"><i></i><i></i><i></i></span></div>
     <h2>Meu Controle &amp; Finanças</h2>
-    <p>Organização e clareza para cuidar melhor da sua vida financeira.</p>
-    <div class="about-developer-card"><small>DESENVOLVIMENTO</small><strong>UPCODE DIGITAL</strong><p>Este aplicativo foi desenvolvido pela empresa <strong>Upcode Digital</strong>.</p></div>
-    <small class="about-app-footer">Obrigado por utilizar o Meu Controle &amp; Finanças.</small>
+    <p>Seu espaço para organizar e acompanhar sua vida financeira em um só lugar.</p>
+    <div class="about-info-grid">
+      <article class="about-info-item"><span>VERSÃO</span><strong>2026.12.07.05</strong><small>Versão atual do aplicativo</small></article>
+      <article class="about-info-item"><span>DESENVOLVIMENTO</span><strong>UPCODE DIGITAL</strong><small>Aplicativo desenvolvido pela Upcode Digital</small></article>
+    </div>
+    <div class="about-details-card">
+      <h3>O que o aplicativo faz</h3>
+      <ul>
+        <li>Organiza contas a pagar, despesas fixas e parceladas.</li>
+        <li>Acompanha vencimentos, pagamentos e o resumo financeiro mensal.</li>
+        <li>Ajuda a planejar a divisão da renda.</li>
+        <li>Registra empréstimos, parcelas e saldo devedor.</li>
+        <li>Permite acompanhar investimentos, aportes e objetivos.</li>
+        <li>Oferece lista de compras, notificações e suporte ao usuário.</li>
+      </ul>
+    </div>
+    <div class="about-security-card">
+      <h3><span>♢</span> Privacidade e segurança dos dados</h3>
+      <p>Seus registros são associados à sua conta e armazenados de forma individual. As regras de segurança do banco de dados restringem cada usuário aos próprios registros; outros usuários não podem consultar os seus dados pelo aplicativo.</p>
+      <p>As informações são protegidas durante a transmissão por conexão segura (HTTPS) e o armazenamento em nuvem utiliza os mecanismos de criptografia e proteção do provedor.</p>
+      <p>O aplicativo não publica seus dados financeiros. A equipe de suporte recebe apenas as informações que você decidir enviar em um chamado. Não compartilhe sua senha com ninguém.</p>
+    </div>
+    <small class="about-app-footer">Obrigado por confiar no Meu Controle &amp; Finanças.</small>
   </section></div>`;
   const close=()=>root.innerHTML='';
   root.querySelector('#closeAboutApp').addEventListener('click',close);
