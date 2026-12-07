@@ -293,8 +293,8 @@ async function authenticatedView(session) {
     row.addEventListener('click',open);
     row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
   });
-  document.querySelector('#addAccountBtn').addEventListener('click',showNewBillModal);
-  document.querySelector('#emptyAddBtn')?.addEventListener('click',showNewBillModal);
+  document.querySelector('#addAccountBtn').addEventListener('click',showRegistrationChoice);
+  document.querySelector('#emptyAddBtn')?.addEventListener('click',showRegistrationChoice);
   document.querySelector('#profileBtn').addEventListener('click',showProfileModal);
   document.querySelector('#searchBtn').addEventListener('click',()=>alert('A pesquisa será configurada em uma próxima etapa.'));
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
@@ -602,7 +602,7 @@ function showMenuModal(){
   </section></div>`;
   document.querySelector('#closeModal').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')root.innerHTML='';});
-  document.querySelector('#registerDebit').addEventListener('click',showNewBillModal);
+  document.querySelector('#registerDebit').addEventListener('click',showRegistrationChoice);
   document.querySelector('#openSettings').addEventListener('click',showSettingsPage);
 }
 function showSettingsPage(){
@@ -674,6 +674,28 @@ function showEditBill(id){
     if(!hasPayments){bill.totalAmount=Number(fd.get('amount'));bill.installmentAmount=Number((bill.totalAmount/(Number(bill.installments)||1)).toFixed(2));}
     persistBills(bills);showManageBills();
   });
+}
+function showRegistrationChoice(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="registrationChoiceBackdrop"><section class="account-modal registration-choice-modal">
+    <button class="modal-close" id="closeRegistrationChoice" aria-label="Fechar">×</button>
+    <span class="modal-kicker">NOVO LANÇAMENTO</span>
+    <h2>O que você deseja registrar?</h2>
+    <p>Escolha o tipo de compromisso financeiro para abrir o formulário correto.</p>
+    <button class="menu-option registration-choice-option" id="chooseDebit">
+      <span class="menu-option-icon">＋</span>
+      <span><strong>Registrar débito</strong><small>Contas fixas, despesas e compras parceladas</small></span><b>›</b>
+    </button>
+    <button class="menu-option registration-choice-option" id="chooseLoan">
+      <span class="menu-option-icon">▣</span>
+      <span><strong>Registrar empréstimo</strong><small>Valor contratado, parcelas e saldo devedor</small></span><b>›</b>
+    </button>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeRegistrationChoice').addEventListener('click',close);
+  document.querySelector('#registrationChoiceBackdrop').addEventListener('click',e=>{if(e.target.id==='registrationChoiceBackdrop')close();});
+  document.querySelector('#chooseDebit').addEventListener('click',()=>showNewBillModal('bill'));
+  document.querySelector('#chooseLoan').addEventListener('click',()=>showNewBillModal('loan'));
 }
 function showNewBillModal(mode='bill'){
   const root=document.querySelector('#modalRoot');
