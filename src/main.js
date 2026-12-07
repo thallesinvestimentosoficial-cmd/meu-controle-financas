@@ -203,7 +203,9 @@ async function showSupportPage(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){root.innerHTML='';return;}
-  const close=()=>root.innerHTML='';
+  let activeMessageId=null;
+  let supportRepliesChannel=null;
+  const close=()=>{if(supportRepliesChannel)supabase.removeChannel(supportRepliesChannel);root.innerHTML='';};
   const render=async()=>{
     root.innerHTML=`<div class="modal-backdrop" id="supportBackdrop"><section class="account-modal support-page support-hub"><button class="modal-close" id="closeSupport" aria-label="Fechar">×</button><span class="modal-kicker">UPCODE · CENTRAL DE SUPORTE</span><h2>Como podemos ajudar?</h2><p>Acompanhe seus chamados e converse com nossa equipe.</p><div class="support-hub-tabs"><button type="button" class="support-tab is-active" id="showOpenTickets">Chamados em aberto</button><button type="button" class="support-tab" id="showNewTicket">＋ Criar novo chamado</button></div><div id="supportHubContent" class="support-hub-content"><div class="search-empty-state">Carregando seus chamados...</div></div></section></div>`;
     root.querySelector('#closeSupport').addEventListener('click',close);
@@ -214,25 +216,55 @@ async function showSupportPage(){
   };
   const content=()=>root.querySelector('#supportHubContent');
   const setTab=(which)=>{root.querySelector('#showOpenTickets')?.classList.toggle('is-active',which==='tickets');root.querySelector('#showNewTicket')?.classList.toggle('is-active',which==='new');};
+  supportRepliesChannel=supabase.channel('support-replies-user-'+user.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'mcf_support_replies',filter:'is_master=eq.true'},async payload=>{
+      if(payload.new?.is_master!==true)return;
+      if(activeMessageId===payload.new.message_id){await renderThread(activeMessageId);return;}
+      if(content()?.querySelector('[data-open-ticket]'))await renderTickets();
+    }).subscribe();
   async function renderTickets(){
+    activeMessageId=null;
     if(!content())return;setTab('tickets');content().innerHTML='<div class="search-empty-state">Carregando seus chamados...</div>';
     const {data:items,error}=await supabase.from('mcf_support_messages').select('*').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(50);
     if(error){content().textContent='Não foi possível carregar seus chamados: '+error.message;return;}
+    const ticketIds=(items||[]).map(item=>item.id);
+    let unreadByTicket=new Map();
+    if(ticketIds.length){
+      const [{data:replyRows,error:replyQueryError},{data:readRows,error:readQueryError}]=await Promise.all([
+        supabase.from('mcf_support_replies').select('message_id,created_at').eq('is_master',true).in('message_id',ticketIds),
+        supabase.from('mcf_support_read_state').select('message_id,last_read_at').eq('user_id',user.id).in('message_id',ticketIds)
+      ]);
+      if(replyQueryError)console.warn('Não foi possível consultar as respostas não lidas:',replyQueryError.message);
+      if(readQueryError)console.warn('Não foi possível consultar a leitura dos chamados:',readQueryError.message);
+      const readAtByTicket=new Map((readRows||[]).map(row=>[row.message_id,row.last_read_at]));
+      unreadByTicket=new Map();
+      (replyRows||[]).forEach(reply=>{
+        const lastReadAt=readAtByTicket.get(reply.message_id);
+        if(!lastReadAt||new Date(reply.created_at)>new Date(lastReadAt)){
+          unreadByTicket.set(reply.message_id,(unreadByTicket.get(reply.message_id)||0)+1);
+        }
+      });
+    }
     if(!items?.length){content().innerHTML='<div class="search-empty-state"><span>✉</span><strong>Nenhum chamado por aqui</strong><small>Quando precisar de ajuda, crie um chamado e acompanhe a resposta nesta área.</small><button type="button" class="app-update-now" id="emptyCreateTicket">Criar meu primeiro chamado</button></div>';content().querySelector('#emptyCreateTicket').addEventListener('click',renderComposer);return;}
     const open=items.filter(x=>!['fechado','concluido','encerrado'].includes(String(x.status||'').toLowerCase()));
     const closed=items.filter(x=>!open.includes(x));
-    content().innerHTML='<div class="support-section-label">EM ANDAMENTO · '+open.length+'</div>'+ (open.length?open.map(item=>ticketCard(item)).join(''):'<div class="search-empty-state"><strong>Nenhum chamado em aberto</strong><small>Seus chamados respondidos ou encerrados ficam no histórico.</small></div>')+(closed.length?'<details class="support-history"><summary>Histórico de chamados · '+closed.length+'</summary>'+closed.map(item=>ticketCard(item)).join('')+'</details>':'');
+    content().innerHTML='<div class="support-section-label">EM ANDAMENTO · '+open.length+'</div>'+ (open.length?open.map(item=>ticketCard(item,unreadByTicket.get(item.id)||0)).join(''):'<div class="search-empty-state"><strong>Nenhum chamado em aberto</strong><small>Seus chamados respondidos ou encerrados ficam no histórico.</small></div>')+(closed.length?'<details class="support-history"><summary>Histórico de chamados · '+closed.length+'</summary>'+closed.map(item=>ticketCard(item,unreadByTicket.get(item.id)||0)).join('')+'</details>':'');
     content().querySelectorAll('[data-open-ticket]').forEach(b=>b.addEventListener('click',()=>renderThread(b.dataset.openTicket)));
   }
-  function ticketCard(item){
+  function ticketCard(item,unreadCount=0){
     const status=String(item.status||'novo');
-    return '<article class="support-ticket user-support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">'+escapeHtml(item.category)+'</span><span class="support-ticket-status">'+escapeHtml(status==='respondido'?'Respondido':'Aguardando atendimento')+'</span></div><h3>'+escapeHtml(item.subject)+'</h3><p>'+escapeHtml(item.message)+'</p><small>Enviado em '+new Date(item.created_at).toLocaleString('pt-BR')+'</small><button type="button" class="support-open-thread" data-open-ticket="'+item.id+'">Abrir conversa <span>›</span></button></article>';
+    const unreadBadge=unreadCount>0?'<span class="support-unread-badge" aria-label="'+unreadCount+' mensagens não lidas">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
+    return '<article class="support-ticket user-support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">'+escapeHtml(item.category)+'</span><span class="support-ticket-status">'+escapeHtml(status==='respondido'?'Respondido':'Aguardando atendimento')+'</span>'+unreadBadge+'</div><h3>'+escapeHtml(item.subject)+'</h3><p>'+escapeHtml(item.message)+'</p><small>Enviado em '+new Date(item.created_at).toLocaleString('pt-BR')+'</small><button type="button" class="support-open-thread" data-open-ticket="'+item.id+'">Abrir conversa <span>›</span></button></article>';
   }
   async function renderThread(messageId){
+    activeMessageId=messageId;
     const {data:item,error}=await supabase.from('mcf_support_messages').select('*').eq('id',messageId).eq('user_id',user.id).single();
     if(error||!item){content().textContent='Não foi possível abrir este chamado.';return;}
     const {data:replies}=await supabase.from('mcf_support_replies').select('*').eq('message_id',messageId).order('created_at',{ascending:true});
     content().innerHTML='<button type="button" class="support-back-link" id="backToTickets">‹ Voltar aos chamados</button><article class="support-ticket"><div class="support-ticket-head"><span class="support-ticket-type">'+escapeHtml(item.category)+'</span><span class="support-ticket-status">'+escapeHtml(item.status==='respondido'?'Respondido':'Chamado em aberto')+'</span></div><h3>'+escapeHtml(item.subject)+'</h3><div class="support-thread"><div class="support-reply from-user"><strong>Você</strong><p>'+escapeHtml(item.message)+'</p><small>'+new Date(item.created_at).toLocaleString('pt-BR')+'</small></div>'+(replies||[]).map(reply=>'<div class="support-reply '+(reply.is_master?'from-master':'from-user')+'"><strong>'+(reply.is_master?'Suporte · MASTER':'Você')+'</strong><p>'+escapeHtml(reply.message)+'</p><small>'+new Date(reply.created_at).toLocaleString('pt-BR')+'</small></div>').join('')+'</div></article><form id="supportContinueForm" class="support-reply-form"><label>Continuar conversa<textarea name="reply" rows="3" maxlength="3000" placeholder="Escreva sua mensagem..." required></textarea></label><button class="primary-button submit-button" type="submit">Enviar mensagem ↗</button></form>';
+    const lastVisibleReplyAt=(replies||[]).filter(reply=>reply.is_master).reduce((latest,reply)=>!latest||new Date(reply.created_at)>new Date(latest)?reply.created_at:latest,null)||item.created_at;
+    const {error:readStateError}=await supabase.from('mcf_support_read_state').upsert({user_id:user.id,message_id:messageId,last_read_at:lastVisibleReplyAt,updated_at:new Date().toISOString()},{onConflict:'user_id,message_id'});
+    if(readStateError)console.warn('Não foi possível marcar as respostas como lidas:',readStateError.message);
     content().querySelector('#backToTickets').addEventListener('click',renderTickets);
     content().querySelector('#supportContinueForm').addEventListener('submit',async e=>{
       e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),message=String(new FormData(form).get('reply')||'').trim();if(!message)return;button.disabled=true;
@@ -242,6 +274,7 @@ async function showSupportPage(){
     });
   }
   function renderComposer(){
+    activeMessageId=null;
     if(!content())return;setTab('new');
     content().innerHTML='<form id="supportForm" class="support-composer"><label>Tipo de mensagem<select name="category" required><option value="problema">Relatar um problema</option><option value="sugestao">Sugestão de melhoria</option><option value="duvida">Dúvida sobre o aplicativo</option><option value="outro">Outro assunto</option></select></label><label>Assunto<input name="subject" maxlength="100" placeholder="Resuma o que aconteceu" required></label><label>Descreva sua mensagem<textarea name="message" rows="5" maxlength="3000" placeholder="Conte os detalhes para nossa equipe..." required></textarea></label><button class="primary-button submit-button" id="sendSupport" type="submit">Enviar mensagem <span>↗</span></button><div id="supportFeedback" class="support-feedback" role="status"></div><div class="support-privacy-note">Seu chamado fica vinculado somente à sua conta.</div></form>';
     content().querySelector('#supportForm').addEventListener('submit',async e=>{
