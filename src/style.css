@@ -508,3 +508,39 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .investment-settings-hint.error{color:#d94c36;font-weight:700}
 .investment-settings-panel .submit-button{margin-top:8px}
 @media(max-width:380px){.investment-setting-row{grid-template-columns:minmax(0,1fr) 88px;gap:7px}.investment-setting-row input{font-size:12px;padding:9px 7px}}
+
+
+/* Carteira de investimentos em Movimentações */
+.investments-portfolio-page{max-height:min(94vh,980px);overflow-y:auto}
+.portfolio-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0;padding:16px;border-radius:18px;background:linear-gradient(135deg,#fff3e9,#fffaf6);border:1px solid #f5ddce}
+.portfolio-summary>div{display:flex;flex-direction:column;gap:7px;min-width:0}
+.portfolio-summary small,.portfolio-accumulated small{font-size:9px;font-weight:800;letter-spacing:.8px;color:#858b95}
+.portfolio-summary strong{font-size:clamp(16px,4.5vw,22px);color:#343840;overflow-wrap:anywhere}
+.portfolio-add-button{margin:4px 0 20px}
+.portfolio-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 12px}
+.portfolio-list-heading h3{font-size:16px;margin:0}
+.portfolio-list-heading span{font-size:11px;color:#858b95}
+.portfolio-investment-card{padding:16px;margin:0 0 12px;border:1px solid #e9ebef;border-radius:17px;background:#fff}
+.portfolio-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.portfolio-card-top>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.portfolio-investment-name{font-size:15px;font-weight:800;color:#343840;overflow-wrap:anywhere}
+.portfolio-card-top small{font-size:11px;color:#858b95}
+.portfolio-investment-chip{font-size:9px;font-weight:800;color:#16845b;background:#eaf8f1;border-radius:20px;padding:5px 8px}
+.portfolio-accumulated{display:flex;flex-direction:column;gap:5px;margin:17px 0 13px}
+.portfolio-accumulated strong{font-size:25px;letter-spacing:-.5px;color:#269b72}
+.portfolio-investment-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:11px 0;border-top:1px solid #eef0f2;border-bottom:1px solid #eef0f2}
+.portfolio-investment-details>div{display:flex;flex-direction:column;gap:4px}
+.portfolio-investment-details small,.portfolio-goal small{font-size:10px;color:#858b95}
+.portfolio-investment-details strong{font-size:12px;color:#343840}
+.portfolio-goal{margin:13px 0}
+.portfolio-goal-heading{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#626a74}
+.portfolio-goal-heading span{overflow-wrap:anywhere}
+.portfolio-goal-heading b{color:#269b72;white-space:nowrap}
+.portfolio-goal-track{height:7px;margin:8px 0 5px;border-radius:10px;background:#edf0f2;overflow:hidden}
+.portfolio-goal-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#55bd91,#218c66)}
+.portfolio-card-actions{display:flex;gap:8px;margin-top:13px}
+.portfolio-card-actions button{flex:1;min-height:39px;padding:8px;border:0;border-radius:10px;background:#fff0e7;color:#df6429;font-size:11px;font-weight:800;cursor:pointer}
+.portfolio-card-actions .portfolio-history-btn{background:#f1f3f6;color:#626a74}
+.portfolio-empty{padding:20px;text-align:center;border:1px dashed #dfe3e8;border-radius:16px}
+.investment-register-modal{max-height:min(94vh,980px);overflow-y:auto}
+@media(max-width:380px){.portfolio-summary{padding:13px}.portfolio-investment-card{padding:13px}.portfolio-card-actions button{font-size:10px}}
