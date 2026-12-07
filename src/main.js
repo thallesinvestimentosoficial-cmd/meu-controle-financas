@@ -288,7 +288,7 @@ async function authenticatedView(session) {
       </header>
       <section class="dash-sheet">
         <div class="sheet-handle"></div>
-        <div class="sheet-title-row"><h2>Contas a pagar</h2><button class="eye-button" id="toggleBalance" aria-label="Mostrar ou ocultar saldo"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="sheet-title-row"><h2>Contas a pagar</h2><button class="eye-button" id="toggleBalance" aria-label="${moneyVisible?'Ocultar valores':'Mostrar valores'}" title="${moneyVisible?'Ocultar valores':'Mostrar valores'}"><svg viewBox="0 0 24 24" aria-hidden="true">${moneyVisible?'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18"/><path d="M10.6 5.1A11.8 11.8 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'}</svg></button></div>
         <div class="quick-actions">
           <button class="quick-action add-account" id="addAccountBtn"><span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9 12h6M9 15.5h3"/><circle cx="18.5" cy="18.5" r="4"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg></span><span>Registrar<br>débito</span></button>
           <button class="quick-action future-action" id="futureOne"><span class="quick-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span>Divisão de renda<br><small>Planejamento financeiro</small></span></button>
