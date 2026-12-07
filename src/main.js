@@ -894,4 +894,54 @@ function showAccountModal(){
     localStorage.setItem('mcf-accounts',JSON.stringify(list));root.innerHTML='';render();
   });
 }
+
+function setupPullToRefresh(){
+  if(document.querySelector('#pullRefreshIndicator')) return;
+  const indicator=document.createElement('div');
+  indicator.id='pullRefreshIndicator';
+  indicator.className='pull-refresh-indicator';
+  indicator.innerHTML='<span class="pull-refresh-icon">↓</span><span class="pull-refresh-label">Puxe para baixo para atualizar</span>';
+  document.body.appendChild(indicator);
+  let startY=0,startX=0,pulling=false,ready=false;
+  const threshold=88;
+  const atTop=()=>Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0)<=2;
+  document.addEventListener('touchstart',event=>{
+    if(event.touches.length!==1||!atTop()) return;
+    const target=event.target;
+    if(target.closest('input,textarea,select,button,[contenteditable="true"],.modal-backdrop')) return;
+    startY=event.touches[0].clientY;
+    startX=event.touches[0].clientX;
+    pulling=true;ready=false;
+    indicator.classList.remove('is-ready');
+  },{passive:true});
+  document.addEventListener('touchmove',event=>{
+    if(!pulling||event.touches.length!==1) return;
+    const dy=event.touches[0].clientY-startY;
+    const dx=Math.abs(event.touches[0].clientX-startX);
+    if(dx>Math.abs(dy)||dy<0||!atTop()){pulling=false;indicator.classList.remove('is-visible');return;}
+    if(dy<12)return;
+    indicator.classList.add('is-visible');
+    const progress=Math.min(dy/threshold,1);
+    indicator.style.setProperty('--pull-progress',progress);
+    if(dy>=threshold){ready=true;indicator.classList.add('is-ready');indicator.querySelector('.pull-refresh-label').textContent='Solte para atualizar';}
+    else{ready=false;indicator.classList.remove('is-ready');indicator.querySelector('.pull-refresh-label').textContent='Puxe para baixo para atualizar';}
+    if(dy>18&&event.cancelable)event.preventDefault();
+  },{passive:false});
+  const finish=()=>{
+    if(!pulling)return;
+    pulling=false;
+    if(ready){
+      indicator.classList.add('is-loading');
+      indicator.querySelector('.pull-refresh-label').textContent='Atualizando...';
+      window.location.reload();
+    }else{
+      indicator.classList.remove('is-visible','is-ready');
+      indicator.querySelector('.pull-refresh-label').textContent='Puxe para baixo para atualizar';
+    }
+  };
+  document.addEventListener('touchend',finish,{passive:true});
+  document.addEventListener('touchcancel',finish,{passive:true});
+}
+
+setupPullToRefresh();
 render();
