@@ -132,7 +132,7 @@ async function initializeUserStorage(session) {
   initializedDataUserId = userId;
 }
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
-const APP_RELEASE_VERSION = '2026.12.07.09';
+const APP_RELEASE_VERSION = '2026.12.07.10';
 let cloudSyncUser = null;
 let userNotificationRealtimeChannel = null;
 let userNotificationRealtimeUserId = null;
@@ -1575,7 +1575,7 @@ function showNewBillModal(mode='bill'){
           <button type="button" class="bill-kind-choice" data-bill-kind="fixed" aria-pressed="false"><strong>Conta fixa</strong><small>Despesa recorrente ou compromisso fixo</small></button>
           <button type="button" class="bill-kind-choice" data-bill-kind="installment" aria-pressed="false"><strong>Conta parcelada</strong><small>Compra ou dívida dividida em parcelas</small></button>
         </div>
-        <small class="bill-kind-feedback" id="billKindFeedback">Selecione se esta conta é fixa ou parcelada.</small>
+        <small class="bill-kind-feedback" id="billKindFeedback">Sem selecionar uma opção, a conta será lançada uma única vez na data informada.</small>
       </div>
       <div id="installmentCountWrap" class="installment-count-wrap" hidden>
         <label>Quantidade de parcelas<input name="installments" id="installmentsInput" type="number" min="2" max="120" value="2"></label>
@@ -1606,7 +1606,7 @@ function showNewBillModal(mode='bill'){
     installmentWrap.hidden=!isInstallment;
     installmentInput.required=isInstallment;
     amountHint.textContent=isInstallment?'O valor total será dividido pela quantidade de parcelas.':'Informe o valor total da despesa.';
-    kindFeedback.textContent=isInstallment?'Informe em quantas parcelas a conta foi dividida.':'Conta fixa selecionada.';
+    kindFeedback.textContent=isInstallment?'Informe em quantas parcelas a conta foi dividida.':kind==='fixed'?'Conta fixa selecionada: será repetida todos os meses até ser desativada.':'Sem seleção: conta única, válida somente para a data informada.';
   };
   kindButtons.forEach(button=>button.addEventListener('click',()=>selectKind(button.dataset.billKind)));
   document.querySelector('#paymentType').addEventListener('change',e=>{
@@ -1617,7 +1617,6 @@ function showNewBillModal(mode='bill'){
   });
   document.querySelector('#billForm').addEventListener('submit',e=>{
     e.preventDefault();
-    if(!selectedKind){kindFeedback.textContent='Selecione Conta fixa ou Conta parcelada para continuar.';kindFeedback.classList.add('needs-selection');return;}
     const fd=new FormData(e.currentTarget), bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
     const isFixed=selectedKind==='fixed';
     const isInstallment=selectedKind==='installment';
@@ -1626,7 +1625,7 @@ function showNewBillModal(mode='bill'){
     if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){appAlert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isLoan:isLoanMode,isCltLoan:isLoanMode&&fd.get('isCltLoan')==='on',totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isRecurring:isFixed&&!isLoanMode,isActive:true,isLoan:isLoanMode,isCltLoan:isLoanMode&&fd.get('isCltLoan')==='on',totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     persistBills(bills);
     root.innerHTML='';
     if(isLoanMode)showLoansPage();
@@ -1641,10 +1640,27 @@ function addMonths(dateString, months){
   d.setDate(Math.min(day,last)); return d.toISOString().slice(0,10);
 }
 function ensureSchedule(b){
-  if(Array.isArray(b.schedule)) return b.schedule;
-  const count=Math.max(1,Number(b.installments)||1), total=Number(b.totalAmount)||0;
-  const each=Math.floor((total/count)*100)/100, rem=Number((total-each*count).toFixed(2));
-  b.schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(b.dueDate,i),amount:Number((each+(i===count-1?rem:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
+  if(!Array.isArray(b.schedule)){
+    const count=Math.max(1,Number(b.installments)||1), total=Number(b.totalAmount)||0;
+    const each=Math.floor((total/count)*100)/100, rem=Number((total-each*count).toFixed(2));
+    b.schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(b.dueDate,i),amount:Number((each+(i===count-1?rem:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
+  }
+  if(b.isFixed&&!b.isLoan&&b.isRecurring!==false&&b.isActive!==false){
+    const schedule=b.schedule, today=new Date();
+    const monthEnd=new Date(today.getFullYear(),today.getMonth()+1,0,23,59,59);
+    let last=schedule.slice().sort((a,c)=>String(a.dueDate).localeCompare(String(c.dueDate))).at(-1);
+    if(last){
+      let nextDate=addMonths(last.dueDate,1);
+      while(new Date(nextDate+'T12:00:00')<=monthEnd){
+        if(!schedule.some(item=>String(item.dueDate)===nextDate)){
+          const amount=Number(b.installmentAmount||b.totalAmount||0);
+          schedule.push({number:schedule.length+1,dueDate:nextDate,amount,paidAmount:0,status:'pending',payments:[]});
+        }
+        last={dueDate:nextDate};
+        nextDate=addMonths(last.dueDate,1);
+      }
+    }
+  }
   return b.schedule;
 }
 function showBillDetails(id){
@@ -1680,12 +1696,25 @@ function showBillDetails(id){
     </div>
     <div class="detail-progress"><div class="detail-progress-heading"><strong>Progresso do pagamento</strong><b>${percent.toFixed(1).replace('.',',')}%</b></div><div class="detail-progress-track"><i style="width:${percent}%"></i></div><small>${paid.length} de ${schedule.length} parcelas quitadas</small></div>
     <div class="detail-current-installment">${current?`<span>PARCELA ATUAL</span><strong>${String(current.number||1).padStart(2,'0')} de ${schedule.length}</strong><small>Próximo vencimento: ${new Date(current.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${formatMoney(Math.max(0,Number(current.amount||0)-Number(current.paidAmount||0)))}</small>`:'<span>CONTA QUITADA</span><strong>Todas as parcelas foram pagas</strong>'}</div>
+    ${bill.isFixed&&!bill.isLoan?`<div class="recurring-account-control"><div><strong>${bill.isActive===false?'Conta fixa desativada':'Conta fixa ativa'}</strong><small>${bill.isActive===false?'Os próximos meses não serão lançados.':'Esta conta se repete mensalmente até você desativá-la.'}</small></div><button type="button" id="toggleRecurringBill" class="${bill.isActive===false?'recurring-reactivate':'recurring-deactivate'}">${bill.isActive===false?'Reativar conta fixa':'Desativar conta fixa'}</button></div>`:''}
     <div class="detail-history-heading"><h3>Histórico de parcelas</h3><small>${schedule.length} lançamentos</small></div>
     <div class="detail-installment-list">${rows}</div>
   </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeBillDetails').addEventListener('click',close);
   document.querySelector('#billDetailsBackdrop').addEventListener('click',e=>{if(e.target.id==='billDetailsBackdrop')close();});
+  const recurringToggle=root.querySelector('#toggleRecurringBill');
+  if(recurringToggle)recurringToggle.addEventListener('click',async()=>{
+    const nextActive=bill.isActive===false;
+    if(!nextActive&&!await appConfirm('Desativar esta conta fixa? Os lançamentos futuros deixarão de ser gerados. O histórico e os pagamentos anteriores serão mantidos.','Desativar conta fixa'))return;
+    const latest=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+    const target=latest.find(item=>String(item.id)===String(bill.id));
+    if(!target)return;
+    target.isActive=nextActive;
+    target.isRecurring=true;
+    persistBills(latest);
+    showBillDetails(bill.id);
+  });
   root.querySelectorAll('[data-detail-pay]').forEach(button=>button.addEventListener('click',()=>{
     updateInstallmentPayment(bill.id,Number(button.dataset.detailPay),'full');
     showBillDetails(bill.id);
@@ -1853,7 +1882,7 @@ function updateInstallmentPayment(id,index,type,amount){
   inst.payments=inst.payments||[];inst.payments.push({amount:paid,date:new Date().toISOString()});
   inst.paidAmount=Number((inst.paidAmount+paid).toFixed(2));inst.status=inst.paidAmount>=inst.amount-0.009?'paid':'pending';
   const carry=Number((remaining-paid).toFixed(2));
-  if(carry>0){
+  if(carry>0&&!bill.isRecurring){
     let next=schedule[index+1];
     if(!next){next={number:schedule.length+1,dueDate:addMonths(inst.dueDate,1),amount:0,paidAmount:0,status:'pending',payments:[]};schedule.push(next);bill.installments=schedule.length;}
     next.amount=Number((next.amount+carry).toFixed(2));
