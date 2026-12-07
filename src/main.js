@@ -477,11 +477,11 @@ function welcomeView() {
       </div>
     </main>`;
   document.querySelector('#enterBtn').addEventListener('click', () => { screen='login'; mode='login'; render(); });
-  document.querySelector('#switchUser').addEventListener('click', () => {
-    const next = prompt('Qual nome deseja exibir?', savedName);
+  document.querySelector('#switchUser').addEventListener('click', async () => {
+    const next = await appPrompt('Qual nome deseja exibir?', savedName, 'Nome do perfil');
     if (next && next.trim()) { localStorage.setItem('mcf-user-name', next.trim()); render(); }
   });
-  document.querySelector('#helpBtn').addEventListener('click', () => alert('Entre com seu e-mail e senha para acessar sua área financeira.'));
+  document.querySelector('#helpBtn').addEventListener('click', () => appAlert('Entre com seu e-mail e senha para acessar sua área financeira.'));
 }
 function loginView() {
   app.innerHTML = `
@@ -842,7 +842,7 @@ async function showShoppingCartPage(){
       const finalUnit=String(fd.get('unit')||defaultUnit[category]);
       const finalQty=Number(fd.get('qty'));
       const finalPrice=parsePrice(fd.get('price'));
-      if(!finalName||!(finalQty>0)){alert('Informe o nome e uma quantidade válida.');return;}
+      if(!finalName||!(finalQty>0)){appAlert('Informe o nome e uma quantidade válida.');return;}
       editorBusy=true;
       const button=overlay.querySelector('.shopping-editor-submit');button.disabled=true;button.textContent='Salvando...';
       let item=existing;
@@ -1053,13 +1053,13 @@ function showInvestmentPage(){
       localStorage.setItem('mcf-investment-categories',JSON.stringify(categories.map(cat=>({...cat,name:String(cat.name).trim(),percent:Number(cat.percent)}))));
       hint.textContent='Configurações salvas com sucesso!';hint.classList.remove('error');
       updateAllocations();
-      alert('Categorias e percentuais atualizados!');
+      appAlert('Categorias e percentuais atualizados!');
     });
     document.querySelector('#saveInvestment').addEventListener('click',()=>{
       const value=Math.max(0,Number(income.value)||0);
       localStorage.setItem('mcf-monthly-income',String(value));
       updateAllocations();
-      alert('Renda mensal salva e distribuição atualizada.');
+      appAlert('Renda mensal salva e distribuição atualizada.');
     });
     updateAllocations();
   };
@@ -1089,6 +1089,31 @@ function showInvestmentPage(){
   render();
 }
 
+
+function appDialog({title='Aviso',message='',kind='alert',value='',placeholder='',confirmText='Continuar'}={}){
+ return new Promise(resolve=>{
+  document.querySelector('#mcfDialogOverlay')?.remove();
+  const overlay=document.createElement('div');overlay.id='mcfDialogOverlay';overlay.className='mcf-dialog-overlay';
+  const safe=s=>escapeHtml(String(s??''));
+  overlay.innerHTML=`<section class="mcf-dialog-card" role="dialog" aria-modal="true" aria-labelledby="mcfDialogTitle">
+   <div class="mcf-dialog-icon">${kind==='confirm'?'?':kind==='prompt'?'✎':'✓'}</div>
+   <span class="mcf-dialog-kicker">MEU CONTROLE & FINANÇAS</span><h3 id="mcfDialogTitle">${safe(title)}</h3>
+   <p class="mcf-dialog-message">${safe(message)}</p>
+   ${kind==='prompt'?'<label class="mcf-dialog-field"><input id="mcfDialogInput" type="text" maxlength="100" placeholder="'+safe(placeholder)+'" value="'+safe(value)+'"></label>':''}
+   <div class="mcf-dialog-actions">${kind==='alert'?'<button type="button" class="mcf-dialog-primary" data-dialog-ok>Entendi</button>':'<button type="button" class="mcf-dialog-secondary" data-dialog-cancel>Cancelar</button><button type="button" class="mcf-dialog-primary" data-dialog-ok>'+safe(confirmText)+'</button>'}</div>
+  </section>`;
+  document.body.appendChild(overlay);
+  const finish=result=>{overlay.remove();resolve(result);};
+  overlay.querySelector('[data-dialog-ok]').addEventListener('click',()=>finish(kind==='prompt'?overlay.querySelector('#mcfDialogInput').value:true));
+  overlay.querySelector('[data-dialog-cancel]')?.addEventListener('click',()=>finish(kind==='prompt'?null:false));
+  overlay.addEventListener('click',e=>{if(e.target===overlay)finish(kind==='prompt'?null:false);});
+  const input=overlay.querySelector('#mcfDialogInput');if(input){input.focus();input.select();input.addEventListener('keydown',e=>{if(e.key==='Enter')finish(input.value);if(e.key==='Escape')finish(null);});}
+ });
+}
+function appAlert(message,title='Aviso'){return appDialog({title,message,kind:'alert'});}
+function appConfirm(message,title='Confirmação'){return appDialog({title,message,kind:'confirm',confirmText:'Confirmar'});}
+function appPrompt(message,value='',title='Informação'){return appDialog({title,message,kind:'prompt',value,placeholder:'Digite aqui',confirmText:'Salvar'});}
+
 function showProfileModal(){
   const root=document.querySelector('#modalRoot');
   const email=localStorage.getItem('mcf-user-email')||'';
@@ -1115,14 +1140,14 @@ function showProfileModal(){
   document.querySelector('#profileBackdrop').addEventListener('click',e=>{if(e.target.id==='profileBackdrop')close();});
   document.querySelector('#profilePhotoInput').addEventListener('change',e=>{
     const file=e.target.files?.[0];if(!file)return;
-    if(file.size>2*1024*1024){alert('Escolha uma foto de até 2 MB.');return;}
+    if(file.size>2*1024*1024){appAlert('Escolha uma foto de até 2 MB.');return;}
     const reader=new FileReader();reader.onload=()=>{localStorage.setItem('mcf-profile-photo',String(reader.result));showProfileModal();};reader.readAsDataURL(file);
   });
   document.querySelector('#profileForm').addEventListener('submit',async e=>{
     e.preventDefault();const newName=String(new FormData(e.currentTarget).get('name')).trim();
     try{if(supabase){const {error}=await supabase.auth.updateUser({data:{full_name:newName}});if(error)throw error;}
-      localStorage.setItem('mcf-user-name',newName);alert('Perfil atualizado com sucesso.');close();await render();
-    }catch(err){alert(err.message||'Não foi possível atualizar o perfil.');}
+      localStorage.setItem('mcf-user-name',newName);appAlert('Perfil atualizado com sucesso.');close();await render();
+    }catch(err){appAlert(err.message||'Não foi possível atualizar o perfil.');}
   });
   document.querySelector('#changePassword').addEventListener('click',showPasswordChange);
   document.querySelector('#updatePlan').addEventListener('click',showPlanOptions);
@@ -1181,9 +1206,9 @@ function showPasswordChange(){
   document.querySelector('#passwordBackdrop').addEventListener('click',e=>{if(e.target.id==='passwordBackdrop')close();});
   document.querySelector('#passwordForm').addEventListener('submit',async e=>{
     e.preventDefault();const fd=new FormData(e.currentTarget),p=String(fd.get('password')),confirm=String(fd.get('confirm'));
-    if(p!==confirm){alert('As senhas não coincidem.');return;}
-    try{const {error}=await supabase.auth.updateUser({password:p});if(error)throw error;alert('Senha alterada com sucesso.');showProfileModal();}
-    catch(err){alert(err.message||'Não foi possível alterar a senha.');}
+    if(p!==confirm){appAlert('As senhas não coincidem.');return;}
+    try{const {error}=await supabase.auth.updateUser({password:p});if(error)throw error;appAlert('Senha alterada com sucesso.');showProfileModal();}
+    catch(err){appAlert(err.message||'Não foi possível alterar a senha.');}
   });
 }
 async function getCurrentEntitlement(){
@@ -1212,7 +1237,7 @@ async function showPlanOptions(){
   root.querySelectorAll('[data-master-plan]').forEach(button=>button.addEventListener('click',async()=>{
     button.disabled=true;button.textContent='Aplicando...';
     const {data,error}=await supabase.rpc('mcf_master_set_test_plan',{p_plan:button.dataset.masterPlan});
-    if(error){button.disabled=false;button.textContent='Tentar novamente';alert(error.message);return;}
+    if(error){button.disabled=false;button.textContent='Tentar novamente';appAlert(error.message);return;}
     localStorage.setItem('mcf-plan',data.plan);
     await showPlanOptions();
   }));
@@ -1301,7 +1326,7 @@ function showSettingsPage(){
       if (next) await enablePushNotifications();
       else await disablePushNotifications();
       showSettingsPage();
-    } catch (error) { alert(error.message || 'Não foi possível configurar as notificações.'); }
+    } catch (error) { appAlert(error.message || 'Não foi possível configurar as notificações.'); }
   });
   document.querySelector('#soundToggle').addEventListener('click',()=>{
     localStorage.setItem('mcf-sound',String(localStorage.getItem('mcf-sound')==='false'));showSettingsPage();
@@ -1319,8 +1344,8 @@ function showManageBills(){
   document.querySelector('#closeManage').addEventListener('click',close);
   document.querySelector('#manageBackdrop').addEventListener('click',e=>{if(e.target.id==='manageBackdrop')close();});
   root.querySelectorAll('[data-edit-bill]').forEach(btn=>btn.addEventListener('click',()=>showEditBill(btn.dataset.editBill)));
-  root.querySelectorAll('[data-delete-bill]').forEach(btn=>btn.addEventListener('click',()=>{
-    if(!confirm('Tem certeza que deseja excluir esta conta e todo o histórico de pagamentos?'))return;
+  root.querySelectorAll('[data-delete-bill]').forEach(btn=>btn.addEventListener('click',async()=>{
+    if(!await appConfirm('Tem certeza que deseja excluir esta conta e todo o histórico de pagamentos?','Excluir conta'))return;
     deleteBillRecord(btn.dataset.deleteBill).then(showManageBills);
   }));
 }
@@ -1515,14 +1540,14 @@ function showNewBillModal(mode='bill'){
     const isInstallment=selectedKind==='installment';
     const count=isInstallment?Number(fd.get('installments')):1;
     const total=Number(fd.get('amount')), each=Math.floor((total/count)*100)/100, remainder=Number((total-each*count).toFixed(2));
-    if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){alert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
+    if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){appAlert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
     bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isLoan:isLoanMode,isCltLoan:isLoanMode&&fd.get('isCltLoan')==='on',totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     persistBills(bills);
     root.innerHTML='';
     if(isLoanMode)showLoansPage();
-    else alert('Débito registrado com sucesso!');
+    else appAlert('Débito registrado com sucesso!');
   });
 }
 
@@ -1723,7 +1748,7 @@ function showPendingBillsPage(){
   document.querySelector('#closeBillsPage').addEventListener('click',()=>root.innerHTML='');
   document.querySelector('#billsPageBackdrop').addEventListener('click',e=>{if(e.target.id==='billsPageBackdrop')root.innerHTML='';});
   root.querySelectorAll('[data-paid]').forEach(btn=>btn.addEventListener('click',()=>{const [id,idx]=btn.dataset.paid.split('|');updateInstallmentPayment(id,Number(idx),'full');showPendingBillsPage();}));
-  root.querySelectorAll('[data-partial]').forEach(btn=>btn.addEventListener('click',()=>{const [id,idx]=btn.dataset.partial.split('|');const value=prompt('Qual valor foi pago nesta parcela?');if(value===null)return;const amount=Number(value.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){alert('Informe um valor válido.');return;}updateInstallmentPayment(id,Number(idx),'partial',amount);showPendingBillsPage();}));
+  root.querySelectorAll('[data-partial]').forEach(btn=>btn.addEventListener('click',async()=>{const [id,idx]=btn.dataset.partial.split('|');const value=await appPrompt('Qual valor foi pago nesta parcela?','','Valor do pagamento');if(value===null)return;const amount=Number(value.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){appAlert('Informe um valor válido.');return;}updateInstallmentPayment(id,Number(idx),'partial',amount);showPendingBillsPage();}));
   root.querySelectorAll('[data-copy-pix]').forEach(btn=>btn.addEventListener('click',async()=>{
     const key=btn.dataset.copyPix;
     try{
@@ -1733,7 +1758,7 @@ function showPendingBillsPage(){
         const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy unavailable');
       }
       const label=btn.querySelector('span');if(label){const previous=label.textContent;label.textContent='Copiado!';btn.classList.add('is-copied');setTimeout(()=>{label.textContent=previous;btn.classList.remove('is-copied');},1600);}
-    }catch(error){alert('Não foi possível copiar automaticamente. Toque e segure a chave Pix para copiá-la.');}
+    }catch(error){appAlert('Não foi possível copiar automaticamente. Toque e segure a chave Pix para copiá-la.');}
   }));
 }
 function updateInstallmentPayment(id,index,type,amount){
@@ -1741,7 +1766,7 @@ function updateInstallmentPayment(id,index,type,amount){
   const schedule=ensureSchedule(bill), inst=schedule[index];if(!inst)return;
   const remaining=Number((inst.amount-inst.paidAmount).toFixed(2));
   const paid=type==='full'?remaining:Math.min(amount,remaining);
-  if(type==='partial'&&amount>=remaining){alert('Para quitar totalmente, use Marcar como pago.');return;}
+  if(type==='partial'&&amount>=remaining){appAlert('Para quitar totalmente, use Marcar como pago.');return;}
   inst.payments=inst.payments||[];inst.payments.push({amount:paid,date:new Date().toISOString()});
   inst.paidAmount=Number((inst.paidAmount+paid).toFixed(2));inst.status=inst.paidAmount>=inst.amount-0.009?'paid':'pending';
   const carry=Number((remaining-paid).toFixed(2));
