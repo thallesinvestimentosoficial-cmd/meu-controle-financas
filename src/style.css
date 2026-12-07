@@ -2180,3 +2180,15 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .mcf-dialog-secondary{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13)!important;color:#e4e9f0}
 @keyframes mcfDialogFade{from{opacity:0}to{opacity:1}}@keyframes mcfDialogRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.mcf-dialog-card{padding:23px 20px;border-radius:21px}.mcf-dialog-card h3{font-size:21px}.mcf-dialog-actions button{flex:1}}
+
+/* Improve plan-card typography and readable feature lists */
+.plans-page-modern .plans-grid .plan-card h3{color:#fff!important;font-weight:800!important}
+.plans-page-modern .plans-grid .plan-card .plan-price{color:#ffad72!important}
+.plans-page-modern .plans-grid .plan-card>small{color:#d4dbe5!important}
+.plans-page-modern .plans-grid .plan-card .plan-tag{color:#a9f0d4!important;background:rgba(255,255,255,.1);padding:5px 8px;border-radius:20px}
+.plans-page-modern .plans-grid .plan-card ul{color:#eef2f7!important;padding-left:18px;line-height:1.65}
+.plans-page-modern .plans-grid .plan-card li{margin:4px 0;color:#eef2f7!important}
+.plans-page-modern .plans-grid .plan-card{min-height:300px}
+.plans-page-modern .plans-grid .plan-card:not(:first-child){min-height:390px}
+.plans-page-modern .plans-grid .plan-card .submit-button{margin-top:auto}
+@media(min-width:760px){.plans-page-modern{max-width:1120px!important}.plans-page-modern .plans-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
