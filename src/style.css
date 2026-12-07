@@ -967,3 +967,27 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .history-modal-empty{padding:22px;text-align:center;border:1px dashed #dce2e9;border-radius:13px;color:#8791a0;font-size:12px}
 .investment-action-confirm.history-modal-done{width:100%;margin-top:15px}
 @keyframes investmentModalFade{from{opacity:0}to{opacity:1}}
+
+
+/* Método 50/30/20 dentro da tela Divisão da renda */
+.investment-page .strategy-allocation-card{
+ display:block!important;margin:17px 0!important;padding:17px!important;
+ border:1px solid #e9edf2!important;border-left:4px solid var(--strategy-color)!important;
+ border-radius:18px!important;background:linear-gradient(145deg,#fff,#fbfcfe)!important;
+ box-shadow:0 8px 22px rgba(25,40,60,.045)!important;
+}
+.investment-page .strategy-allocation-card .allocation-top{margin-bottom:10px!important}
+.investment-page .strategy-allocation-card .allocation-top strong{font-size:15px!important;color:#303846!important}
+.investment-page .strategy-allocation-card .allocation-top b{font-size:16px!important;color:var(--strategy-color)!important}
+.investment-page .strategy-allocation-card .allocation-value{display:block!important;margin-top:8px!important;color:var(--strategy-color)!important;font-size:23px!important}
+.investment-page .strategy-detail{margin-top:16px;padding-top:14px;border-top:1px solid #edf0f4}
+.investment-page .strategy-detail>strong,.investment-page .strategy-objective>b,.investment-page .strategy-tip>b{
+ display:block;margin-bottom:8px;color:var(--strategy-color);font-size:10px;letter-spacing:1px;font-weight:900
+}
+.investment-page .strategy-detail ul{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0;padding:0;list-style:none}
+.investment-page .strategy-detail li{position:relative;padding-left:17px;color:#4d5868;font-size:12px;line-height:1.4}
+.investment-page .strategy-detail li:before{content:"";position:absolute;left:1px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--strategy-color)}
+.investment-page .strategy-objective,.investment-page .strategy-tip{display:flex;flex-direction:column;gap:4px;margin-top:14px;padding:11px 12px;border-radius:12px;background:color-mix(in srgb,var(--strategy-color) 9%,white)}
+.investment-page .strategy-objective p,.investment-page .strategy-tip p{margin:0;color:#596575;font-size:11px;line-height:1.45}
+.investment-page .strategy-objective>b,.investment-page .strategy-tip>b{margin:0}
+@media(max-width:420px){.investment-page .strategy-detail ul{grid-template-columns:1fr}.investment-page .strategy-allocation-card{padding:14px!important}}
