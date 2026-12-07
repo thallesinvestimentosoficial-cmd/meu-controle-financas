@@ -2162,3 +2162,21 @@ body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,
 .plans-grid button:disabled{opacity:.65;cursor:not-allowed}
 .master-test-note p{margin:0;color:#bdc6d3;font-size:13px}
 @media(max-width:600px){.plans-page-modern{padding:22px 16px!important}.plans-grid{grid-template-columns:1fr}.plans-grid .plan-card{padding:16px}}
+
+/* Unified glass dialogs: alerts, confirmations and text prompts */
+.mcf-dialog-overlay{position:fixed;inset:0;z-index:1000000;display:grid;place-items:center;padding:20px;background:rgba(5,9,16,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:mcfDialogFade .18s ease}
+.mcf-dialog-card{width:min(440px,100%);padding:28px;border:1px solid rgba(255,255,255,.14);border-radius:25px;background:linear-gradient(145deg,rgba(35,42,54,.98),rgba(17,22,31,.99));box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.08);color:#f8fafc;animation:mcfDialogRise .22s ease}
+.mcf-dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ff9a50,#e65d1d);color:#fff;font-size:24px;font-weight:800;box-shadow:0 8px 24px #f0783540;margin-bottom:18px}
+.mcf-dialog-kicker{font-size:9px;letter-spacing:1.8px;font-weight:800;color:#f6a36d}
+.mcf-dialog-card h3{font-size:23px;line-height:1.2;margin:8px 0 10px;color:#fff}
+.mcf-dialog-message{font-size:14px;line-height:1.65;color:#c3cbd6;margin:0 0 20px;white-space:pre-wrap}
+.mcf-dialog-field{display:block;margin:18px 0 22px}
+.mcf-dialog-field input{width:100%;height:49px;padding:0 15px;border-radius:13px;border:1px solid rgba(255,255,255,.2);background:rgba(4,8,15,.55);color:#fff;font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+.mcf-dialog-field input:focus{border-color:#f28a4b;box-shadow:0 0 0 3px #f28a4b25}
+.mcf-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.mcf-dialog-actions button{min-height:43px;padding:0 19px;border-radius:13px;border:0;font-weight:750;font-size:13px;cursor:pointer;transition:transform .15s,filter .15s}
+.mcf-dialog-actions button:active{transform:scale(.97)}
+.mcf-dialog-primary{background:linear-gradient(110deg,#ffad70,#ed7132);color:#21150f;box-shadow:0 6px 18px #ef79352e}
+.mcf-dialog-secondary{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13)!important;color:#e4e9f0}
+@keyframes mcfDialogFade{from{opacity:0}to{opacity:1}}@keyframes mcfDialogRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.mcf-dialog-card{padding:23px 20px;border-radius:21px}.mcf-dialog-card h3{font-size:21px}.mcf-dialog-actions button{flex:1}}
