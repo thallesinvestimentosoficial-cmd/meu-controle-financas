@@ -481,3 +481,30 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .installment-count-wrap[hidden]{display:none!important}
 .installment-count-wrap label{margin:0!important}
 @media(max-width:380px){.bill-kind-choice-row{grid-template-columns:1fr}.bill-kind-choice{min-height:68px}}
+
+
+/* Configurações das categorias de divisão da renda */
+.investment-header-actions{position:absolute;top:15px;right:58px;display:flex;align-items:center;gap:8px;z-index:2}
+.investment-settings-button{width:38px;height:38px;border:0;border-radius:12px;background:#fff3eb;color:#e96522;font-size:21px;display:grid;place-items:center;cursor:pointer;transition:transform .18s,background .18s}
+.investment-settings-button:active{transform:rotate(35deg)}
+.investment-settings-button.active{background:#ef6b2e;color:#fff}
+.investment-page{position:relative}
+.investment-settings-panel{margin:18px 0;padding:15px;border:1px solid #f1d7c8;border-radius:17px;background:#fffaf6}
+.investment-settings-panel[hidden]{display:none!important}
+.investment-settings-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.investment-settings-title>div{display:flex;flex-direction:column;gap:4px}
+.investment-settings-title strong{font-size:14px;color:#343840}
+.investment-settings-title small,.investment-settings-hint{font-size:10px;line-height:1.45;color:#858c96}
+.investment-settings-title button{border:0;background:transparent;color:#e96522;font-size:11px;font-weight:800;cursor:pointer}
+.investment-setting-row{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:9px;align-items:end;padding:12px 0;border-bottom:1px solid #f0e8e2}
+.investment-setting-heading{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.investment-setting-heading strong{font-size:12px;color:#3c4149}
+.investment-color-dot{width:9px;height:9px;border-radius:50%}
+.investment-setting-row label{display:flex;flex-direction:column;gap:5px;margin:0;font-size:10px;font-weight:700;color:#68707b}
+.investment-setting-row input{width:100%;min-width:0;padding:10px 9px;border:1px solid #e4e7eb;border-radius:10px;background:#fff;color:#30343b;font-size:13px}
+.investment-settings-total{display:flex;justify-content:space-between;align-items:center;padding:12px 0 5px;font-size:12px;font-weight:800;color:#424852}
+.investment-settings-total strong.invalid,.investment-total strong.invalid{color:#d94c36}
+.investment-settings-hint{display:block;margin:4px 0 10px}
+.investment-settings-hint.error{color:#d94c36;font-weight:700}
+.investment-settings-panel .submit-button{margin-top:8px}
+@media(max-width:380px){.investment-setting-row{grid-template-columns:minmax(0,1fr) 88px;gap:7px}.investment-setting-row input{font-size:12px;padding:9px 7px}}
