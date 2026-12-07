@@ -1734,7 +1734,7 @@ function showBillDetails(id){
 }
 
 
-async function shareBillReport(bill,schedule,format){
+async async function shareBillReport(bill,schedule,format){
   const button=document.querySelector('[data-bill-report-format="'+format+'"]');
   if(button){button.disabled=true;button.textContent='Preparando relatório…';}
   try{
@@ -1825,26 +1825,26 @@ async function makeImagePdf(jpegBlob,imageWidth,imageHeight){
   const jpeg=new Uint8Array(await jpegBlob.arrayBuffer());
   const pageWidth=595.28,pageHeight=pageWidth*imageHeight/imageWidth;
   const enc=value=>new TextEncoder().encode(value);
-  const content='q\\n'+pageWidth+' 0 0 '+pageHeight+' 0 0 cm\\n/Im0 Do\\nQ';
+  const content='q\n'+pageWidth+' 0 0 '+pageHeight+' 0 0 cm\n/Im0 Do\nQ';
   const objects=[
     [enc('<< /Type /Catalog /Pages 2 0 R >>')],
     [enc('<< /Type /Pages /Kids [5 0 R] /Count 1 >>')],
-    [enc('<< /Type /XObject /Subtype /Image /Width '+imageWidth+' /Height '+imageHeight+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\\nstream\\n'),jpeg,enc('\\nendstream')],
-    [enc('<< /Length '+enc(content).length+' >>\\nstream\\n'+content+'\\nendstream')],
+    [enc('<< /Type /XObject /Subtype /Image /Width '+imageWidth+' /Height '+imageHeight+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n'),jpeg,enc('\nendstream')],
+    [enc('<< /Length '+enc(content).length+' >>\nstream\n'+content+'\nendstream')],
     [enc('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageWidth+' '+pageHeight+'] /Resources << /XObject << /Im0 3 0 R >> >> /Contents 4 0 R >>')]
   ];
-  const chunks=[enc('%PDF-1.4\\n')],offsets=[0];
+  const chunks=[enc('%PDF-1.4\n')],offsets=[0];
   let byteLength=chunks[0].length;
   for(let i=0;i<objects.length;i++){
     offsets.push(byteLength);
-    const head=enc((i+1)+' 0 obj\\n'),tail=enc('\\nendobj\\n');
+    const head=enc((i+1)+' 0 obj\n'),tail=enc('\nendobj\n');
     chunks.push(head,...objects[i],tail);
     byteLength+=head.length+tail.length+objects[i].reduce((sum,part)=>sum+part.length,0);
   }
   const xrefOffset=byteLength;
-  let xref='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';
-  for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
-  xref+='trailer\\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xrefOffset+'\\n%%EOF';
+  let xref='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+  for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  xref+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefOffset+'\n%%EOF';
   chunks.push(enc(xref));
   return new Blob(chunks,{type:'application/pdf'});
 }
