@@ -1746,7 +1746,7 @@ async async function shareBillReport(bill,schedule,format){
     const canvas=buildBillReportCanvas(bill,schedule);
     const jpegBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar a imagem.')),'image/jpeg',0.94));
     const fileName=('relatorio-'+String(bill.name||'conta').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+new Date().toISOString().slice(0,10));
-    const blob=format==='pdf'?makeImagePdf(jpegBlob,canvas.width,canvas.height):jpegBlob;
+    const blob=format==='pdf'?await makeImagePdf(jpegBlob,canvas.width,canvas.height):jpegBlob;
     const mime=format==='pdf'?'application/pdf':'image/jpeg';
     const extension=format==='pdf'?'pdf':'jpg';
     const file=new File([blob],fileName+'.'+extension,{type:mime});
