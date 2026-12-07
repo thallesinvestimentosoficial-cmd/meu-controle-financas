@@ -1105,6 +1105,7 @@ function showProfileModal(){
     <div class="current-plan current-plan-modern"><span class="plan-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 5.1L20 9l-4 4 .9 5.7L12 16l-4.9 2.7L8 13l-4-4 5.6-.9L12 3Z"/></svg></span><span class="current-plan-copy"><small>PLANO ATUAL</small><strong>${plan==='paid'?'Premium':'Gratuito'}</strong></span><span class="plan-tag">${plan==='paid'?'PREMIUM':'BÁSICO'}</span></div>
     <button class="menu-option profile-option-modern" id="updatePlan"><span class="menu-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 12l-9 9-9-9 9-9Z"/><path d="M12 8v8M8 12h8"/></svg></span><span><strong>Atualizar plano</strong><small>Conheça os recursos do plano pago</small></span><b>›</b></button>
     <div class="profile-logout-area"><div><strong>Deseja sair da sua conta?</strong><small>Você poderá entrar novamente quando quiser.</small></div><button class="profile-logout-button" id="logoutBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg><span>Sair da conta</span></button></div>
+    <button type="button" class="profile-delete-account-link" id="deleteAccountBtn">Excluir conta</button>
     <p class="profile-security-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z"/></svg> Sua sessão é protegida e seus dados financeiros permanecem salvos.</p>
   </section></div>`;
   const close=()=>root.innerHTML='';
@@ -1123,6 +1124,41 @@ function showProfileModal(){
   });
   document.querySelector('#changePassword').addEventListener('click',showPasswordChange);
   document.querySelector('#updatePlan').addEventListener('click',showPlanOptions);
+  document.querySelector('#deleteAccountBtn').addEventListener('click',()=>{
+    root.insertAdjacentHTML('beforeend',`<div class="logout-confirm-backdrop" id="deleteAccountBackdrop"><section class="logout-confirm-card delete-account-card" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></span><span class="modal-kicker">AÇÃO PERMANENTE</span><h3 id="deleteAccountTitle">Excluir sua conta?</h3><p>Isso apagará definitivamente seu acesso e todos os dados vinculados a esta conta no Supabase, incluindo contas, despesas, histórico, notificações e mensagens de suporte. Essa ação não pode ser desfeita.</p><label class="delete-account-confirm-label">Digite <strong>EXCLUIR</strong> para confirmar<input id="deleteAccountPhrase" type="text" autocomplete="off" placeholder="Digite EXCLUIR"></label><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="cancelDeleteAccount">Cancelar</button><button type="button" class="logout-confirm delete-account-confirm" id="confirmDeleteAccount" disabled>Excluir definitivamente</button></div><small class="logout-error" id="deleteAccountError" role="status"></small></section></div>`);
+    const overlay=root.querySelector('#deleteAccountBackdrop');
+    const closeDelete=()=>overlay?.remove();
+    root.querySelector('#cancelDeleteAccount').addEventListener('click',closeDelete);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)closeDelete();});
+    const phrase=root.querySelector('#deleteAccountPhrase');
+    const confirmButton=root.querySelector('#confirmDeleteAccount');
+    phrase.addEventListener('input',()=>{confirmButton.disabled=phrase.value.trim().toUpperCase()!=='EXCLUIR';});
+    confirmButton.addEventListener('click',async()=>{
+      const errorBox=root.querySelector('#deleteAccountError');
+      confirmButton.disabled=true;phrase.disabled=true;confirmButton.textContent='Excluindo conta...';
+      try{
+        if(!supabase)throw new Error('Serviço de conta indisponível. Tente novamente mais tarde.');
+        const userId=activeDataUserId;
+        if(!userId)throw new Error('Não foi possível identificar sua conta. Entre novamente e tente de novo.');
+        const {error}=await supabase.functions.invoke('delete-account');
+        if(error)throw error;
+        for(let i=rawLocalStorage.length-1;i>=0;i--){
+          const key=rawLocalStorage.key(i);
+          if(key&&key.startsWith('mcf-user:'+userId+':'))rawLocalStorage.removeItem(key);
+        }
+        ['mcf-user-email','mcf-legacy-storage-owner-email','mcf-profile-photo'].forEach(key=>rawLocalStorage.removeItem(key));
+        for(const [key,item] of pendingUserDataWrites)if(item.userId===userId)pendingUserDataWrites.delete(key);
+        for(const [key,item] of pendingUserDataDeletes)if(item.userId===userId)pendingUserDataDeletes.delete(key);
+        activeDataUserId=null;initializedDataUserId=null;cloudSyncUser=null;
+        try{await supabase.auth.signOut({scope:'local'});}catch(_){}
+        root.innerHTML='';screen='welcome';mode='signup';notice='Sua conta e todos os dados vinculados foram excluídos.';
+        await render();
+      }catch(error){
+        errorBox.textContent=error.message||'Não foi possível excluir a conta. Tente novamente.';
+        phrase.disabled=false;confirmButton.disabled=phrase.value.trim().toUpperCase()!=='EXCLUIR';confirmButton.textContent='Excluir definitivamente';
+      }
+    });
+  });
   document.querySelector('#logoutBtn').addEventListener('click',()=>{
     root.insertAdjacentHTML('beforeend',`<div class="logout-confirm-backdrop" id="logoutConfirmBackdrop"><section class="logout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><span class="logout-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg></span><span class="modal-kicker">SESSÃO SEGURA</span><h3 id="logoutConfirmTitle">Sair da sua conta?</h3><p>Seus lançamentos e informações financeiras continuarão salvos. Você poderá entrar novamente quando quiser.</p><div class="logout-confirm-actions"><button type="button" class="logout-cancel" id="cancelLogout">Continuar conectado</button><button type="button" class="logout-confirm" id="confirmLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg> Sair agora</button></div><small class="logout-error" id="logoutError" role="status"></small></section></div>`);
     const overlay=root.querySelector('#logoutConfirmBackdrop');
