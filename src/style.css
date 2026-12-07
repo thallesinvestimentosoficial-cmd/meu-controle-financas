@@ -261,6 +261,11 @@ h1{font-family:Manrope,sans-serif;letter-spacing:-2px;font-size:clamp(46px,9vw,7
 .bill-actions button{border:0;border-radius:11px;padding:10px 12px;font-weight:700;font-size:12px}
 .bill-pay{background:#e8f7ed;color:#188344}
 .bill-partial{background:#fff0e7;color:#e85a1b}
+.bill-pix-copy{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(135deg,#e8f8f2,#d8f2e8);color:#13845f;border:1px solid #c7eadc!important;box-shadow:0 3px 10px #16845f12}
+.bill-pix-copy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bill-pix-copy.is-copied{background:#13845f;color:#fff}
+@media(max-width:420px){.bill-actions button{padding:9px 10px;font-size:11px}.bill-pix-copy{flex:1}}
+
 .empty-bills{color:#8b909a;padding:12px 0}
 .overdue-section .bill-total{color:#d94343}
 
