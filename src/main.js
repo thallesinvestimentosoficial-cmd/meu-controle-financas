@@ -32,15 +32,18 @@ async function persistBills(bills) {
       const { error } = await supabase.from('mcf_bills').upsert(rows, { onConflict: 'user_id,bill_id' });
       if (error) throw error;
     }
-    const { data: cloudRows, error: readError } = await supabase.from('mcf_bills').select('bill_id').eq('user_id', user.id);
-    if (readError) throw readError;
-    const ids = new Set(bills.map(b => String(b.id)));
-    const removed = (cloudRows || []).filter(row => !ids.has(String(row.bill_id))).map(row => row.bill_id);
-    if (removed.length) {
-      const { error: deleteError } = await supabase.from('mcf_bills').delete().eq('user_id', user.id).in('bill_id', removed);
-      if (deleteError) throw deleteError;
-    }
   } catch (error) { console.warn('Falha ao sincronizar contas:', error.message); }
+}
+async function deleteBillRecord(id) {
+  const all = JSON.parse(localStorage.getItem('mcf-bills') || '[]');
+  localStorage.setItem('mcf-bills', JSON.stringify(all.filter(b => String(b.id) !== String(id))));
+  if (!supabase) return;
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error } = await supabase.from('mcf_bills').delete().eq('user_id', user.id).eq('bill_id', String(id));
+    if (error) throw error;
+  } catch (error) { console.warn('Falha ao excluir registro:', error.message); }
 }
 async function syncBillsFromCloud(session) {
   if (!supabase || !session?.user?.id || cloudSyncUser === session.user.id) return;
@@ -642,8 +645,7 @@ function showManageBills(){
   root.querySelectorAll('[data-edit-bill]').forEach(btn=>btn.addEventListener('click',()=>showEditBill(btn.dataset.editBill)));
   root.querySelectorAll('[data-delete-bill]').forEach(btn=>btn.addEventListener('click',()=>{
     if(!confirm('Tem certeza que deseja excluir esta conta e todo o histórico de pagamentos?'))return;
-    const list=JSON.parse(localStorage.getItem('mcf-bills')||'[]').filter(b=>b.id!==btn.dataset.deleteBill);
-    persistBills(list);showManageBills();
+    deleteBillRecord(btn.dataset.deleteBill).then(showManageBills);
   }));
 }
 function showEditBill(id){
@@ -856,7 +858,6 @@ function showPendingBillsPage(){
   const all=bills.flatMap(b=>ensureSchedule(b).map((s,i)=>({bill:b,inst:s,index:i}))).filter(x=>x.inst.status!=='paid');
   const pending=all.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
   const overdue=all.filter(x=>new Date(x.inst.dueDate+'T23:59:59')<new Date(year,month,now.getDate()));
-  persistBills(bills);
   const root=document.querySelector('#modalRoot');
   const card=x=>{const remaining=Math.max(0,Number((x.inst.amount-x.inst.paidAmount).toFixed(2)));return `<article class="account-row bill-installment"><span class="bank-symbol">R$</span><span class="account-info"><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')} · ${x.inst.paidAmount? 'Pago parcialmente':'Pendente'}</small><small>Restante: ${formatMoney(remaining)}</small></span><strong class="account-value">${formatMoney(remaining)}</strong><div class="bill-actions"><button data-paid="${x.bill.id}|${x.index}" class="bill-pay">Marcar como pago</button><button data-partial="${x.bill.id}|${x.index}" class="bill-partial">Pago parcialmente</button></div></article>`;};
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="billsPageBackdrop"><section class="account-modal bills-page"><button class="modal-close" id="closeBillsPage">×</button><span class="modal-kicker">CONTROLE FINANCEIRO</span><h2>Contas</h2><p>Contas pendentes do mês e relatório de atrasos.</p><div class="bill-section"><h3>Pendentes deste mês</h3><strong class="bill-total">${formatMoney(pending.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${pending.length?pending.map(card).join(''):'<p class="empty-bills">Nenhuma conta pendente neste mês.</p>'}</div><div class="bill-section overdue-section"><h3>Relatório de contas atrasadas</h3><strong class="bill-total">${formatMoney(overdue.reduce((s,x)=>s+x.inst.amount-x.inst.paidAmount,0))}</strong>${overdue.length?overdue.map(card).join(''):'<p class="empty-bills">Nenhuma conta atrasada. Tudo em dia!</p>'}</div></section></div>`;
