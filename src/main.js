@@ -114,7 +114,7 @@ async function refreshNotificationBadge(session) {
 }
 function showSearchPage(){
   const root=document.querySelector('#modalRoot');
-  root.innerHTML=`<div class="modal-backdrop" id="searchBackdrop"><section class="account-modal search-page"><button class="modal-close" id="closeSearch" aria-label="Fechar">×</button><span class="modal-kicker">BUSCA INTELIGENTE</span><h2>Pesquisar lançamentos</h2><p>Encontre contas, gastos, empréstimos e investimentos por nome ou palavra-chave.</p><label class="smart-search-field"><span>⌕</span><input id="smartSearchInput" type="search" placeholder="Ex.: padaria, CLT, mercado..." autocomplete="off"></label><div class="search-suggestions"><span>Experimente:</span><button type="button" data-search-term="padaria">Padaria</button><button type="button" data-search-term="CLT">CLT</button><button type="button" data-search-term="mercado">Mercado</button></div><div id="smartSearchResults" class="smart-search-results"><div class="search-empty-state">Digite uma palavra para localizar seus registros.</div></div></section></div>`;
+  root.innerHTML=`<div class="modal-backdrop search-backdrop" id="searchBackdrop"><section class="account-modal search-page"><div class="search-topline"><span class="search-orb">⌕</span><button class="modal-close" id="closeSearch" aria-label="Fechar">×</button></div><span class="modal-kicker">CENTRAL DE BUSCA · INTELIGENTE</span><h2>Encontre tudo<br><em>em segundos.</em></h2><p>Pesquise em seus débitos, gastos diários, empréstimos e investimentos.</p><label class="smart-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="smartSearchInput" type="search" placeholder="O que você está procurando?" autocomplete="off"></label><div class="search-suggestions"><span>BUSCAS RÁPIDAS</span><button type="button" data-search-term="padaria">Padaria</button><button type="button" data-search-term="CLT">CLT</button><button type="button" data-search-term="mercado">Mercado</button></div><div id="smartSearchResults" class="smart-search-results"><div class="search-empty-state"><span>⌕</span><strong>Sua busca começa aqui</strong><small>Digite um nome, categoria ou palavra-chave para localizar seus registros.</small></div></div></section></div>`;
   const close=()=>root.innerHTML='';
   root.querySelector('#closeSearch').addEventListener('click',close);
   root.querySelector('#searchBackdrop').addEventListener('click',e=>{if(e.target.id==='searchBackdrop')close();});
@@ -902,7 +902,7 @@ function showPlanOptions(){
 async function showMenuModal(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
-  const isMaster=user?.app_metadata?.support_role==='master';
+  const isMaster=String(user?.email||'').toLowerCase()==='thallesinvestimentos.oficial@gmail.com';
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal menu-modal">
     <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">MENU PRINCIPAL</span><h2>Menu</h2><p>Escolha uma opção para continuar.</p>
     <button class="menu-option" id="registerDebit"><span class="menu-option-icon">＋</span><span><strong>Registrar débito</strong><small>Registre despesas, contas a pagar e parcelas</small></span><b>›</b></button>
@@ -920,7 +920,7 @@ async function showMenuModal(){
 async function showSupportAdminPage(){
   const root=document.querySelector('#modalRoot');
   const {data:{user}}=await supabase.auth.getUser();
-  if(user?.app_metadata?.support_role!=='master'){root.innerHTML='';return;}
+  if(String(user?.email||'').toLowerCase()!=='thallesinvestimentos.oficial@gmail.com'){root.innerHTML='';return;}
   root.innerHTML=`<div class="modal-backdrop" id="supportAdminBackdrop"><section class="account-modal support-admin-page"><button class="modal-close" id="closeSupportAdmin">×</button><span class="modal-kicker">ÁREA RESTRITA · MASTER</span><h2>Central de Suporte</h2><p>Mensagens enviadas pelos usuários do aplicativo.</p><div id="supportAdminList" class="support-admin-list">Carregando mensagens...</div></section></div>`;
   const close=()=>root.innerHTML='';
   root.querySelector('#closeSupportAdmin').addEventListener('click',close);
