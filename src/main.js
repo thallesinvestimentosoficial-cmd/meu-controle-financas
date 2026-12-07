@@ -222,7 +222,8 @@ async function authenticatedView(session) {
   await syncBillsFromCloud(session);
   registerAppServiceWorker().catch(error => console.warn('Service worker indisponível:', error.message));
   const name=session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || savedName;
-  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const allBills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const bills=allBills.filter(b=>!b.isLoan);
   const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
   const balance=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
   const totalGoal=bills.reduce((sum,b)=>sum+Number(b.totalAmount||0),0);
@@ -277,6 +278,7 @@ async function authenticatedView(session) {
       <nav class="bottom-nav">
         <button class="nav-item active" id="navHome"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
         <button class="nav-item" id="navAccounts"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/></svg>Contas</button>
+        <button class="nav-item" id="navLoans"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M8 12h8M12 8v8"/></svg>Empréstimos</button>
         <button class="nav-item" id="navPayments"><svg viewBox="0 0 24 24"><path d="M4 8h15l-3-3M20 16H5l3 3"/></svg>Movimentações</button>
         <button class="nav-item" id="navMenu"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Menu</button>
       </nav>
@@ -298,6 +300,7 @@ async function authenticatedView(session) {
   document.getElementById('futureTwo')?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.'));
   document.getElementById('navPayments')?.addEventListener('click',showInvestmentsPortfolio);
   document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
+  document.querySelector('#navLoans').addEventListener('click',showLoansPage);
   document.querySelector('#navMenu').addEventListener('click',showMenuModal);
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
 }
@@ -670,10 +673,11 @@ function showEditBill(id){
     persistBills(bills);showManageBills();
   });
 }
-function showNewBillModal(){
+function showNewBillModal(mode='bill'){
   const root=document.querySelector('#modalRoot');
+  const isLoanMode=mode==='loan';
   root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><section class="account-modal">
-    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">CONTAS A PAGAR</span><h2>Registrar débito</h2><p>Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.</p>
+    <button class="modal-close" id="closeModal">×</button><span class="modal-kicker">${isLoanMode?'CONTROLE DE EMPRÉSTIMOS':'CONTAS A PAGAR'}</span><h2>${isLoanMode?'Registrar empréstimo':'Registrar débito'}</h2><p>${isLoanMode?'Cadastre um empréstimo, acompanhe as parcelas mensais e controle quanto falta quitar.':'Cadastre uma despesa ou compromisso financeiro e acompanhe seus vencimentos.'}</p>
     <form id="billForm">
       <label>Nome da conta a pagar<input name="name" placeholder="Ex.: Aluguel, Internet, Energia" required maxlength="100"></label>
       <label>Data de vencimento<input name="dueDate" type="date" required></label>
@@ -734,10 +738,11 @@ function showNewBillModal(){
     if(isInstallment&&(!Number.isInteger(count)||count<2||count>120)){alert('Informe uma quantidade de parcelas entre 2 e 120.');return;}
     const due=String(fd.get('dueDate'));
     const schedule=Array.from({length:count},(_,i)=>({number:i+1,dueDate:addMonths(due,i),amount:Number((each+(i===count-1?remainder:0)).toFixed(2)),paidAmount:0,status:'pending',payments:[]}));
-    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
+    bills.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),dueDate:due,installments:count,isFixed,isInstallment,isLoan:isLoanMode,totalAmount:total,installmentAmount:each,schedule,paymentType:String(fd.get('paymentType')),paymentValue:String(fd.get('paymentValue')||'').trim(),createdAt:new Date().toISOString()});
     persistBills(bills);
     root.innerHTML='';
-    alert('Débito registrado com sucesso!');
+    if(isLoanMode)showLoansPage();
+    else alert('Débito registrado com sucesso!');
   });
 }
 
@@ -799,8 +804,54 @@ function showBillDetails(id){
   }));
 }
 
+function showLoansPage(){
+  const root=document.querySelector('#modalRoot');
+  const all=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const loans=all.filter(b=>b.isLoan);
+  const now=new Date(),month=now.getMonth(),year=now.getFullYear();
+  const entries=loans.flatMap(b=>ensureSchedule(b).map((inst,index)=>({bill:b,inst,index})));
+  const open=entries.filter(x=>Number(x.inst.paidAmount||0)<Number(x.inst.amount||0)-0.009);
+  const monthOpen=open.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
+  const overdue=open.filter(x=>new Date(x.inst.dueDate+'T23:59:59')<new Date(year,month,now.getDate()));
+  const total=loans.reduce((s,b)=>s+Number(b.totalAmount||0),0);
+  const paid=entries.reduce((s,x)=>s+Number(x.inst.paidAmount||0),0);
+  const remaining=entries.reduce((s,x)=>s+Math.max(0,Number(x.inst.amount||0)-Number(x.inst.paidAmount||0)),0);
+  const moneyVisible=localStorage.getItem('mcf-show-balance')!=='false';
+  const fmt=v=>moneyVisible?formatMoney(v):'••••••';
+  const loanCard=b=>{
+    const schedule=ensureSchedule(b),loanPaid=schedule.reduce((s,x)=>s+Number(x.paidAmount||0),0);
+    const loanRemaining=schedule.reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidAmount||0)),0);
+    const next=schedule.find(x=>Number(x.paidAmount||0)<Number(x.amount||0)-0.009);
+    return `<article class="loan-card" data-loan-detail="${escapeAttr(b.id)}" role="button" tabindex="0">
+      <span class="loan-card-icon">R$</span><div class="loan-card-main"><strong>${escapeHtml(b.name)}</strong><small>${b.isFixed?'Pagamento mensal fixo':`${Number(b.installments)||schedule.length} parcelas`} · ${next?'Próximo vencimento '+new Date(next.dueDate+'T12:00:00').toLocaleDateString('pt-BR'):'Quitado'}</small><div class="loan-card-progress"><i style="width:${schedule.reduce((s,x)=>s+Number(x.amount||0),0)>0?Math.min(100,loanPaid/schedule.reduce((s,x)=>s+Number(x.amount||0),0)*100):100}%"></i></div><small>Pago: ${fmt(loanPaid)} · Restante: ${fmt(loanRemaining)}</small></div><strong class="loan-card-balance">${fmt(loanRemaining)}</strong><span class="loan-card-chevron">›</span>
+    </article>`;
+  };
+  root.innerHTML=`<div class="modal-backdrop page-backdrop" id="loansPageBackdrop"><section class="account-modal loans-page">
+    <button class="modal-close" id="closeLoansPage" aria-label="Fechar">×</button>
+    <span class="modal-kicker">CONTROLE FINANCEIRO</span><h2>Empréstimos</h2><p>Acompanhe seus empréstimos, pagamentos mensais, parcelas quitadas e saldo devedor.</p>
+    <div class="loans-overview-grid"><div><small>VALOR CONTRATADO</small><strong>${fmt(total)}</strong></div><div><small>JÁ PAGO</small><strong>${fmt(paid)}</strong></div><div><small>FALTA QUITAR</small><strong>${fmt(remaining)}</strong></div></div>
+    <div class="loans-section"><div class="loans-section-heading"><h3>Empréstimos cadastrados</h3><span>${loans.length} registro(s)</span></div>${loans.length?loans.map(loanCard).join(''):'<div class="empty-bills">Nenhum empréstimo cadastrado. Toque em Registrar empréstimo para começar.</div>'}</div>
+    <div class="loans-section loans-month-section"><div class="loans-section-heading"><h3>Parcelas deste mês</h3><strong>${fmt(monthOpen.reduce((s,x)=>s+Math.max(0,x.inst.amount-x.inst.paidAmount),0))}</strong></div>${monthOpen.length?monthOpen.map(x=>`<div class="loan-installment-row"><span><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Vencimento: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</small></span><b>${fmt(Math.max(0,x.inst.amount-x.inst.paidAmount))}</b><button data-loan-paid="${escapeAttr(x.bill.id)}|${x.index}">Pagar</button></div>`).join(''):'<p class="empty-bills">Nenhuma parcela pendente neste mês.</p>'}</div>
+    <div class="loans-section overdue-section"><div class="loans-section-heading"><h3>Parcelas atrasadas</h3><strong>${fmt(overdue.reduce((s,x)=>s+Math.max(0,x.inst.amount-x.inst.paidAmount),0))}</strong></div>${overdue.length?overdue.map(x=>`<div class="loan-installment-row overdue-loan-row"><span><strong>${escapeHtml(x.bill.name)} · ${x.inst.number}ª parcela</strong><small>Venceu em: ${new Date(x.inst.dueDate+'T12:00:00').toLocaleDateString('pt-BR')}</small></span><b>${fmt(Math.max(0,x.inst.amount-x.inst.paidAmount))}</b><button data-loan-paid="${escapeAttr(x.bill.id)}|${x.index}">Pagar</button></div>`).join(''):'<p class="empty-bills">Nenhum empréstimo atrasado. Tudo em dia!</p>'}</div>
+    <button class="primary-button submit-button loans-add-button" id="addLoanButton">＋ Registrar empréstimo</button>
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeLoansPage').addEventListener('click',close);
+  document.querySelector('#loansPageBackdrop').addEventListener('click',e=>{if(e.target.id==='loansPageBackdrop')close();});
+  document.querySelector('#addLoanButton').addEventListener('click',()=>showNewBillModal('loan'));
+  root.querySelectorAll('[data-loan-detail]').forEach(card=>{
+    const openDetail=()=>showBillDetails(card.dataset.loanDetail);
+    card.addEventListener('click',openDetail);
+    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail();}});
+  });
+  root.querySelectorAll('[data-loan-paid]').forEach(btn=>btn.addEventListener('click',e=>{
+    e.stopPropagation();const [id,index]=btn.dataset.loanPaid.split('|');
+    updateInstallmentPayment(id,Number(index),'full');showLoansPage();
+  }));
+}
+
 function showPendingBillsPage(){
-  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]');
+  const bills=JSON.parse(localStorage.getItem('mcf-bills')||'[]').filter(b=>!b.isLoan);
   const now=new Date(), month=now.getMonth(), year=now.getFullYear();
   const all=bills.flatMap(b=>ensureSchedule(b).map((s,i)=>({bill:b,inst:s,index:i}))).filter(x=>x.inst.status!=='paid');
   const pending=all.filter(x=>{const d=new Date(x.inst.dueDate+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
