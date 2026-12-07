@@ -134,6 +134,8 @@ async function initializeUserStorage(session) {
 const VAPID_PUBLIC_KEY = 'BKyyNwhxX7kTNMs0BupvI62n3VlGdq-fDZ5kDVrD5OHcMO-Bay1rmaH4MkOQsxCe6Z8l8NU5HLRb576hM5mvRIY';
 const APP_RELEASE_VERSION = '2026.12.07.05';
 let cloudSyncUser = null;
+let userNotificationRealtimeChannel = null;
+let userNotificationRealtimeUserId = null;
 let serviceWorkerReady = null;
 let serviceWorkerMessageBound = false;
 function decodeBase64Url(value) {
@@ -301,6 +303,14 @@ function showSearchPage(){
   input.addEventListener('input',run);
   root.querySelectorAll('[data-search-term]').forEach(button=>button.addEventListener('click',()=>{input.value=button.dataset.searchTerm;run();}));
   input.focus();
+}
+function startUserNotificationRealtime(userId){
+  if(!supabase||!userId||userNotificationRealtimeUserId===userId)return;
+  if(userNotificationRealtimeChannel)supabase.removeChannel(userNotificationRealtimeChannel);
+  userNotificationRealtimeUserId=userId;
+  userNotificationRealtimeChannel=supabase.channel('user-notifications-'+userId)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'mcf_notification_history',filter:'user_id=eq.'+userId},()=>refreshNotificationBadge())
+    .subscribe();
 }
 function playSupportAlert(){
   try{
@@ -669,6 +679,7 @@ async function authenticatedView(session) {
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',showSupportPage);
   refreshNotificationBadge(session);
+  startUserNotificationRealtime(session.user.id);
   startMasterSupportRealtime();
   publishAppUpdateNotice(session);
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
