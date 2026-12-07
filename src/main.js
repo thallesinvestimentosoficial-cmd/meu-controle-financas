@@ -51,14 +51,22 @@ async function syncBillsFromCloud(session) {
   const localBills = JSON.parse(localStorage.getItem('mcf-bills') || '[]');
   const { data, error } = await supabase.from('mcf_bills').select('bill_data').eq('user_id', userId);
   if (error) { console.warn('Não foi possível carregar as contas da nuvem:', error.message); return; }
-  const merged = new Map((data || []).map(row => [String(row.bill_data?.id), row.bill_data]).filter(([id, bill]) => id && bill));
+  const cloudRows = data || [];
+  const cloudBills = cloudRows.map(row => row.bill_data).filter(b => b && !b.isDailyExpense);
+  const cloudDaily = cloudRows.map(row => row.bill_data).filter(b => b && b.isDailyExpense);
+  const merged = new Map(cloudBills.map(bill => [String(bill.id), bill]).filter(([id]) => id));
   localBills.forEach(bill => { if (!merged.has(String(bill.id))) merged.set(String(bill.id), bill); });
   const bills = [...merged.values()];
   localStorage.setItem('mcf-bills', JSON.stringify(bills));
-  if (bills.length) {
-    const rows = bills.map(b => ({ user_id: userId, bill_id: String(b.id), bill_data: b, updated_at: new Date().toISOString() }));
+  const localDaily = JSON.parse(localStorage.getItem('mcf-daily-expenses') || '[]');
+  const dailyMap = new Map(cloudDaily.map(item => [String(item.id), item]).filter(([id]) => id));
+  localDaily.forEach(item => { if (!dailyMap.has(String(item.id))) dailyMap.set(String(item.id), item); });
+  const dailyExpenses = [...dailyMap.values()];
+  localStorage.setItem('mcf-daily-expenses', JSON.stringify(dailyExpenses));
+  const rows = [...bills.map(b => ({ user_id: userId, bill_id: String(b.id), bill_data: b, updated_at: new Date().toISOString() })), ...dailyExpenses.map(item => ({ user_id: userId, bill_id: 'daily-' + String(item.id), bill_data: item, updated_at: new Date().toISOString() }))];
+  if (rows.length) {
     const { error: writeError } = await supabase.from('mcf_bills').upsert(rows, { onConflict: 'user_id,bill_id' });
-    if (writeError) console.warn('Não foi possível enviar contas antigas para a nuvem:', writeError.message);
+    if (writeError) console.warn('Não foi possível sincronizar os lançamentos para a nuvem:', writeError.message);
   }
   cloudSyncUser = userId;
 }
@@ -820,13 +828,89 @@ function showRegistrationChoice(){
       <span class="menu-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 9.5h17M5.5 9.5v9m4-9v9m5-9v9m4-9v9M3 20.5h18M12 3l9 5H3l9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="registration-choice-copy"><strong>Registrar empréstimo</strong><small>Valor contratado, parcelas, pagamentos e saldo devedor</small></span><span class="registration-choice-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
+    <button class="menu-option registration-choice-option daily-expense-choice" id="chooseDailyExpense" aria-label="Registrar gastos diários">
+      <span class="menu-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5h16M6.5 4.5h11A2.5 2.5 0 0 1 20 7v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2.5 2.5 0 0 1 2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11h8M8 14.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="registration-choice-copy"><strong>Registrar gastos diários</strong><small>Padaria, mercado, depósitos e pequenas despesas</small></span><span class="registration-choice-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
   </section></div>`;
   const close=()=>root.innerHTML='';
   document.querySelector('#closeRegistrationChoice').addEventListener('click',close);
   document.querySelector('#registrationChoiceBackdrop').addEventListener('click',e=>{if(e.target.id==='registrationChoiceBackdrop')close();});
   document.querySelector('#chooseDebit').addEventListener('click',()=>showNewBillModal('bill'));
   document.querySelector('#chooseLoan').addEventListener('click',()=>showNewBillModal('loan'));
+  document.querySelector('#chooseDailyExpense').addEventListener('click',showDailyExpenseModal);
 }
+function localDateValue(date=new Date()){
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+d;
+}
+async function persistDailyExpenses(expenses){
+  localStorage.setItem('mcf-daily-expenses',JSON.stringify(expenses));
+  if(!supabase)return;
+  try{
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user)return;
+    const rows=expenses.map(item=>({user_id:user.id,bill_id:'daily-'+String(item.id),bill_data:{...item,isDailyExpense:true},updated_at:new Date().toISOString()}));
+    if(rows.length){const {error}=await supabase.from('mcf_bills').upsert(rows,{onConflict:'user_id,bill_id'});if(error)throw error;}
+  }catch(error){console.warn('Falha ao sincronizar gastos diários:',error.message);}
+}
+function showDailyExpenseModal(){
+  const root=document.querySelector('#modalRoot'),today=localDateValue();
+  root.innerHTML=\`<div class="modal-backdrop" id="dailyExpenseBackdrop"><section class="account-modal daily-expense-modal">
+    <button class="modal-close" id="closeDailyExpense" aria-label="Fechar">×</button>
+    <span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Registrar gasto diário</h2>
+    <p>Registre cada compra ou despesa e classifique para acompanhar melhor seu dinheiro.</p>
+    <form id="dailyExpenseForm">
+      <label>Nome do item ou gasto<input name="name" placeholder="Ex.: Padaria, pão, depósito, sabonete..." maxlength="100" required></label>
+      <div class="daily-category-field"><span class="daily-category-title">Onde esse dinheiro foi gasto?</span>
+        <div class="daily-category-grid">
+          <label class="daily-category-option"><input type="radio" name="category" value="casa" required><span class="daily-category-icon">⌂</span><strong>Casa</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="pessoal"><span class="daily-category-icon">♙</span><strong>Pessoal</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="lazer"><span class="daily-category-icon">✦</span><strong>Lazer</strong></label>
+          <label class="daily-category-option"><input type="radio" name="category" value="investimento"><span class="daily-category-icon">↗</span><strong>Investimento</strong></label>
+        </div><small class="field-hint">Escolha uma categoria para organizar o lançamento.</small>
+      </div>
+      <div class="daily-expense-fields">
+        <label>Valor gasto (R$)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required></label>
+        <label>Data do gasto<input name="date" type="date" value="\${today}" required></label>
+      </div>
+      <button class="primary-button submit-button" type="submit">Salvar gasto <span>↗</span></button>
+    </form>
+  </section></div>\`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeDailyExpense').addEventListener('click',close);
+  document.querySelector('#dailyExpenseBackdrop').addEventListener('click',e=>{if(e.target.id==='dailyExpenseBackdrop')close();});
+  document.querySelectorAll('.daily-category-option input').forEach(input=>input.addEventListener('change',()=>{
+    document.querySelectorAll('.daily-category-option').forEach(option=>option.classList.toggle('selected',option.querySelector('input').checked));
+  }));
+  document.querySelector('#dailyExpenseForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.currentTarget),expenses=JSON.parse(localStorage.getItem('mcf-daily-expenses')||'[]');
+    expenses.unshift({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),category:String(fd.get('category')),amount:Number(fd.get('amount')),date:String(fd.get('date')),createdAt:new Date().toISOString(),isDailyExpense:true});
+    await persistDailyExpenses(expenses);showDailyExpensesPage();
+  });
+}
+function showDailyExpensesPage(){
+  const root=document.querySelector('#modalRoot'),expenses=JSON.parse(localStorage.getItem('mcf-daily-expenses')||'[]');
+  const now=new Date(),month=now.getMonth(),year=now.getFullYear();
+  const current=expenses.filter(item=>{const d=new Date(item.date+'T12:00:00');return d.getMonth()===month&&d.getFullYear()===year;});
+  const total=current.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const labels={casa:'Casa',pessoal:'Pessoal',lazer:'Lazer',investimento:'Investimento'};
+  const icons={casa:'⌂',pessoal:'♙',lazer:'✦',investimento:'↗'};
+  root.innerHTML=\`<div class="modal-backdrop page-backdrop" id="dailyExpensesPageBackdrop"><section class="account-modal daily-expenses-page">
+    <button class="modal-close" id="closeDailyExpensesPage" aria-label="Fechar">×</button>
+    <span class="modal-kicker">CONTROLE DO DIA A DIA</span><h2>Gastos diários</h2><p>Acompanhe suas compras e despesas por categoria.</p>
+    <div class="daily-expenses-total"><small>TOTAL DESTE MÊS</small><strong>\${formatMoney(total)}</strong><span>\${current.length} lançamento(s) no mês</span></div>
+    <div class="daily-expenses-list-heading"><h3>Lançamentos recentes</h3><span>\${expenses.length} registro(s)</span></div>
+    <div class="daily-expenses-list">\${expenses.length?expenses.map(item=>\`<article class="daily-expense-row"><span class="daily-expense-row-icon">\${icons[item.category]||'•'}</span><div class="daily-expense-row-copy"><strong>\${escapeHtml(item.name)}</strong><small>\${labels[item.category]||'Sem categoria'} · \${new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR')}</small></div><strong class="daily-expense-row-value">\${formatMoney(item.amount)}</strong></article>\`).join(''):'<p class="empty-bills">Nenhum gasto diário registrado ainda.</p>'}</div>
+    <button class="primary-button submit-button" id="addAnotherDailyExpense">＋ Registrar outro gasto</button>
+  </section></div>\`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closeDailyExpensesPage').addEventListener('click',close);
+  document.querySelector('#dailyExpensesPageBackdrop').addEventListener('click',e=>{if(e.target.id==='dailyExpensesPageBackdrop')close();});
+  document.querySelector('#addAnotherDailyExpense').addEventListener('click',showDailyExpenseModal);
+}
+
 function showNewBillModal(mode='bill'){
   const root=document.querySelector('#modalRoot');
   const isLoanMode=mode==='loan';
