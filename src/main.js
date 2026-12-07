@@ -295,13 +295,86 @@ async function authenticatedView(session) {
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',()=>alert('Mensagens serão configuradas em uma próxima etapa.'));
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
-  ['futureTwo','navPayments'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.')));
+  document.getElementById('futureTwo')?.addEventListener('click',()=>alert('Esta opção será configurada na próxima etapa.'));
+  document.getElementById('navPayments')?.addEventListener('click',showInvestmentsPortfolio);
   document.querySelector('#navAccounts').addEventListener('click',showPendingBillsPage);
   document.querySelector('#navMenu').addEventListener('click',showMenuModal);
   document.querySelector('#navHome').addEventListener('click',()=>authenticatedView(session));
 }
 
 
+
+function showInvestmentsPortfolio(){
+  const root=document.querySelector('#modalRoot');
+  const load=()=>{try{return JSON.parse(localStorage.getItem('mcf-investments')||'[]')}catch(_){return []}};
+  const save=items=>localStorage.setItem('mcf-investments',JSON.stringify(items));
+  const items=load();
+  const total=items.reduce((s,x)=>s+Number(x.accumulated||0),0);
+  const monthly=items.reduce((s,x)=>s+Number(x.monthlyAmount||0),0);
+  const money=v=>formatMoney(Number(v)||0);
+  const cards=items.map(item=>{
+    const progress=Number(item.goalAmount)>0?Math.min(100,Number(item.accumulated||0)/Number(item.goalAmount)*100):0;
+    return `<article class="portfolio-investment-card">
+      <div class="portfolio-card-top"><div><span class="portfolio-investment-name">${escapeHtml(item.name)}</span><small>${escapeHtml(item.bank||'Banco não informado')}</small></div><span class="portfolio-investment-chip">Ativo</span></div>
+      <div class="portfolio-accumulated"><small>VALOR ACUMULADO</small><strong>${money(item.accumulated)}</strong></div>
+      <div class="portfolio-investment-details"><div><small>Aporte mensal</small><strong>${money(item.monthlyAmount)}</strong></div><div><small>Dia do aporte</small><strong>Todo dia ${String(item.dueDay||1).padStart(2,'0')}</strong></div></div>
+      <div class="portfolio-goal"><div class="portfolio-goal-heading"><span>Objetivo: ${escapeHtml(item.goal||'Não informado')}</span><b>${Number(item.goalAmount)>0?progress.toFixed(0)+'%':'—'}</b></div>${Number(item.goalAmount)>0?`<div class="portfolio-goal-track"><i style="width:${progress}%"></i></div><small>${money(item.accumulated)} de ${money(item.goalAmount)}</small>`:''}</div>
+      <div class="portfolio-card-actions"><button data-contribute="${escapeAttr(item.id)}">+ Registrar aporte</button><button class="portfolio-history-btn" data-history="${escapeAttr(item.id)}">Histórico</button></div>
+    </article>`;
+  }).join('');
+  root.innerHTML=`<div class="modal-backdrop page-backdrop" id="portfolioBackdrop"><section class="account-modal investments-portfolio-page">
+    <button class="modal-close" id="closePortfolio">×</button><span class="modal-kicker">PATRIMÔNIO E APORTES</span><h2>Meus investimentos</h2><p>Acompanhe quanto você investe por mês, onde está aplicado e quanto já acumulou para cada objetivo.</p>
+    <div class="portfolio-summary"><div><small>TOTAL ACUMULADO</small><strong>${money(total)}</strong></div><div><small>APORTES MENSAIS</small><strong>${money(monthly)}</strong></div></div>
+    <button class="primary-button submit-button portfolio-add-button" id="addInvestment">＋ Cadastrar investimento</button>
+    <div class="portfolio-list-heading"><h3>Seus investimentos</h3><span>${items.length} cadastrado(s)</span></div>
+    ${cards||'<div class="empty-bills portfolio-empty"><strong>Nenhum investimento cadastrado</strong><p>Cadastre seu primeiro investimento para acompanhar os aportes mensais e o patrimônio acumulado.</p></div>'}
+  </section></div>`;
+  const close=()=>root.innerHTML='';
+  document.querySelector('#closePortfolio').addEventListener('click',close);
+  document.querySelector('#portfolioBackdrop').addEventListener('click',e=>{if(e.target.id==='portfolioBackdrop')close();});
+  document.querySelector('#addInvestment').addEventListener('click',showInvestmentRegistration);
+  root.querySelectorAll('[data-contribute]').forEach(btn=>btn.addEventListener('click',()=>{
+    const list=load(),item=list.find(x=>x.id===btn.dataset.contribute);if(!item)return;
+    const raw=prompt('Valor do aporte realizado (R$):',String(item.monthlyAmount||'').replace('.',','));
+    if(raw===null)return;
+    const value=Number(raw.replace(',','.'));
+    if(!Number.isFinite(value)||value<=0){alert('Informe um valor válido.');return;}
+    item.accumulated=Number((Number(item.accumulated||0)+value).toFixed(2));
+    item.contributions=item.contributions||[];item.contributions.push({amount:value,date:new Date().toISOString()});
+    save(list);showInvestmentsPortfolio();
+  }));
+  root.querySelectorAll('[data-history]').forEach(btn=>btn.addEventListener('click',()=>{
+    const item=load().find(x=>x.id===btn.dataset.history);if(!item)return;
+    const history=(item.contributions||[]).slice().reverse();
+    alert('Histórico — '+item.name+'\\n'+(history.length?history.map(x=>new Date(x.date).toLocaleDateString('pt-BR')+' · '+money(x.amount)).join('\\n'):'Nenhum aporte registrado.'));
+  }));
+}
+function showInvestmentRegistration(){
+  const root=document.querySelector('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="investmentRegisterBackdrop"><section class="account-modal investment-register-modal">
+    <button class="modal-close" id="closeInvestmentRegister">×</button><span class="modal-kicker">NOVO INVESTIMENTO</span><h2>Cadastrar investimento</h2><p>Defina seu aporte mensal, instituição financeira e objetivo.</p>
+    <form id="investmentRegisterForm">
+      <label>Nome do investimento<input name="name" placeholder="Ex.: Reserva de emergência, CDB" maxlength="60" required></label>
+      <label>Banco ou instituição<input name="bank" placeholder="Ex.: Nubank, Itaú, Banco do Brasil" maxlength="60" required></label>
+      <label>Objetivo<input name="goal" placeholder="Ex.: Comprar um carro, aposentadoria" maxlength="100" required></label>
+      <label>Valor do objetivo (R$)<input name="goalAmount" type="number" min="0" step="0.01" placeholder="Quanto deseja acumular"></label>
+      <label>Valor que já está investido (R$)<input name="accumulated" type="number" min="0" step="0.01" value="0" required></label>
+      <label>Aporte mensal fixo (R$)<input name="monthlyAmount" type="number" min="0.01" step="0.01" placeholder="Ex.: 300,00" required></label>
+      <label>Dia do aporte mensal<input name="dueDay" type="number" min="1" max="28" value="5" required><small class="field-hint">Escolha um dia entre 1 e 28 para manter a recorrência mensal.</small></label>
+      <button class="primary-button submit-button" type="submit">Salvar investimento <span>↗</span></button>
+    </form>
+  </section></div>`;
+  const close=()=>showInvestmentsPortfolio();
+  document.querySelector('#closeInvestmentRegister').addEventListener('click',close);
+  document.querySelector('#investmentRegisterBackdrop').addEventListener('click',e=>{if(e.target.id==='investmentRegisterBackdrop')close();});
+  document.querySelector('#investmentRegisterForm').addEventListener('submit',e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget);
+    const list=JSON.parse(localStorage.getItem('mcf-investments')||'[]');
+    const accumulated=Number(fd.get('accumulated'))||0;
+    list.push({id:crypto.randomUUID(),name:String(fd.get('name')).trim(),bank:String(fd.get('bank')).trim(),goal:String(fd.get('goal')).trim(),goalAmount:Number(fd.get('goalAmount'))||0,accumulated,monthlyAmount:Number(fd.get('monthlyAmount')),dueDay:Number(fd.get('dueDay')),createdAt:new Date().toISOString(),contributions:accumulated>0?[{amount:accumulated,date:new Date().toISOString(),type:'initial'}]:[]});
+    localStorage.setItem('mcf-investments',JSON.stringify(list));showInvestmentsPortfolio();
+  });
+}
 
 function showInvestmentPage(){
   const root=document.querySelector('#modalRoot');
