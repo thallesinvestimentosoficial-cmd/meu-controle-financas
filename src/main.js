@@ -311,7 +311,19 @@ function showInvestmentsPortfolio(){
   const items=load();
   const total=items.reduce((s,x)=>s+Number(x.accumulated||0),0);
   const monthly=items.reduce((s,x)=>s+Number(x.monthlyAmount||0),0);
+  const planningIncome=Number(String(localStorage.getItem('mcf-monthly-income')||'').replace(',','.'))||0;
   const money=v=>formatMoney(Number(v)||0);
+  const planningGroups=[
+    {id:'needs',percent:50,title:'Necessidades',subtitle:'Essenciais para viver',color:'#48a832',soft:'#edf8e9',goal:'Cobrir suas despesas essenciais e manter sua rotina funcionando.',tip:'Revise seus gastos fixos e elimine o que não for essencial.',items:['Moradia (aluguel ou financiamento)','Contas (água, luz, internet e gás)','Alimentação','Transporte','Saúde','Seguros','Cuidados pessoais']},
+    {id:'wants',percent:30,title:'Desejos',subtitle:'O que traz prazer e qualidade de vida',color:'#e5aa16',soft:'#fff7df',goal:'Aproveitar a vida sem sair do controle financeiro.',tip:'Gaste com o que realmente te faz feliz, mas com consciência!',items:['Lazer e hobbies','Restaurantes e delivery','Viagens','Assinaturas (streaming, música e apps)','Compras pessoais','Presentes']},
+    {id:'future',percent:20,title:'Poupança e investimentos',subtitle:'O que garante seu futuro',color:'#2879bd',soft:'#eaf4fc',goal:'Construir segurança financeira e realizar seus sonhos.',tip:'Pague-se primeiro! Priorize seu futuro todos os meses.',items:['Poupança de emergência','Investimentos','Aposentadoria','Quitar dívidas','Metas de longo prazo (casa, carro e estudos)']}
+  ];
+  const planningMarkup=()=>planningGroups.map(group=>`<article class="budget-rule-card" style="--rule-color:${group.color};--rule-soft:${group.soft}">
+    <div class="budget-rule-head"><div class="budget-rule-percent">${group.percent}<small>%</small></div><div class="budget-rule-heading"><strong>${group.title}</strong><span>${group.subtitle}</span></div><div class="budget-rule-value">${money(planningIncome*group.percent/100)}<small>por mês</small></div></div>
+    <div class="budget-rule-body"><strong class="budget-includes-label">INCLUI</strong><ul>${group.items.map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul>
+    <div class="budget-rule-objective"><span>◎</span><div><strong>OBJETIVO</strong><p>${group.goal}</p></div></div>
+    <div class="budget-rule-tip"><span>✧</span><div><strong>DICA</strong><p>${group.tip}</p></div></div></div>
+  </article>`).join('');
   const cards=items.map(item=>{
     const progress=Number(item.goalAmount)>0?Math.min(100,Number(item.accumulated||0)/Number(item.goalAmount)*100):0;
     return `<article class="portfolio-investment-card">
@@ -325,6 +337,13 @@ function showInvestmentsPortfolio(){
   root.innerHTML=`<div class="modal-backdrop page-backdrop" id="portfolioBackdrop"><section class="account-modal investments-portfolio-page">
     <button class="modal-close" id="closePortfolio">×</button><span class="modal-kicker">PATRIMÔNIO E APORTES</span><h2>Meus investimentos</h2><p>Acompanhe quanto você investe por mês, onde está aplicado e quanto já acumulou para cada objetivo.</p>
     <div class="portfolio-summary"><div><small>TOTAL ACUMULADO</small><strong>${money(total)}</strong></div><div><small>APORTES MENSAIS</small><strong>${money(monthly)}</strong></div></div>
+    <section class="budget-rule-section">
+      <div class="budget-rule-section-title"><div><span class="modal-kicker">MÉTODO 50 · 30 · 20</span><h3>Planeje sua renda</h3><p>Uma regra simples para equilibrar o presente e construir seu futuro.</p></div><span class="budget-rule-badge">50/30/20</span></div>
+      <div class="budget-income-line"><div><small>RENDA MENSAL CONSIDERADA</small><strong id="budgetIncomeDisplay">${money(planningIncome)}</strong></div><button type="button" id="editBudgetIncome">Ajustar renda</button></div>
+      <form class="budget-income-editor" id="budgetIncomeForm" hidden><label>Renda mensal (R$)<input id="budgetIncomeInput" type="number" min="0" step="0.01" value="${planningIncome||''}" placeholder="Informe sua renda mensal"></label><button class="primary-button" type="submit">Atualizar planejamento</button></form>
+      <div class="budget-rule-cards">${planningMarkup()}</div>
+      <div class="budget-rule-footer"><strong>A regra é simples, mas o impacto é gigante!</strong><span>Organize seu dinheiro hoje para viver com mais liberdade amanhã.</span></div>
+    </section>
     <button class="primary-button submit-button portfolio-add-button" id="addInvestment">＋ Cadastrar investimento</button>
     <div class="portfolio-list-heading"><h3>Seus investimentos</h3><span>${items.length} cadastrado(s)</span></div>
     ${cards||'<div class="empty-bills portfolio-empty"><strong>Nenhum investimento cadastrado</strong><p>Cadastre seu primeiro investimento para acompanhar os aportes mensais e o patrimônio acumulado.</p></div>'}
@@ -333,6 +352,17 @@ function showInvestmentsPortfolio(){
   document.querySelector('#closePortfolio').addEventListener('click',close);
   document.querySelector('#portfolioBackdrop').addEventListener('click',e=>{if(e.target.id==='portfolioBackdrop')close();});
   document.querySelector('#addInvestment').addEventListener('click',showInvestmentRegistration);
+  document.querySelector('#editBudgetIncome').addEventListener('click',()=>{
+    const editor=document.querySelector('#budgetIncomeForm');
+    editor.hidden=!editor.hidden;
+    if(!editor.hidden){document.querySelector('#budgetIncomeInput').focus();editor.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  });
+  document.querySelector('#budgetIncomeForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const value=Math.max(0,Number(document.querySelector('#budgetIncomeInput').value)||0);
+    localStorage.setItem('mcf-monthly-income',String(value));
+    showInvestmentsPortfolio();
+  });
   root.querySelectorAll('[data-contribute]').forEach(btn=>btn.addEventListener('click',()=>{
     const list=load(),item=list.find(x=>x.id===btn.dataset.contribute);if(!item)return;
     const raw=prompt('Valor do aporte realizado (R$):',String(item.monthlyAmount||'').replace('.',','));
