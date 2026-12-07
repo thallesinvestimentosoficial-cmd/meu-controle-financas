@@ -217,7 +217,7 @@ async function handleAuth(e) {
 async function render() {
   if (supabase) {
     const {data:{session}}=await supabase.auth.getSession();
-    if (session) { authenticatedView(session); return; }
+    if (session) { await authenticatedView(session); return; }
   }
   screen==='welcome'?welcomeView():loginView();
 }
@@ -896,6 +896,33 @@ function showAccountModal(){
   });
 }
 
+async function refreshAppContent(indicator){
+  const overlay=document.createElement('div');
+  overlay.className='refresh-screen-overlay';
+  overlay.innerHTML='<div class="refresh-progress-card"><span class="refresh-brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="refresh-main-spinner" aria-hidden="true"></span><strong>Atualizando suas informações</strong><small>Sincronizando seus dados com segurança</small><span class="refresh-progress-track"><i></i></span></div>';
+  document.body.appendChild(overlay);
+  requestAnimationFrame(()=>overlay.classList.add('is-active'));
+  try{
+    cloudSyncUser=null;
+    await render();
+    await new Promise(resolve=>window.setTimeout(resolve,420));
+    overlay.classList.add('is-complete');
+    await new Promise(resolve=>window.setTimeout(resolve,300));
+  }catch(error){
+    console.warn('Falha ao atualizar a tela:',error);
+    overlay.classList.add('has-error');
+    const message=overlay.querySelector('small');
+    if(message)message.textContent='Não foi possível concluir. Tente novamente.';
+    await new Promise(resolve=>window.setTimeout(resolve,1100));
+  }finally{
+    overlay.classList.remove('is-active');
+    await new Promise(resolve=>window.setTimeout(resolve,260));
+    overlay.remove();
+    indicator.classList.remove('is-visible','is-ready','is-loading');
+    indicator.querySelector('.pull-refresh-label').textContent='Puxe para baixo para atualizar';
+  }
+}
+
 function setupPullToRefresh(){
   if(document.querySelector('#pullRefreshIndicator')) return;
   const indicator=document.createElement('div');
@@ -933,8 +960,8 @@ function setupPullToRefresh(){
     pulling=false;
     if(ready){
       indicator.classList.add('is-loading');
-      indicator.querySelector('.pull-refresh-label').textContent='Atualizando seus dados...';
-      window.setTimeout(()=>window.location.reload(),650);
+      indicator.querySelector('.pull-refresh-label').textContent='Preparando atualização...';
+      refreshAppContent(indicator);
     }else{
       indicator.classList.remove('is-visible','is-ready');
       indicator.querySelector('.pull-refresh-label').textContent='Puxe para baixo para atualizar';
