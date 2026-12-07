@@ -796,6 +796,8 @@ async function showShoppingCartPage(){
   }
   const close=()=>root.innerHTML='';
   const render=()=>{
+    // Mantém a posição de leitura quando a lista é redesenhada (ex.: marcar comprado).
+    const previousScrollTop=root.querySelector('.shopping-page')?.scrollTop||0;
     const filtered=catalog[active].filter(n=>n.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
     const cartTotal=items.reduce((s,x)=>s+Number(x.qty||0)*Number(x.price||0),0);
     const done=items.filter(x=>x.done).length;
@@ -809,6 +811,11 @@ async function showShoppingCartPage(){
       return '<article class="shopping-cart-row '+(x.done?'is-done':'')+'"><button type="button" class="shopping-check" data-toggle-shopping="'+i+'" aria-label="Marcar como comprado">'+(x.done?'✓':'')+'</button><div class="shopping-cart-copy"><strong>'+escapeHtml(x.name)+'</strong><small>'+labels[x.category]+' · '+Number(x.qty||0)+' '+escapeHtml(x.unit||'un')+(Number(x.price)>0?' · '+money(x.price)+' cada':' · preço não informado')+'</small><b>'+(Number(x.price)>0?money(subtotal):'Adicionar preço')+'</b></div><div class="shopping-row-actions"><button type="button" data-edit-shopping="'+i+'" aria-label="Editar produto"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" data-remove-shopping="'+i+'" aria-label="Excluir produto">×</button></div></article>';
     }).join('')||'<p class="shopping-empty">Sua lista está vazia. Escolha um produto para começar.</p>';
     root.innerHTML='<div class="modal-backdrop page-backdrop" id="shoppingBackdrop"><section class="account-modal shopping-page shopping-page-upgraded"><button class="modal-close" id="closeShopping" aria-label="Fechar">×</button><span class="modal-kicker">LISTA INTELIGENTE DE COMPRAS</span><h2>Meu carrinho</h2><p>Adicione produtos, informe quantidade e preço e acompanhe seu orçamento.</p><div class="shopping-summary"><div><small>PRODUTOS</small><strong>'+items.length+'</strong></div><div><small>COMPRADOS</small><strong>'+done+'</strong></div><div><small>TOTAL ESTIMADO</small><strong>'+money(cartTotal)+'</strong></div></div><div class="shopping-category-grid">'+categories+'</div><div class="shopping-section-heading"><div><span class="shopping-section-kicker">'+icons[active]+' '+labels[active].toUpperCase()+'</span><h3>Escolha os produtos</h3></div><span class="shopping-alpha">A–Z</span></div><label class="shopping-search"><span>⌕</span><input id="shoppingSearch" type="search" placeholder="Buscar produto..." value="'+escapeAttr(query)+'"></label><div class="shopping-product-list">'+products+'</div><button type="button" class="shopping-custom-trigger" id="shoppingCustomTrigger"><span>＋</span><span><strong>Adicionar produto personalizado</strong><small>Cadastre um item que não está no catálogo</small></span></button><div class="shopping-cart-heading"><div><h3>Minha lista</h3><small>'+items.length+' produto(s) · '+done+' concluído(s)</small></div><button type="button" id="clearShoppingDone" '+(done?'':'disabled')+'>Limpar comprados</button></div><div class="shopping-cart-list">'+cart+'</div><div class="shopping-footer"><span>Total estimado</span><strong>'+money(cartTotal)+'</strong></div><p class="shopping-footnote">Sua lista é sincronizada com sua conta. Os últimos preços ficam guardados como referência para as próximas compras.</p></section></div>';
+    const shoppingPage=root.querySelector('.shopping-page');
+    if(shoppingPage){
+      shoppingPage.scrollTop=previousScrollTop;
+      requestAnimationFrame(()=>{const currentPage=root.querySelector('.shopping-page');if(currentPage)currentPage.scrollTop=previousScrollTop;});
+    }
     root.querySelector('#closeShopping').addEventListener('click',close);
     root.querySelector('#shoppingBackdrop').addEventListener('click',e=>{if(e.target.id==='shoppingBackdrop')close();});
     root.querySelectorAll('[data-shopping-category]').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.shoppingCategory;query='';render();}));
