@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{font-family:'DM Sans',sans-serif;color:#fff;background:#111; font-synthesis:none;text-rendering:optimizeLegibility}
-*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:#111}button,input{font:inherit}button{cursor:pointer}
+:root{font-family:'DM Sans',sans-serif;color:#fff;background:#ed641f; font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:#ed641f;}button,input{font:inherit}button{cursor:pointer}
 #app{min-height:100vh}.welcome-screen,.login-screen{position:relative;min-height:100svh;overflow:hidden}
 .welcome-screen{display:flex;flex-direction:column;padding:max(30px,env(safe-area-inset-top)) clamp(24px,6vw,76px) max(26px,env(safe-area-inset-bottom));background:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,#b74813 100%)}
 .ambient{position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}.ambient-one{width:440px;height:440px;right:-220px;top:15%;background:radial-gradient(circle,#ff9b52aa,transparent 68%)}.ambient-two{width:500px;height:500px;left:-280px;bottom:-190px;background:radial-gradient(circle,#65280c88,transparent 70%)}
@@ -1045,3 +1045,9 @@ html{overscroll-behavior-y:contain}
 .pull-refresh-indicator.is-ready .pull-refresh-icon,.pull-refresh-indicator.is-loading .pull-refresh-icon{animation:pull-refresh-spin .75s linear infinite}
 .pull-refresh-indicator.is-ready{color:#e96724}
 @keyframes pull-refresh-spin{to{transform:rotate(360deg)}}
+
+
+/* Fundo contínuo do cabeçalho durante o overscroll no iPhone */
+html,body{background-color:#ed641f!important;overscroll-behavior-y:none}
+body{background-image:linear-gradient(155deg,#54240f 0%,#9f4219 27%,#f06a25 64%,#b74813 100%)!important;background-attachment:fixed!important}
+.pull-refresh-indicator{top:calc(env(safe-area-inset-top,0px) + 10px);background:rgba(255,255,255,.97);color:#e96724}
