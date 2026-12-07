@@ -438,7 +438,8 @@ async function authenticatedView(session) {
   document.querySelector('#searchBtn').addEventListener('click',showSearchPage);
   document.querySelector('#notificationsBtn').addEventListener('click',showNotificationsPage);
   document.querySelector('#messagesBtn').addEventListener('click',showSupportPage);
-  refreshNotificationBadge(session);\n  publishAppUpdateNotice(session);
+  refreshNotificationBadge(session);
+  publishAppUpdateNotice(session);
   document.getElementById('futureOne')?.addEventListener('click',showInvestmentPage);
   document.getElementById('futureTwo')?.addEventListener('click',showMonthlyBillsSummary);
   document.getElementById('futureThree')?.addEventListener('click',showShoppingCartPage);
