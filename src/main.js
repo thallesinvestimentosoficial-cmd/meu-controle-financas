@@ -361,6 +361,7 @@ async function showShoppingCartPage(){
   const defaultUnit={market:'un',butcher:'kg',produce:'kg'};
   const units=['un','kg','g','L','ml','pacote','caixa','dúzia','maço'];
   const storageKey='mcf-shopping-cart';
+  let cartStorageKey=storageKey,historyStorageKey='mcf-shopping-price-history';
   const load=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}};
   let items=load(storageKey);
   let priceHistory=load('mcf-shopping-price-history');
@@ -377,8 +378,8 @@ async function showShoppingCartPage(){
     return priceHistory.find(p=>p.product_key===key)||null;
   };
   const saveLocal=()=>{
-    localStorage.setItem(storageKey,JSON.stringify(items));
-    localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+    localStorage.setItem(cartStorageKey,JSON.stringify(items));
+    localStorage.setItem(historyStorageKey,JSON.stringify(priceHistory));
   };
   const syncItem=async item=>{
     if(!supabase)return;
@@ -403,7 +404,7 @@ async function showShoppingCartPage(){
     const row={product_key:key,product_name:item.name,category:item.category,unit:item.unit||'un',last_price:price,last_purchased_at:new Date().toISOString(),updated_at:new Date().toISOString()};
     const existing=priceHistory.findIndex(p=>p.product_key===key);
     if(existing>=0)priceHistory[existing]=row;else priceHistory.unshift(row);
-    localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+    localStorage.setItem(historyStorageKey,JSON.stringify(priceHistory));
     if(!supabase)return;
     try{
       const {data:{user}}=await supabase.auth.getUser();
@@ -416,6 +417,13 @@ async function showShoppingCartPage(){
     try{
       const {data:{user}}=await supabase.auth.getUser();
       if(user){
+        cartStorageKey=storageKey+'-'+user.id;
+        historyStorageKey='mcf-shopping-price-history-'+user.id;
+        if(localStorage.getItem(cartStorageKey)===null){const legacy=load(storageKey);if(legacy.length)items=legacy;localStorage.removeItem(storageKey);}
+        else items=load(cartStorageKey);
+        if(localStorage.getItem(historyStorageKey)===null){const legacyPrices=load('mcf-shopping-price-history');if(legacyPrices.length)priceHistory=legacyPrices;localStorage.removeItem('mcf-shopping-price-history');}
+        else priceHistory=load(historyStorageKey);
+        saveLocal();
         const [cloudItems,cloudPrices]=await Promise.all([
           supabase.from('mcf_shopping_items').select('item_id,item_data,updated_at').eq('user_id',user.id),
           supabase.from('mcf_shopping_price_history').select('product_key,product_name,category,unit,last_price,last_purchased_at,updated_at').eq('user_id',user.id)
@@ -431,7 +439,7 @@ async function showShoppingCartPage(){
           const merged=new Map((cloudPrices.data||[]).map(row=>[row.product_key,row]));
           priceHistory.forEach(row=>{const cloud=merged.get(row.product_key);if(!cloud||new Date(row.updated_at||0)>new Date(cloud.updated_at||0))merged.set(row.product_key,row);});
           priceHistory=[...merged.values()];
-          localStorage.setItem('mcf-shopping-price-history',JSON.stringify(priceHistory));
+          localStorage.setItem(historyStorageKey,JSON.stringify(priceHistory));
           const rows=priceHistory.map(row=>({user_id:user.id,...row}));
           if(rows.length)await supabase.from('mcf_shopping_price_history').upsert(rows,{onConflict:'user_id,product_key'});
         }
